@@ -3,6 +3,8 @@ import { MAPS } from './maps.js';
 import { MapView } from './mapview.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
+import { causeText } from './causes.js';
+import { lineName, companyLabel } from './names.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -29,6 +31,7 @@ const S = {
   boardGroup: 'all', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let map = null, boardTimer = 0;
+const BOARD_MS = 9000;
 
 const t = k => tr(S.lang, k);
 const SEV = { suspended: 0, delay: 1, resumed: 2, other: 3, normal: 4, unknown: 5 };
@@ -39,7 +42,7 @@ function statusOf(id) {
   if (!S.data?.ok || !l?.cov) return 'unknown';
   return 'normal';
 }
-const noteOf = (id, lang) => { const d = S.data?.lines?.[id]; if (!d) return ''; return (lang === 'en' ? (d.te || '') : (d.t || '')); };
+const noteOf = (id, lang) => { const d = S.data?.lines?.[id]; if (!d) return ''; return lang === 'en' ? (d.te || causeText(d.t, 'en') || d.t || '') : (d.t || ''); };
 const fmtTime = iso => { try { return new Date(iso).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const sorted = ids => [...ids].sort((a, b) => SEV[statusOf(a)] - SEV[statusOf(b)]);
 const lname = (l, lang = S.lang) => lang === 'en' ? l.en : l.ja;
@@ -193,6 +196,7 @@ function boardView() {
     <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button></div></div>
     <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright"></div><div id="bfoot" class="bfoot"></div></div>`;
 }
+const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
 function ensureBoardMap(key, lang) {
   const right = $('#bright');
   if (!key) { map?.destroy(); map = null; return false; }
@@ -202,34 +206,49 @@ function ensureBoardMap(key, lang) {
   }
   map.setLang(lang); return true;
 }
+const causeIn = (id, lang) => {
+  const ja = noteOf(id, 'ja');
+  if (lang === 'ja') return ja || '';
+  if (lang === 'en' && noteOf(id, 'en')) return noteOf(id, 'en');
+  return causeText(ja, lang) || '';
+};
+function tickerText(id) {
+  const l = LINE_BY_ID[id], s = statusOf(id), c = causeText(noteOf(id, 'ja'), 'ja');
+  if (s === 'suspended') return `●${l.ja}は、${c ? c + 'の影響で、' : ''}運転を見合わせています。`;
+  if (s === 'resumed') return `●${l.ja}は、運転を再開しました。一部列車に遅れが出ています。`;
+  if (s === 'other') return `●${l.ja}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
+  return `●${l.ja}は、${c ? c + 'の影響で、' : ''}一部列車に遅れが出ています。`;
+}
 function paintBoard() {
   if (!$('#board')) return;
-  const items = boardItems(), lang = BOARD_LANGS[S.boardLang % BOARD_LANGS.length];
+  const items = boardItems(), lang = LOW[S.boardLang % LOW.length];
   const left = $('#bleft'), right = $('#bright'), foot = $('#bfoot'), el = $('#board');
-  el.setAttribute('lang', HTML_LANG[lang]); el.dataset.lang = lang;
-  const mlang = lang === 'ja' || lang === 'ja-kobun' ? 'ja' : 'en';
+  el.dataset.lang = lang;
+  const mlang = lang === 'ja-kobun' ? 'ja' : lang;
   if (!items.length) {
     left.className = 'bleft ok'; left.style.removeProperty('--c');
-    left.innerHTML = `<div class="bicon s-normal">○</div><h2>${esc(boardText(lang, 'allNormal'))}</h2>`;
+    left.innerHTML = `<div class="bicon s-normal">○</div><h2>${esc(boardText('ja', 'allNormal'))}</h2><h3 lang="${HTML_LANG[lang]}" class="alt">${esc(boardText(lang, 'allNormal'))}</h3>`;
     ensureBoardMap('jr', mlang); map.sel = null; map.update(statusOf);
-    foot.innerHTML = boardFoot(lang, 0, 0); return;
+    foot.innerHTML = boardFoot(boardText('ja', 'allNormal'), 0, 0); return;
   }
   S.boardIdx = S.boardIdx % items.length;
   const id = items[S.boardIdx], l = LINE_BY_ID[id], s = statusOf(id);
-  const note = (lang === 'en' ? noteOf(id, 'en') : '') || noteOf(id, 'ja');
-  const nameMain = lang === 'en' ? l.en : l.ja, nameSub = lang === 'en' ? '' : l.en;
-  const co = lang === 'en' ? COMPANIES[l.co].en : COMPANIES[l.co].ja;
+  const causeJa = causeIn(id, 'ja'), causeLow = causeIn(id, lang);
   left.className = `bleft s-${s}`; left.style.setProperty('--c', l.color);
-  left.innerHTML = `<div class="bicon s-${s}">${STATUS_ICON[s]}</div><div class="bstat">${esc(statusLabel(lang, s))}</div>
-    <div class="bname"><span class="bar"></span><div><small>${esc(co)}</small><strong>${esc(nameMain)}</strong>${nameSub ? `<em>${esc(nameSub)}</em>` : ''}</div></div>
-    <div class="bcause"><b>${esc(boardText(lang, 'cause'))}</b><p>${esc(note || boardText(lang, 'noCause'))}</p></div>`;
+  left.innerHTML = `<section class="b1"><span class="bar"></span><div class="b1t"><small>${esc(companyLabel(l.co, 'ja'))}</small><strong>${esc(l.ja)}</strong></div></section>
+    <section class="bst"><i class="bi s-${s}">${STATUS_ICON[s]}</i><b>${esc(statusLabel('ja', s))}</b></section>
+    <section class="bca"><small>${esc(boardText('ja', 'cause'))}:</small><span>${esc(causeJa || boardText('ja', 'noCause'))}</span></section>
+    <section class="b2" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong><small>${esc(companyLabel(l.co, lang))}</small>
+      <p><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, s))}</b></p>
+      <p><small>${esc(boardText(lang, 'cause'))}:</small> <span>${esc(causeLow || boardText(lang, 'noCause'))}</span></p></section>
+    <div class="bnum">${S.boardIdx + 1}<i></i>${items.length}</div>`;
   const key = MAPS[l.grp] && MAPS[l.grp].lines.some(x => x.id === id) ? l.grp : null;
-  if (ensureBoardMap(key, mlang)) { map.sel = id; map.update(statusOf); map.focus([id]); }
+  if (ensureBoardMap(key, mlang)) { map.sel = id; map.update(statusOf); map.focus([id], { pad: 1.25 }); }
   else right.innerHTML = `<div class="bigband" style="--c:${l.color}"><span>${esc(l.ja)}</span><em>${esc(l.en)}</em></div>`;
-  foot.innerHTML = boardFoot(lang, S.boardIdx + 1, items.length);
+  foot.innerHTML = boardFoot(tickerText(id), S.boardIdx + 1, items.length);
 }
-function boardFoot(lang, i, n) {
-  return `<span class="blang">${esc(LANG_LABEL[lang])}</span><span class="bcount">${n ? `${i} / ${n}` : ''}</span><span class="bprog${S.boardPlay ? ' run' : ''}"></span>`;
+function boardFoot(text) {
+  return `<span class="tick"><span>${esc(text)}</span></span><span class="bprog${S.boardPlay ? ' run' : ''}"></span>`;
 }
 function boardStep(d = 1) {
   const n = boardItems().length || 1;
@@ -238,7 +257,7 @@ function boardStep(d = 1) {
 }
 function startBoardTimer() {
   clearInterval(boardTimer);
-  if (S.view === 'board' && S.boardPlay) boardTimer = setInterval(() => boardStep(1), 7000);
+  if (S.view === 'board' && S.boardPlay) boardTimer = setInterval(() => boardStep(1), BOARD_MS);
 }
 
 // ---------- 設定 ----------

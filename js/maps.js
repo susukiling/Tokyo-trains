@@ -1,136 +1,11 @@
 // 路線図データ。駅の概略緯度経度から投影した「簡略模式図」です(測量精度ではありません)。
+// 地下鉄(下記)は緯度経度の模式図。JRは jrmap.js(直線+45度の自作模式図)。
 // 駅: key|日本語|English|緯度|経度|M(主要駅=縮小時もラベル表示)
 // 路線: [路線ID, 平行オフセットpx, '駅key 駅key ...']  ※路線IDは lines.js のもの
 // 描画されない路線(青梅線など)は地図の下に「地図未掲載の路線」として一覧表示されます。
 
-const JR_ST = `
-tokyo|東京|Tokyo|35.6812|139.7671|M
-kanda|神田|Kanda|35.6918|139.7709
-akihabara|秋葉原|Akihabara|35.6984|139.7731
-ochanomizu|御茶ノ水|Ochanomizu|35.6993|139.7653
-yotsuya|四ツ谷|Yotsuya|35.6861|139.7300
-shinjuku|新宿|Shinjuku|35.6896|139.7006|M
-yoyogi|代々木|Yoyogi|35.6830|139.7020
-shibuya|渋谷|Shibuya|35.6580|139.7016|M
-ebisu|恵比寿|Ebisu|35.6467|139.7101
-meguro|目黒|Meguro|35.6339|139.7158
-gotanda|五反田|Gotanda|35.6262|139.7237
-osaki|大崎|Osaki|35.6197|139.7286
-shinagawa|品川|Shinagawa|35.6285|139.7387|M
-hamamatsucho|浜松町|Hamamatsucho|35.6554|139.7571
-shimbashi|新橋|Shimbashi|35.6666|139.7584
-yurakucho|有楽町|Yurakucho|35.6750|139.7631
-ueno|上野|Ueno|35.7138|139.7774|M
-nippori|日暮里|Nippori|35.7281|139.7710
-tabata|田端|Tabata|35.7381|139.7608
-sugamo|巣鴨|Sugamo|35.7336|139.7392
-ikebukuro|池袋|Ikebukuro|35.7295|139.7109|M
-otsuka|大塚|Otsuka|35.7318|139.7283
-komagome|駒込|Komagome|35.7365|139.7482
-takadanobaba|高田馬場|Takadanobaba|35.7126|139.7037
-oji|王子|Oji|35.7528|139.7384
-akabane|赤羽|Akabane|35.7777|139.7210|M
-kawaguchi|川口|Kawaguchi|35.8021|139.7240
-urawa|浦和|Urawa|35.8590|139.6572
-minamiurawa|南浦和|Minami-Urawa|35.8465|139.6693
-musashiurawa|武蔵浦和|Musashi-Urawa|35.8467|139.6468
-omiya|大宮|Omiya|35.9064|139.6240|M
-kawagoe|川越|Kawagoe|35.9156|139.4826|M
-ageo|上尾|Ageo|35.9776|139.5930
-okegawa|桶川|Okegawa|36.0013|139.5560
-kounosu|鴻巣|Kounosu|36.0640|139.5200
-kumagaya|熊谷|Kumagaya|36.1778|139.3892|M
-kuki|久喜|Kuki|36.0620|139.6670
-koga|古河|Koga|36.1836|139.7010|M
-nakano|中野|Nakano|35.7058|139.6659
-koenji|高円寺|Koenji|35.7055|139.6497
-ogikubo|荻窪|Ogikubo|35.7048|139.6200
-kichijoji|吉祥寺|Kichijoji|35.7030|139.5799|M
-mitaka|三鷹|Mitaka|35.7027|139.5604
-kokubunji|国分寺|Kokubunji|35.7000|139.4800
-tachikawa|立川|Tachikawa|35.6982|139.4136|M
-toyoda|豊田|Toyoda|35.6595|139.3815
-hachioji|八王子|Hachioji|35.6558|139.3388|M
-takao|高尾|Takao|35.6419|139.2820|M
-kinshicho|錦糸町|Kinshicho|35.6968|139.8140
-shinkoiwa|新小岩|Shin-Koiwa|35.7167|139.8573
-koiwa|小岩|Koiwa|35.7366|139.8800
-ichikawa|市川|Ichikawa|35.7212|139.9072
-funabashi|船橋|Funabashi|35.7018|139.9852|M
-tsudanuma|津田沼|Tsudanuma|35.6914|140.0221
-chiba|千葉|Chiba|35.6131|140.1133|M
-nishifunabashi|西船橋|Nishi-Funabashi|35.7076|139.9588
-kitasenju|北千住|Kita-Senju|35.7497|139.8049
-minamisenju|南千住|Minami-Senju|35.7322|139.7986
-mikawashima|三河島|Mikawashima|35.7324|139.7771
-ayase|綾瀬|Ayase|35.7623|139.8250
-matsudo|松戸|Matsudo|35.8049|139.9031|M
-kashiwa|柏|Kashiwa|35.8620|139.9715
-abiko|我孫子|Abiko|35.8654|140.0315
-toride|取手|Toride|35.9035|140.0589|M
-yokohama|横浜|Yokohama|35.4658|139.6223|M
-kawasaki|川崎|Kawasaki|35.5313|139.6968|M
-kamata|蒲田|Kamata|35.5625|139.7161
-totsuka|戸塚|Totsuka|35.4009|139.5340
-ofuna|大船|Ofuna|35.3540|139.5314|M
-fujisawa|藤沢|Fujisawa|35.3388|139.4881
-chigasaki|茅ケ崎|Chigasaki|35.3269|139.4046
-hiratsuka|平塚|Hiratsuka|35.3283|139.3490
-kozu|国府津|Kozu|35.2766|139.2161
-odawara|小田原|Odawara|35.2564|139.1550|M
-kamakura|鎌倉|Kamakura|35.3190|139.5500
-zushi|逗子|Zushi|35.2970|139.5790
-yokosuka|横須賀|Yokosuka|35.2822|139.6700
-kurihama|久里浜|Kurihama|35.2285|139.7127|M
-musashikosugi|武蔵小杉|Musashi-Kosugi|35.5764|139.6595
-shimmaruko|新丸子|Shin-Maruko|35.5800|139.6620
-noborito|登戸|Noborito|35.6197|139.5700
-inaginagatsuma|稲城長沼|Inagi-Naganuma|35.6226|139.5000
-fuchuhommachi|府中本町|Fuchu-Hommachi|35.6657|139.4770
-shitte|尻手|Shitte|35.5560|139.6870
-kikuna|菊名|Kikuna|35.5130|139.6320
-shinyokohama|新横浜|Shin-Yokohama|35.5075|139.6174
-nagatsuta|長津田|Nagatsuta|35.5300|139.4925
-machida|町田|Machida|35.5420|139.4457
-hashimoto|橋本|Hashimoto|35.5934|139.3450
-hatchobori|八丁堀|Hatchobori|35.6747|139.7770
-etchujima|越中島|Etchujima|35.6677|139.7930
-shiomi|潮見|Shiomi|35.6465|139.8089
-shinkiba|新木場|Shin-Kiba|35.6460|139.8260
-maihama|舞浜|Maihama|35.6358|139.8836
-shinurayasu|新浦安|Shin-Urayasu|35.6517|139.9157
-kaihinmakuhari|海浜幕張|Kaihin-Makuhari|35.6483|140.0463
-minamifunabashi|南船橋|Minami-Funabashi|35.6800|139.9900
-soga|蘇我|Soga|35.5826|140.1305|M
-nishikokubunji|西国分寺|Nishi-Kokubunji|35.7010|139.4620
-shinkodaira|新小平|Shin-Kodaira|35.7283|139.4885
-niiza|新座|Niiza|35.7966|139.5530
-kitaasaka|北朝霞|Kita-Asaka|35.8000|139.6080
-lakeTown|越谷レイクタウン|Koshigaya Laketown|35.8760|139.8210
-minaminagareyama|南流山|Minami-Nagareyama|35.8325|139.8900
-shinmatsudo|新松戸|Shin-Matsudo|35.8264|139.9217
-`;
-
-const JR_LINES = [
-  ['jr-yamanote', 0, 'tokyo kanda akihabara ueno nippori tabata komagome sugamo otsuka ikebukuro takadanobaba shinjuku yoyogi shibuya ebisu meguro gotanda osaki shinagawa hamamatsucho shimbashi yurakucho tokyo'],
-  ['jr-keihin-tohoku', -7, 'omiya urawa minamiurawa kawaguchi akabane oji tabata nippori ueno akihabara kanda tokyo yurakucho shimbashi hamamatsucho shinagawa kamata kawasaki yokohama totsuka ofuna'],
-  ['jr-saikyo', 0, 'kawagoe omiya musashiurawa akabane ikebukuro shinjuku shibuya ebisu osaki'],
-  ['jr-shonan-shinjuku', -8, 'omiya urawa akabane ikebukuro shinjuku shibuya ebisu osaki musashikosugi yokohama totsuka ofuna fujisawa chigasaki hiratsuka kozu odawara'],
-  ['jr-chuo-rapid', 0, 'takao hachioji toyoda tachikawa kokubunji kichijoji ogikubo koenji nakano shinjuku yotsuya ochanomizu kanda tokyo'],
-  ['jr-chuo-sobu', 7, 'mitaka kichijoji ogikubo koenji nakano shinjuku yotsuya ochanomizu akihabara kinshicho shinkoiwa koiwa ichikawa nishifunabashi funabashi tsudanuma chiba'],
-  ['jr-sobu-rapid', 0, 'tokyo kinshicho shinkoiwa koiwa ichikawa funabashi tsudanuma chiba'],
-  ['jr-joban-rapid', 0, 'ueno nippori mikawashima minamisenju kitasenju matsudo kashiwa abiko toride'],
-  ['jr-joban-local', 7, 'ayase kitasenju matsudo kashiwa abiko toride'],
-  ['jr-ueno-tokyo', 0, 'tokyo kanda akihabara ueno nippori tabata oji akabane urawa omiya'],
-  ['jr-takasaki', 7, 'ueno tabata oji akabane urawa omiya ageo okegawa kounosu kumagaya'],
-  ['jr-utsunomiya', 14, 'ueno tabata oji akabane urawa omiya kuki koga'],
-  ['jr-tokaido', 0, 'tokyo shinagawa kawasaki yokohama totsuka ofuna fujisawa chigasaki hiratsuka kozu odawara'],
-  ['jr-yokosuka', 7, 'tokyo shinagawa kawasaki yokohama totsuka ofuna kamakura zushi yokosuka kurihama'],
-  ['jr-nambu', 0, 'kawasaki shitte musashikosugi noborito inaginagatsuma fuchuhommachi tachikawa'],
-  ['jr-yokohama', 0, 'yokohama kikuna shinyokohama nagatsuta machida hashimoto hachioji'],
-  ['jr-keiyo', 0, 'tokyo hatchobori etchujima shiomi shinkiba maihama shinurayasu minamifunabashi kaihinmakuhari soga'],
-  ['jr-musashino', 0, 'fuchuhommachi nishikokubunji shinkodaira niiza kitaasaka musashiurawa minamiurawa lakeTown minaminagareyama shinmatsudo nishifunabashi'],
-];
+import { offset } from './geom.js';
+import { MAP_JR } from './jrmap.js';
 
 const SUB_ST = `
 shibuya|渋谷|Shibuya|35.6580|139.7016|M
@@ -322,36 +197,42 @@ const project = (b) => {
   return { w: 1000, h: Math.round(kmH * s), pt: (lat, lon) => [(lon - b.lon0) * 91 * s, (b.lat1 - lat) * 111 * s] };
 };
 
-// 平行オフセット(マイター結合)
-const offset = (pts, d) => {
-  if (!d || pts.length < 2) return pts;
-  const unit = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
-  return pts.map((p, i) => {
-    const n1 = i > 0 ? unit(pts[i - 1], p) : unit(p, pts[i + 1]);
-    const n2 = i < pts.length - 1 ? unit(p, pts[i + 1]) : n1;
-    const k = 1 + n1[0] * n2[0] + n1[1] * n2[1];
-    const m = k < 0.35 ? n1 : [(n1[0] + n2[0]) / k, (n1[1] + n2[1]) / k];
-    return [p[0] + m[0] * d, p[1] + m[1] * d];
-  });
+// 魚眼ワープ: 都心を引き伸ばして駅間を確保する(模式図らしくするため)
+const warp = (p, c, D, k) => { const dx = p[0] - c[0], dy = p[1] - c[1], d = Math.hypot(dx, dy); if (!d) return p; const nd = D * Math.pow(d / D, k); return [c[0] + dx / d * nd, c[1] + dy / d * nd]; };
+// 8方向(水平・垂直・45度)の折れ線にする。向きに依らず同じ折れ点になるよう、始点を正規化して肘を決める
+const octi = pts => {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const a = out[out.length - 1], b = pts[i];
+    const rev = a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+    const p = rev ? b : a, q = rev ? a : b;
+    const dx = q[0] - p[0], dy = q[1] - p[1], adx = Math.abs(dx), ady = Math.abs(dy), sx = Math.sign(dx), sy = Math.sign(dy);
+    if (Math.abs(adx - ady) > 1.5 && Math.min(adx, ady) > 1.5) out.push(adx > ady ? [p[0] + sx * (adx - ady), p[1]] : [p[0], p[1] + sy * (ady - adx)]);
+    out.push(b);
+  }
+  // 逆向きに作った肘は反対側の肘になるので、並べ替えて整合させる
+  return out;
 };
 
-const build = (id, bounds, stTxt, lineDefs, view) => {
+const build = (id, bounds, stTxt, lineDefs, view, { center, k }) => {
   const st = parseStations(stTxt), pr = project(bounds);
+  const c = pr.pt(st[center].lat, st[center].lon), D = pr.w * 0.62;
+  const xy = key => warp(pr.pt(st[key].lat, st[key].lon), c, D, k);
   const lines = lineDefs.map(([lid, off, keys]) => {
     const ks = keys.split(' ');
     const miss = ks.filter(k => !st[k]);
     if (miss.length) console.warn(`[map ${id}] ${lid}: unknown station ${miss.join(',')}`);
-    const pts = ks.filter(k => st[k]).map(k => pr.pt(st[k].lat, st[k].lon));
-    return { id: lid, pts: offset(pts, off), stations: ks };
+    const pts = ks.filter(k => st[k]).map(xy);
+    return { id: lid, pts: offset(octi(pts), off), stations: ks };
   });
   const used = new Set(lines.flatMap(l => l.stations));
-  const stations = [...used].filter(k => st[k]).map(k => ({ key: k, ...st[k], xy: pr.pt(st[k].lat, st[k].lon) }));
-  return { id, w: pr.w, h: pr.h, lines, stations, view };
+  const stations = [...used].filter(k => st[k]).map(k => ({ key: k, ...st[k], xy: xy(k) }));
+  return { id, w: pr.w, h: pr.h, lines, stations, view: { cx: c[0] / pr.w, cy: c[1] / pr.h, zoom: view.zoom } };
 };
 
 export const MAPS = {
-  jr: build('jr', { lat0: 35.2, lat1: 36.2, lon0: 139.0, lon1: 140.2 }, JR_ST, JR_LINES, { cx: 0.5, cy: 0.52, zoom: 1.7 }),
-  metro: build('metro', { lat0: 35.35, lat1: 35.86, lon0: 139.45, lon1: 140.0 }, SUB_ST, SUB_LINES, { cx: 0.56, cy: 0.42, zoom: 2.4 }),
+  jr: MAP_JR,   // 直線+45度の自作模式図(jrmap.js)
+  metro: build('metro', { lat0: 35.35, lat1: 35.86, lon0: 139.45, lon1: 140.0 }, SUB_ST, SUB_LINES, { zoom: 2.4 }, { center: 'tokyo', k: 0.7 }),
   private: null, // 第2弾以降で追加(いまは色つき一覧で表示)
 };
 export const MAP_GROUPS = ['jr', 'metro', 'private'];

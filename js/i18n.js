@@ -39,13 +39,13 @@ const T = {
 
 // 駅表示用の固定文言(7言語)
 const B = {
-  ja:{ title:'運行情報', cause:'原因', allNormal:'現在、概ね平常通り運転しています。', noCause:'詳細は各社の案内をご確認ください。' },
-  en:{ title:'Train Status', cause:'Cause', allNormal:'All lines are running normally.', noCause:'Please check the operator\'s announcements for details.' },
-  ko:{ title:'운행 정보', cause:'원인', allNormal:'현재 대체로 평상시처럼 운행하고 있습니다.', noCause:'자세한 내용은 각 철도 회사의 안내를 확인해 주세요.' },
-  zh:{ title:'运行信息', cause:'原因', allNormal:'目前基本正常运行。', noCause:'详情请查看各铁路公司的公告。' },
-  mn:{ title:'Галт тэргийн мэдээлэл', cause:'Шалтгаан', allNormal:'Одоогоор бүх шугам хэвийн ажиллаж байна.', noCause:'Дэлгэрэнгүйг тухайн компанийн зарлалаас харна уу.' },
-  az:{ title:'Qatar məlumatı', cause:'Səbəb', allNormal:'Hazırda bütün xətlər normal işləyir.', noCause:'Ətraflı məlumat üçün operatorun elanlarına baxın.' },
-  'ja-kobun':{ title:'運行のおしらせ', cause:'ゆゑ', allNormal:'ただいま、おほむね常のごとく運行いたし候。', noCause:'くはしくは各社のおしらせを見たまへ。' },
+  ja:{ status:'状況', title:'運行情報', cause:'原因', allNormal:'現在、概ね平常通り運転しています。', noCause:'詳細は各社の案内をご確認ください。' },
+  en:{ status:'status', title:'Train Status', cause:'Cause', allNormal:'All lines are running normally.', noCause:'Please check the operator\'s announcements for details.' },
+  ko:{ status:'상황', title:'운행 정보', cause:'원인', allNormal:'현재 대체로 평상시처럼 운행하고 있습니다.', noCause:'자세한 내용은 각 철도 회사의 안내를 확인해 주세요.' },
+  zh:{ status:'状态', title:'运行信息', cause:'原因', allNormal:'目前基本正常运行。', noCause:'详情请查看各铁路公司的公告。' },
+  mn:{ status:'Төлөв', title:'Галт тэргийн мэдээлэл', cause:'Шалтгаан', allNormal:'Одоогоор бүх шугам хэвийн ажиллаж байна.', noCause:'Дэлгэрэнгүйг тухайн компанийн зарлалаас харна уу.' },
+  az:{ status:'Vəziyyət', title:'Qatar məlumatı', cause:'Səbəb', allNormal:'Hazırda bütün xətlər normal işləyir.', noCause:'Ətraflı məlumat üçün operatorun elanlarına baxın.' },
+  'ja-kobun':{ status:'様子', title:'運行のおしらせ', cause:'ゆゑ', allNormal:'ただいま、おほむね常のごとく運行いたし候。', noCause:'くはしくは各社のおしらせを見たまへ。' },
 };
 
 export const tr = (lang, key) => (T[lang] || T.ja)[key] ?? T.ja[key] ?? key;

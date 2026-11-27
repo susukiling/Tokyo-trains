@@ -166,29 +166,66 @@ body[data-page="home"] { background: #060d18; }
 .gl { display: flex; align-items: center; justify-content: space-between; min-height: 52px; gap: 12px; } .gl.col { flex-direction: column; align-items: flex-start; justify-content: center; padding: 8px 0; }
 .groupbox .glass { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 8px 0; }
 
-/* ---- 自動巡回(駅の遅延表示) ---- */
+/* ---- 自動巡回(駅の遅延表示): 白い案内板 + 黒い帯の流れる案内文 ---- */
 .boardctl { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
 .bbtns { display: flex; gap: 6px; } .icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--sc-high); }
-.board { flex: 1; min-height: 420px; display: grid; grid-template-columns: minmax(340px, 38%) 1fr; grid-template-rows: 1fr auto; border-radius: var(--r-xl); overflow: hidden; background: #0b1218; color: #f5f7f7; border: 6px solid #202a30; box-shadow: 0 0 0 2px #0b1218, 0 20px 50px rgba(0,0,0,.35); }
-.bleft { grid-row: 1; padding: 32px 28px; display: flex; flex-direction: column; gap: 18px; background: linear-gradient(180deg, #131c22, #0e151a); border-right: 2px solid #26323a; overflow: auto; }
-.bleft.s-delay { box-shadow: inset 6px 0 0 var(--delay); } .bleft.s-suspended { box-shadow: inset 6px 0 0 var(--susp); }
-.bleft.ok { justify-content: center; align-items: flex-start; } .bleft.ok h2 { font-size: 30px; line-height: 1.4; }
-.bicon { font-size: 76px; font-weight: 900; line-height: 1; color: var(--k); text-shadow: 0 0 28px color-mix(in srgb, var(--k) 70%, transparent); }
-.bicon.s-delay, .bicon.s-resumed { --k: var(--delay); } .bicon.s-suspended { --k: #ff5a5f; } .bicon.s-normal { --k: #3ddc84; } .bicon.s-other { --k: #6aa2ff; }
-.bstat { font-size: 36px; font-weight: 700; color: var(--k); } .bleft.s-delay .bstat { --k: var(--delay); } .bleft.s-suspended .bstat { --k: #ff5a5f; } .bleft.s-resumed .bstat { --k: var(--delay); } .bleft.s-other .bstat { --k: #6aa2ff; }
-.bname { display: flex; gap: 14px; align-items: stretch; } .bname .bar { width: 10px; border-radius: 5px; }
-.bname small { display: block; font-size: 16px; opacity: .75; } .bname strong { display: block; font-size: 38px; line-height: 1.2; } .bname em { display: block; font-style: normal; opacity: .75; font-size: 18px; }
-.bcause { border-top: 2px solid #26323a; padding-top: 14px; } .bcause b { font-size: 14px; letter-spacing: .1em; opacity: .7; } .bcause p { font-size: 22px; line-height: 1.55; margin-top: 4px; }
-.board[data-lang="ja-kobun"] .bleft { font-family: 'Noto Serif JP', serif; }
-.bright { grid-row: 1; position: relative; min-height: 0; display: flex; }
-.bright .mapbox { border-radius: 0; background: #10181e; }
-.bright .map .bg { fill: #10181e; } .bright .map .st text { fill: #e6eeee; stroke: #10181e; } .bright .map .st circle { fill: #10181e; stroke: #9fb0b0; }
+.board { flex: 1; min-height: 440px; display: grid; grid-template-columns: minmax(360px, 34%) 1fr; grid-template-rows: 1fr 64px; border-radius: 12px; overflow: hidden; background: #111; color: #111; border: 8px solid #1b1b1b; box-shadow: 0 20px 50px rgba(0,0,0,.35); font-family: 'Noto Sans JP', 'Hiragino Sans', 'Malgun Gothic', 'Microsoft YaHei', sans-serif; }
+.bleft { grid-row: 1; position: relative; display: flex; flex-direction: column; background: #ececec; border-right: 3px solid #111; overflow: hidden; }
+.bleft > section { background: #ececec; border-bottom: 2px solid #9a9a9a; padding: 10px 16px 10px 22px; }
+.bleft::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 16px; background: var(--c, #888); }
+.b1 { display: flex; gap: 0; } .b1 .bar { display: none; } .b1t small { display: block; font-size: 14px; color: #444; } .b1t strong { display: block; font-size: clamp(34px, 4.4vw, 60px); line-height: 1.15; font-weight: 500; }
+.bst { display: flex; align-items: center; gap: 14px; } .bst .bi { font-style: normal; font-size: 46px; font-weight: 900; line-height: 1; color: var(--k); } .bst b { font-size: clamp(30px, 3.4vw, 46px); font-weight: 500; }
+.bi.s-delay, .bi.s-resumed { --k: #f4511e; } .bi.s-suspended { --k: #d50000; } .bi.s-other { --k: #1565c0; } .bi.s-normal { --k: #2e7d32; }
+.bca { display: flex; align-items: baseline; gap: 8px; } .bca small { font-size: 15px; color: #333; } .bca span { font-size: clamp(20px, 2.2vw, 30px); }
+.bleft section.bst, .bleft section.bca { background: #f2f2f2; }
+.b2 { flex: 1; background: #ececec; border-bottom: 0 !important; display: flex; flex-direction: column; gap: 4px; border-top: 4px solid #111; overflow: auto; }
+.b2 strong { font-size: clamp(24px, 2.6vw, 38px); line-height: 1.2; font-weight: 700; } .b2 > small { font-size: 14px; color: #444; }
+.b2 p { font-size: 18px; border-top: 1px solid #aaa; padding-top: 4px; } .b2 p b { font-size: 24px; } .b2 p small { font-size: 14px; color: #333; }
+.bleft.ok { justify-content: center; padding: 28px 28px 28px 40px; gap: 14px; } .bleft.ok h2 { font-size: 30px; font-weight: 500; line-height: 1.4; } .bleft.ok h3.alt { font-size: 18px; font-weight: 400; color: #333; }
+.bleft.ok .bicon { font-size: 80px; font-weight: 900; color: #2e7d32; line-height: 1; }
+.bnum { position: absolute; left: 16px; bottom: 0; background: var(--c, #888); color: #fff; font-weight: 700; font-size: 14px; padding: 4px 10px 4px 16px; display: flex; gap: 4px; align-items: center; } .bnum i { width: 1px; height: 14px; background: #fff; transform: rotate(25deg); }
+.board[data-lang="ja-kobun"] .b2 { font-family: 'Noto Serif JP', serif; }
+.bright { grid-row: 1; position: relative; min-height: 0; display: flex; background: #f4f4f4; }
+.bright .mapbox { border-radius: 0; background: #f4f4f4; }
 .bright .zoomctl { display: none; }
-.bigband { margin: auto; text-align: center; padding: 40px; } .bigband span { display: block; font-size: 52px; font-weight: 700; border-left: 14px solid var(--c); padding-left: 20px; text-align: left; } .bigband em { display: block; margin-top: 12px; opacity: .7; font-style: normal; font-size: 22px; }
-.bfoot { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: #090e12; font-size: 13px; position: relative; }
-.blang { padding: 2px 12px; border-radius: 10px; background: #26323a; font-weight: 700; } .bcount { opacity: .7; }
-.bprog { position: absolute; left: 0; bottom: 0; height: 3px; background: #3ddc84; width: 0; } .bprog.run { animation: prog 7s linear forwards; } @keyframes prog { to { width: 100%; } }
-.board.fs { border: 0; border-radius: 0; width: 100vw; height: 100vh; } .board.fs .bname strong { font-size: 56px; } .board.fs .bstat { font-size: 52px; } .board.fs .bcause p { font-size: 30px; }
+.bigband { margin: auto; text-align: center; padding: 40px; color: #111; } .bigband span { display: block; font-size: 52px; font-weight: 700; border-left: 16px solid var(--c); padding-left: 20px; text-align: left; } .bigband em { display: block; margin-top: 12px; opacity: .7; font-style: normal; font-size: 22px; }
+.bfoot { grid-column: 1 / -1; position: relative; display: flex; align-items: center; background: #0a0a0a; color: #fff; overflow: hidden; }
+.tick { display: block; width: 100%; white-space: nowrap; overflow: hidden; } .tick span { display: inline-block; padding-left: 100%; font-size: 34px; font-weight: 500; animation: marquee 12s linear infinite; }
+@keyframes marquee { to { transform: translateX(-100%); } }
+.bprog { position: absolute; left: 0; top: 0; height: 3px; background: #3ddc84; width: 0; } .bprog.run { animation: prog 9s linear forwards; } @keyframes prog { to { width: 100%; } }
+.board.fs { border: 0; border-radius: 0; width: 100vw; height: 100vh; grid-template-rows: 1fr 80px; } .board.fs .tick span { font-size: 44px; }
+
+/* ---- 模式図(JR): カプセル型の駅名 ---- */
+.map.pillmap .bg { fill: #f6f6f6; }
+.map.pillmap .st .pill rect, .map.pillmap .st.pill rect { stroke-width: 1.4; }
+.map .st.pill rect { fill: #fff; stroke: #4a4a4a; }
+.map .st.pill text { display: block; font-size: var(--fs, 15px); fill: #111; stroke: none; font-weight: 500; }
+.map .st.pill.M rect { fill: #141414; stroke: #141414; }
+.map .st.pill.M text { fill: #fff; font-weight: 700; }
+.map.pillmap .ln.s-unknown .body { opacity: .5; }
+.map.pillmap.dim .ln:not(.hot) .body { stroke: #b9b9b9; opacity: .9; stroke-width: calc(var(--sw, 6) * .55); }
+.map.pillmap.dim .ln:not(.hot) .halo { display: none; }
+.map.pillmap.dim .ln.hot .halo { stroke: #ffa000; opacity: .75; stroke-width: calc(var(--sw, 6) * 3); filter: blur(2px); animation: none; }
+.map.pillmap.dim .ln.hot .body { filter: none; stroke-width: calc(var(--sw, 6) * 1.1); }
+.map.pillmap.dim .ln.s-suspended .halo { stroke: #ff3d00; }
+.map.dim .st.pill { opacity: 1; }
 
 @media (max-width: 899px) { .board { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+.bright .map .bg { fill: #f6f6f6; } .bright .map .st text { fill: #111; stroke: #f6f6f6; }
+.bright .map.dim:not(.pillmap) .ln:not(.hot) { opacity: 1; } .bright .map.dim:not(.pillmap) .ln:not(.hot) .body { stroke: #c4c4c4; stroke-width: calc(var(--sw, 5) * .6); }
+.bright .map.dim:not(.pillmap) .ln.hot .halo { stroke: #ffa000; opacity: .7; animation: none; }
+.bright .map .st circle { fill: #fff; stroke: #333; }
+.bright .map .st.pill text { fill: #111; stroke: none; } .bright .map .st.pill.M text { fill: #fff; }
+.bca { flex-direction: column; gap: 0; }
+
+/* ---- 駅表示: 遅延路線上の駅を黒いラベルに、それ以外は控えめに ---- */
+.bright .map.dim .st.pill rect { fill: #fff; stroke: #8a8a8a; } .bright .map.dim .st.pill text { fill: #444; font-weight: 500; }
+.bright .map.dim .st.pill:not(.hotst) { opacity: .6; }
+.bright .map.dim .st.pill.hotst rect { fill: #141414; stroke: #141414; } .bright .map.dim .st.pill.hotst text { fill: #fff; font-weight: 700; }
+.bleft > section { padding: 8px 14px 8px 28px; }
+.b1t strong { font-size: clamp(28px, 3.3vw, 46px) !important; }
+.bst .bi { font-size: 38px !important; } .bst b { font-size: clamp(26px, 2.8vw, 38px) !important; }
+.bca span { font-size: clamp(17px, 1.8vw, 24px) !important; line-height: 1.35; }
+.b2 strong { font-size: clamp(22px, 2.2vw, 32px) !important; } .b2 p { font-size: 16px !important; } .b2 p b { font-size: 21px !important; }
+.b2 { padding-bottom: 40px !important; }

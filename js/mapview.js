@@ -1,6 +1,7 @@
 // SVG路線図ビュー。ドラッグ/ピンチ/ホイールでズーム、路線タップで選択。
 import { MAPS } from './maps.js';
 import { LINE_BY_ID } from './lines.js';
+import { stationName } from './names.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -9,7 +10,7 @@ const d = pts => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].to
 export class MapView {
   constructor(host, key, { onPick, dim = false, lang = 'ja' } = {}) {
     this.host = host; this.key = key; this.m = MAPS[key]; this.onPick = onPick; this.dim = dim; this.lang = lang;
-    this.z = this.m.view.zoom; this.cx = this.m.view.cx * this.m.w; this.cy = this.m.view.cy * this.m.h;
+    this.z = this.defZoom(); this.cx = this.m.view.cx * this.m.w; this.cy = this.m.view.cy * this.m.h;
     this.sel = null; this.ptrs = new Map(); this.anim = 0;
     this.build();
     this.ro = new ResizeObserver(() => this.apply()); this.ro.observe(host);
@@ -23,14 +24,26 @@ export class MapView {
       const c = LINE_BY_ID[l.id]?.color || '#888', p = d(l.pts);
       return `<g class="ln" data-id="${l.id}" style="--c:${c}"><path class="halo" d="${p}"/><path class="body" d="${p}"/><path class="hit" d="${p}"/></g>`;
     }).join('');
-    const sts = m.stations.map(s => `<g class="st${s.major ? ' M' : ''}" transform="translate(${s.xy[0].toFixed(1)},${s.xy[1].toFixed(1)})"><circle r="3.6"/><text x="6" y="3.5">${esc(this.lang === 'ja' ? s.ja : s.en)}</text></g>`).join('');
+    const sts = this.stationsHtml();
     this.host.classList.add('mapview');
     this.host.innerHTML = `<svg xmlns="${NS}" class="map${this.dim ? ' dim' : ''}" preserveAspectRatio="xMidYMid meet"><rect class="bg" x="-2000" y="-2000" width="5000" height="5000"/><g class="lines">${lines}</g><g class="sts">${sts}</g></svg>
       <div class="zoomctl"><button data-z="in" aria-label="zoom in"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button><button data-z="out" aria-label="zoom out"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><button data-z="fit" aria-label="reset"><svg viewBox="0 0 24 24"><path d="M3 5v4h2V5h4V3H5c-1.1 0-2 .9-2 2zm2 10H3v4c0 1.1.9 2 2 2h4v-2H5v-4zm14 4h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4zm0-16h-4v2h4v4h2V5c0-1.1-.9-2-2-2z"/></svg></button></div>`;
     this.svg = this.host.querySelector('svg.map');
     this.apply();
   }
-  setLang(l) { this.lang = l; this.host.querySelectorAll('.st').forEach((g, i) => { g.querySelector('text').textContent = this.lang === 'ja' ? this.m.stations[i].ja : this.m.stations[i].en; }); }
+  textW(t) { let w = 0; for (const c of t) w += c.charCodeAt(0) > 255 ? 15 : 8.4; return w; }
+  stationsHtml() {
+    const m = this.m;
+    return m.stations.map(s => {
+      const name = esc(stationName(s, this.lang)), xy = `translate(${s.xy[0].toFixed(1)},${s.xy[1].toFixed(1)})`;
+      if (m.style === 'pill') {
+        const w = this.textW(stationName(s, this.lang)) + 14;
+        return `<g class="st pill ${s.major ? 'M' : 'm'}" transform="${xy}"><rect x="${(-w / 2).toFixed(1)}" y="-11" width="${w.toFixed(1)}" height="22" rx="11"/><text y="5.2" text-anchor="middle">${name}</text></g>`;
+      }
+      return `<g class="st${s.major ? ' M' : ''}" transform="${xy}"><circle r="3.6"/><text x="6" y="3.5">${name}</text></g>`;
+    }).join('');
+  }
+  setLang(l) { if (l === this.lang) return; this.lang = l; this.svg.querySelector('.sts').innerHTML = this.stationsHtml(); }
 
   // 状態を反映: statusOf(id) -> 'normal'|'delay'|...
   update(statusOf) {
@@ -38,6 +51,13 @@ export class MapView {
       const s = statusOf(g.dataset.id);
       g.setAttribute('class', `ln s-${s}${(s === 'delay' || s === 'suspended' || s === 'resumed') ? ' hot' : ''}${g.dataset.id === this.sel ? ' sel hot' : ''}`);
     });
+    this.markStations();
+  }
+  // 光っている路線の上にある駅を黒いラベルにする
+  markStations() {
+    const hot = [...this.svg.querySelectorAll('.ln.hot')].map(g => this.m.lines.find(l => l.id === g.dataset.id)).filter(Boolean);
+    const near = (p, pts) => { for (let i = 1; i < pts.length; i++) { const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((p[0] - x1) * dx + (p[1] - y1) * dy) / L)); if (Math.hypot(p[0] - x1 - t * dx, p[1] - y1 - t * dy) < 5) return true; } return false; };
+    this.svg.querySelectorAll('.st').forEach((g, i) => g.classList.toggle('hotst', hot.some(l => near(this.m.stations[i].xy, l.pts))));
   }
   select(id, statusOf) { this.sel = id; if (statusOf) this.update(statusOf); }
   has(id) { return this.m.lines.some(l => l.id === id); }
@@ -48,10 +68,16 @@ export class MapView {
     const vw = m.w / this.z, vh = vw * h / w;
     this.cx = Math.max(0, Math.min(m.w, this.cx)); this.cy = Math.max(0, Math.min(m.h, this.cy));
     this.svg.setAttribute('viewBox', `${(this.cx - vw / 2).toFixed(1)} ${(this.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
-    const k = Math.sqrt(this.z / 2.2);
-    this.svg.style.setProperty('--sw', (5.2 / Math.pow(k, 0.9)).toFixed(2));
-    this.svg.style.setProperty('--fs', (11 / Math.pow(k, 1.1)).toFixed(2));
+    if (m.style === 'pill') {
+      this.svg.style.setProperty('--sw', (7 / Math.pow(Math.max(this.z, 1), 0.55)).toFixed(2));
+      this.svg.style.setProperty('--fs', '15');
+    } else {
+      const k = Math.sqrt(this.z / 2.2);
+      this.svg.style.setProperty('--sw', (5.2 / Math.pow(k, 0.9)).toFixed(2));
+      this.svg.style.setProperty('--fs', (11 / Math.pow(k, 1.1)).toFixed(2));
+    }
     this.svg.classList.toggle('all', this.z >= 4.2);
+    this.svg.classList.toggle('pillmap', m.style === 'pill');
   }
   zoomAt(f, px, py) { // px,py: ホスト内の画面座標
     const { w, h } = this.size(), vw = this.m.w / this.z, vh = vw * h / w;
@@ -69,7 +95,8 @@ export class MapView {
     };
     this.anim = requestAnimationFrame(step);
   }
-  reset() { this.flyTo(this.m.view.cx * this.m.w, this.m.view.cy * this.m.h, this.m.view.zoom); }
+  defZoom() { const w = this.host.getBoundingClientRect().width || 800; return this.m.view.zoom * (w < 600 ? 1.9 : 1); }
+  reset() { this.flyTo(this.m.view.cx * this.m.w, this.m.view.cy * this.m.h, this.defZoom()); }
   focus(ids, { pad = 1.5, maxZ = 7 } = {}) {
     const pts = this.m.lines.filter(l => ids.includes(l.id)).flatMap(l => l.pts);
     if (!pts.length) return false;
