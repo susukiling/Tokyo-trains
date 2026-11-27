@@ -1,0 +1,9 @@
+{ "ok": true, "demo": true, "updatedAt": "2026-11-27T10:00:00+09:00", "sources": ["demo"],
+  "lines": {
+    "jr-chuo-rapid": {"s":"delay","t":"人身事故の影響で遅れが出ています。"},
+    "jr-saikyo": {"s":"suspended","t":"信号トラブルのため、一部区間で運転を見合わせています。"},
+    "jr-joban-rapid": {"s":"resumed","t":"車両点検の影響で運転を見合わせていましたが、運転を再開しました。"},
+    "tm-tozai": {"s":"delay","t":"ドア点検の影響で遅れが出ています。"},
+    "tokyu-denentoshi": {"s":"other","t":"大規模工事のお知らせ。"},
+    "keikyu-main": {"s":"delay","t":""}
+  }, "unmatched": [] }

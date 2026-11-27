@@ -1,0 +1,53 @@
+// 画面文言。UI用言語は ja/en、自動巡回(駅表示)は7言語。
+// mn/az は機械的な訳なので、公開前にネイティブの確認を推奨(docs/SETUP.md参照)。
+export const BOARD_LANGS = ['ja', 'en', 'ko', 'zh', 'mn', 'az', 'ja-kobun'];
+export const UI_LANGS = ['ja', 'en'];
+export const LANG_LABEL = { ja:'日本語', en:'English', ko:'한국어', zh:'简体中文', mn:'Монгол', az:'Azərbaycan', 'ja-kobun':'古文体' };
+export const HTML_LANG = { ja:'ja','ja-kobun':'ja', en:'en', ko:'ko', zh:'zh-Hans', mn:'mn', az:'az' };
+
+export const STATUS = ['normal','delay','suspended','resumed','other','unknown'];
+export const STATUS_ICON = { normal:'○', delay:'△', suspended:'✕', resumed:'△', other:'!', unknown:'–' };
+
+const S = {
+  ja:{ normal:'平常運転', delay:'遅延', suspended:'運転見合わせ', resumed:'運転再開', other:'お知らせ', unknown:'情報なし' },
+  en:{ normal:'Normal', delay:'Delay', suspended:'Suspended', resumed:'Resumed', other:'Notice', unknown:'No info' },
+  ko:{ normal:'평상 운행', delay:'지연', suspended:'운행 중지', resumed:'운행 재개', other:'안내', unknown:'정보 없음' },
+  zh:{ normal:'正常运行', delay:'延误', suspended:'暂停运行', resumed:'恢复运行', other:'通知', unknown:'暂无信息' },
+  mn:{ normal:'Хэвийн', delay:'Хоцролт', suspended:'Түр зогссон', resumed:'Дахин эхэлсэн', other:'Мэдэгдэл', unknown:'Мэдээлэл алга' },
+  az:{ normal:'Normal', delay:'Gecikmə', suspended:'Hərəkət dayandırılıb', resumed:'Hərəkət bərpa olunub', other:'Bildiriş', unknown:'Məlumat yoxdur' },
+  'ja-kobun':{ normal:'常のごとし', delay:'遅れあり', suspended:'運行見合はせ候', resumed:'運行再び始まり候', other:'おしらせ', unknown:'便りなし' },
+};
+
+const T = {
+  ja:{ appTitle:'首都圏 運行情報', home:'ホーム', status:'運行情報', board:'駅表示', settings:'設定', list:'一覧', map:'地図',
+    all:'すべて', delayedOnly:'遅延のみ', search:'路線を検索', favorites:'お気に入り路線', noFav:'お気に入り路線はまだありません。路線のハートをタップして追加できます。',
+    login:'Googleでログイン', logout:'ログアウト', loginNeeded:'ログインするとお気に入りを端末間で共有できます。',
+    updated:'更新', stale:'データが古い可能性があります', demo:'デモデータを表示中', allNormal:'現在、概ね平常通り運転しています。',
+    reason:'原因・詳細', noReason:'詳細情報はありません。', lang:'言語', mode:'表示モード', auto:'自動巡回', manual:'操作',
+    lineCount:'件', delayLines:'遅延・運休中の路線', pickLine:'路線を選んでください', fbOff:'Firebase未設定(お気に入りはこの端末にのみ保存)',
+    jr:'JR', metro:'地下鉄', private:'私鉄ほか', mapNote:'路線図は簡略化した模式図です。', mapPrivateNote:'私鉄の路線図は今後追加予定です。色つきの一覧で表示しています。',
+    legend:'凡例', favAdd:'お気に入りに追加', favDel:'お気に入りから外す' },
+  en:{ appTitle:'Tokyo Area Train Status', home:'Home', status:'Status', board:'Station board', settings:'Settings', list:'List', map:'Map',
+    all:'All', delayedOnly:'Delayed only', search:'Search lines', favorites:'Favorite lines', noFav:'No favorites yet. Tap the heart on a line to add it.',
+    login:'Sign in with Google', logout:'Sign out', loginNeeded:'Sign in to sync favorites across devices.',
+    updated:'Updated', stale:'Data may be out of date', demo:'Showing demo data', allNormal:'All lines are running normally.',
+    reason:'Cause / details', noReason:'No details available.', lang:'Language', mode:'Display mode', auto:'Auto cycle', manual:'Manual',
+    lineCount:'', delayLines:'Delayed / suspended lines', pickLine:'Select a line', fbOff:'Firebase not configured (favorites are saved on this device only)',
+    jr:'JR', metro:'Subway', private:'Private & others', mapNote:'The map is a simplified schematic.', mapPrivateNote:'Private railway maps are coming later. Showing a colored list for now.',
+    legend:'Legend', favAdd:'Add to favorites', favDel:'Remove from favorites' },
+};
+
+// 駅表示用の固定文言(7言語)
+const B = {
+  ja:{ title:'運行情報', cause:'原因', allNormal:'現在、概ね平常通り運転しています。', noCause:'詳細は各社の案内をご確認ください。' },
+  en:{ title:'Train Status', cause:'Cause', allNormal:'All lines are running normally.', noCause:'Please check the operator\'s announcements for details.' },
+  ko:{ title:'운행 정보', cause:'원인', allNormal:'현재 대체로 평상시처럼 운행하고 있습니다.', noCause:'자세한 내용은 각 철도 회사의 안내를 확인해 주세요.' },
+  zh:{ title:'运行信息', cause:'原因', allNormal:'目前基本正常运行。', noCause:'详情请查看各铁路公司的公告。' },
+  mn:{ title:'Галт тэргийн мэдээлэл', cause:'Шалтгаан', allNormal:'Одоогоор бүх шугам хэвийн ажиллаж байна.', noCause:'Дэлгэрэнгүйг тухайн компанийн зарлалаас харна уу.' },
+  az:{ title:'Qatar məlumatı', cause:'Səbəb', allNormal:'Hazırda bütün xətlər normal işləyir.', noCause:'Ətraflı məlumat üçün operatorun elanlarına baxın.' },
+  'ja-kobun':{ title:'運行のおしらせ', cause:'ゆゑ', allNormal:'ただいま、おほむね常のごとく運行いたし候。', noCause:'くはしくは各社のおしらせを見たまへ。' },
+};
+
+export const tr = (lang, key) => (T[lang] || T.ja)[key] ?? T.ja[key] ?? key;
+export const statusLabel = (lang, s) => (S[lang] || S.ja)[s];
+export const boardText = (lang, key) => (B[lang] || B.ja)[key];
