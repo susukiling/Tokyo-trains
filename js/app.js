@@ -174,7 +174,7 @@ function paintStatus() {
   const mp = $('#map');
   if (mp) {
     const key = mapKeyForGroup(S.group);
-    if (key && (!map || map.key !== key)) { map?.destroy(); map = new MapView(mp, key, { onPick: id => { S.sel = id; map.select(id, statusOf); paintStatus(); }, lang: S.lang }); }
+    if (key && (!map || map.key !== key)) { map?.destroy(); map = new MapView(mp, key, { onPick: id => { S.sel = id; map.select(id, statusOf); paintStatus(); }, dim: true, lang: S.lang }); }
     if (!key) { map?.destroy(); map = null; mp.innerHTML = privateLane(); }
     map?.update(statusOf);
     if (map) { map.sel = S.sel; map.update(statusOf); }

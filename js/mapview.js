@@ -87,7 +87,7 @@ export class MapView {
     this.svg.setAttribute('viewBox', `${(this.cx - vw / 2).toFixed(1)} ${(this.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
     const base = m.sw || 9;
     this.svg.style.setProperty('--sw', (base / Math.pow(Math.max(this.z, 1), 0.42)).toFixed(2));
-    this.svg.style.setProperty('--fs', '15');
+    this.svg.style.setProperty('--fs', '19');
     this.layoutSoon();
     this.svg.classList.toggle('all', this.z >= 4.2);
     this.svg.classList.add('pillmap');

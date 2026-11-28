@@ -212,17 +212,17 @@ body[data-page="home"] { background: #060d18; }
 
 @media (max-width: 899px) { .board { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
-.bright .map .bg { fill: #f6f6f6; } .bright .map .st text { fill: #111; stroke: #f6f6f6; }
-.bright .map.dim:not(.pillmap) .ln:not(.hot) { opacity: 1; } .bright .map.dim:not(.pillmap) .ln:not(.hot) .body { stroke: #c4c4c4; stroke-width: calc(var(--sw, 5) * .6); }
-.bright .map.dim:not(.pillmap) .ln.hot .halo { stroke: #ffa000; opacity: .7; animation: none; }
-.bright .map .st circle { fill: #fff; stroke: #333; }
-.bright .map .st.pill text { fill: #111; stroke: none; } .bright .map .st.pill.M text { fill: #fff; }
+.map .bg { fill: #f6f6f6; } .map .st text { fill: #111; stroke: #f6f6f6; }
+.map.dim:not(.pillmap) .ln:not(.hot) { opacity: 1; } .map.dim:not(.pillmap) .ln:not(.hot) .body { stroke: #c4c4c4; stroke-width: calc(var(--sw, 5) * .6); }
+.map.dim:not(.pillmap) .ln.hot .halo { stroke: #ffa000; opacity: .7; animation: none; }
+.map .st circle { fill: #fff; stroke: #333; }
+.map .st.pill text { fill: #111; stroke: none; } .map .st.pill.M text { fill: #fff; }
 .bca { flex-direction: column; gap: 0; }
 
 /* ---- 駅表示: 遅延路線上の駅を黒いラベルに、それ以外は控えめに ---- */
-.bright .map.dim .st.pill rect { fill: #fff; stroke: #8a8a8a; } .bright .map.dim .st.pill text { fill: #444; font-weight: 500; }
-.bright .map.dim .st.pill:not(.hotst) { opacity: .6; }
-.bright .map.dim .st.pill.hotst rect { fill: #141414; stroke: #141414; } .bright .map.dim .st.pill.hotst text { fill: #fff; font-weight: 700; }
+.map.dim .st.pill rect { fill: #fff; stroke: #8a8a8a; } .map.dim .st.pill text { fill: #444; font-weight: 500; }
+.map.dim .st.pill:not(.hotst) { opacity: .6; }
+.map.dim .st.pill.hotst rect { fill: #141414; stroke: #141414; } .map.dim .st.pill.hotst text { fill: #fff; font-weight: 700; }
 .bleft > section { padding: 8px 14px 8px 28px; }
 .b1t strong { font-size: clamp(28px, 3.3vw, 46px) !important; }
 .bst .bi { font-size: 38px !important; } .bst b { font-size: clamp(26px, 2.8vw, 38px) !important; }
@@ -235,3 +235,17 @@ body[data-page="home"] { background: #060d18; }
 .map .st.off .dt { display: block; } .map .st.off .lb { display: none; }
 .map.dim .ln:not(.hot) .body { stroke-width: calc(var(--sw, 9) * .8) !important; }
 .map.pillmap .body { stroke-width: var(--sw, 9); }
+
+/* 公式の遅延マップ風: 平常はグレー、遅延区間だけ太い色帯+発光 */
+.map.dim .ln:not(.hot) .body { stroke: #c2c2c2 !important; stroke-width: calc(var(--sw, 9) * .62) !important; opacity: 1; }
+.map.dim .ln.hot .body { stroke-width: calc(var(--sw, 9) * 1.25) !important; }
+.map.dim .ln.s-delay .halo, .map.dim .ln.sel .halo { stroke: #ffb300; }
+.map.dim .ln.s-resumed .halo { stroke: #ffd54f; }
+.map.dim .ln.hot .halo { stroke-width: calc(var(--sw, 9) * 3.4) !important; opacity: .55; }
+.map.dim .st.pill rect { fill: #e9e9e9; stroke: #cfcfcf; } .map.dim .st.pill text { fill: #7a7a7a; font-weight: 600; }
+.map.dim .st.pill.M rect { fill: #d9d9d9; } .map.dim .st.pill.M text { fill: #555; font-size: calc(var(--fs, 15px) * 1.12); }
+.map.dim .st.pill:not(.hotst) { opacity: 1; }
+.map.dim .st.pill.hotst rect { fill: #141414; stroke: #141414; } .map.dim .st.pill.hotst text { fill: #fff; }
+.map.dim .ln:not(.hot) { opacity: 1 !important; }
+.map.dim .ln:not(.hot) .body { stroke: #bdbdbd !important; }
+.map.dim .ln.hot .halo { opacity: .4; filter: blur(3px); }
