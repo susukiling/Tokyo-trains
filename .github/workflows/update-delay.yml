@@ -14,8 +14,9 @@ jobs:
         with: { node-version: 20 }
       - run: node scripts/fetch-delay.mjs
         env: { ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}' }
-      - name: commit
+      - name: publish to data branch (history is not kept)
         run: |
-          git config user.name "delay-bot"; git config user.email "bot@users.noreply.github.com"
-          git add data/delay.json
-          git diff --cached --quiet || (git commit -m "update delay data" && git push)
+          mkdir /tmp/out && cp data/delay.json /tmp/out/delay.json && cd /tmp/out
+          git init -q -b data && git config user.name "delay-bot" && git config user.email "bot@users.noreply.github.com"
+          git add delay.json && git commit -q -m "update delay data"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data

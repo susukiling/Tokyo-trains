@@ -31,6 +31,7 @@ const S = {
   boardGroup: 'all', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let map = null, boardTimer = 0;
+const DATA_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/delay.json';
 const BOARD_MS = 9000;
 
 const t = k => tr(S.lang, k);
@@ -53,7 +54,9 @@ const heart = id => `<button class="heart${S.favs.has(id) ? ' on' : ''}" data-fa
 // ---------- データ ----------
 async function loadData() {
   try {
-    const r = await fetch(`data/delay.json?t=${Date.now()}`, { cache: 'no-store' });
+    // 本番: dataブランチ(Actionsが5分ごとに更新)から取得。失敗したら同梱のデモデータ。
+    let r = await fetch(`${DATA_URL}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' }).catch(() => null);
+    if (!r || !r.ok) r = await fetch('data/delay.json', { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
     S.data = await r.json(); S.fetchedOk = true;
   } catch (e) { console.warn('delay.json load failed', e); S.fetchedOk = false; }

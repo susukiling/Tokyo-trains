@@ -12,7 +12,7 @@ Settings > Pages > Source: `Deploy from a branch` / `main` / `/ (root)`。
 - 現状の `data/delay.json` は**デモデータ**です(画面に「デモデータを表示中」と出ます)。Actionsが一度成功すると置き換わります。
 - 取得元に対応していない小規模路線は「情報なし」と表示されます(`js/lines.js` の `cov:false`)。
 - 路線名の突き合わせに失敗した項目は `data/delay.json` の `unmatched` に出ます。`js/lines.js` の `alt` に別名を足してください。
-- コミットが5分ごとに増えます。気になる場合は専用ブランチへの出力に変更してください。
+- 結果は専用の `data` ブランチに毎回1コミットだけ(履歴なし)で上書きされ、`main` のコミットは増えません。アプリは `raw.githubusercontent.com/.../data/delay.json` を読みます(失敗時は同梱のデモ)。
 
 ## 3. Firebase(Googleログイン・お気に入り)
 1. Firebaseでプロジェクト作成 > Authentication > Sign-in method で **Google** を有効化
