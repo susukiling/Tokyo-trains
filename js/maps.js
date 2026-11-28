@@ -227,7 +227,7 @@ const build = (id, bounds, stTxt, lineDefs, view, { center, k }) => {
   });
   const used = new Set(lines.flatMap(l => l.stations));
   const stations = [...used].filter(k => st[k]).map(k => ({ key: k, ...st[k], xy: xy(k) }));
-  return { id, w: pr.w, h: pr.h, lines, stations, view: { cx: c[0] / pr.w, cy: c[1] / pr.h, zoom: view.zoom } };
+  return { id, style: 'pill', ps: 0.5, sw: 6.5, w: pr.w, h: pr.h, lines, stations, view: { cx: c[0] / pr.w, cy: c[1] / pr.h, zoom: view.zoom } };
 };
 
 export const MAPS = {

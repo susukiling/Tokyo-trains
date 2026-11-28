@@ -33,17 +33,33 @@ export class MapView {
   }
   textW(t) { let w = 0; for (const c of t) w += c.charCodeAt(0) > 255 ? 15 : 8.4; return w; }
   stationsHtml() {
-    const m = this.m;
+    const m = this.m; this.widths = [];
     return m.stations.map(s => {
-      const name = esc(stationName(s, this.lang)), xy = `translate(${s.xy[0].toFixed(1)},${s.xy[1].toFixed(1)})`;
-      if (m.style === 'pill') {
-        const w = this.textW(stationName(s, this.lang)) + 14;
-        return `<g class="st pill ${s.major ? 'M' : 'm'}" transform="${xy}"><rect x="${(-w / 2).toFixed(1)}" y="-11" width="${w.toFixed(1)}" height="22" rx="11"/><text y="5.2" text-anchor="middle">${name}</text></g>`;
-      }
-      return `<g class="st${s.major ? ' M' : ''}" transform="${xy}"><circle r="3.6"/><text x="6" y="3.5">${name}</text></g>`;
+      const nm = stationName(s, this.lang), name = esc(nm), xy = `translate(${s.xy[0].toFixed(1)},${s.xy[1].toFixed(1)})`;
+      const w = this.textW(nm) + 14; this.widths.push(w);
+      return `<g class="st pill ${s.major ? 'M' : 'm'}" transform="${xy}"><circle class="dt" r="4"/><g class="lb"><rect x="${(-w / 2).toFixed(1)}" y="-11" width="${w.toFixed(1)}" height="22" rx="11"/><text y="5.2" text-anchor="middle">${name}</text></g></g>`;
     }).join('');
   }
-  setLang(l) { if (l === this.lang) return; this.lang = l; this.svg.querySelector('.sts').innerHTML = this.stationsHtml(); }
+  // ラベルの重なり回避: 光る路線の駅 > 主要駅 > その他 の順に置き、重なるものは点だけにする。拡大すると小さくなって増える。
+  layout() {
+    this.laySoon = 0; if (!this.svg || !this.widths) return;
+    const m = this.m, z = this.z, s = Math.pow(Math.max(z, 1), -0.62) * (m.ps || 1);
+    const { w: cw, h: ch } = this.size(), vw = m.w / z, vh = vw * ch / cw, pad = 80;
+    const x0 = this.cx - vw / 2 - pad, x1 = this.cx + vw / 2 + pad, y0 = this.cy - vh / 2 - pad, y1 = this.cy + vh / 2 + pad;
+    const els = this.svg.querySelectorAll('.st');
+    const pri = i => (els[i].classList.contains('hotst') ? 3 : m.stations[i].major ? 2 : 1);
+    const order = m.stations.map((_, i) => i).sort((a, b) => pri(b) - pri(a) || a - b), placed = [];
+    for (const i of order) {
+      const g = els[i], [x, y] = m.stations[i].xy, w = this.widths[i] * s, h = 22 * s;
+      const r = [x - w / 2 - 4 * s, y - h / 2 - 3 * s, x + w / 2 + 4 * s, y + h / 2 + 3 * s];
+      const out = x < x0 || x > x1 || y < y0 || y > y1;
+      const hit = out || placed.some(p => !(r[2] < p[0] || r[0] > p[2] || r[3] < p[1] || r[1] > p[3]));
+      g.classList.toggle('off', hit);
+      if (!hit) { placed.push(r); g.querySelector('.lb').setAttribute('transform', `scale(${s.toFixed(3)})`); }
+    }
+  }
+  layoutSoon() { if (!this.laySoon) this.laySoon = requestAnimationFrame(() => this.layout()); }
+  setLang(l) { if (l === this.lang) return; this.lang = l; this.svg.querySelector('.sts').innerHTML = this.stationsHtml(); this.markStations(); }
 
   // 状態を反映: statusOf(id) -> 'normal'|'delay'|...
   update(statusOf) {
@@ -58,6 +74,7 @@ export class MapView {
     const hot = [...this.svg.querySelectorAll('.ln.hot')].map(g => this.m.lines.find(l => l.id === g.dataset.id)).filter(Boolean);
     const near = (p, pts) => { for (let i = 1; i < pts.length; i++) { const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((p[0] - x1) * dx + (p[1] - y1) * dy) / L)); if (Math.hypot(p[0] - x1 - t * dx, p[1] - y1 - t * dy) < 5) return true; } return false; };
     this.svg.querySelectorAll('.st').forEach((g, i) => g.classList.toggle('hotst', hot.some(l => near(this.m.stations[i].xy, l.pts))));
+    this.layout();
   }
   select(id, statusOf) { this.sel = id; if (statusOf) this.update(statusOf); }
   has(id) { return this.m.lines.some(l => l.id === id); }
@@ -68,16 +85,12 @@ export class MapView {
     const vw = m.w / this.z, vh = vw * h / w;
     this.cx = Math.max(0, Math.min(m.w, this.cx)); this.cy = Math.max(0, Math.min(m.h, this.cy));
     this.svg.setAttribute('viewBox', `${(this.cx - vw / 2).toFixed(1)} ${(this.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
-    if (m.style === 'pill') {
-      this.svg.style.setProperty('--sw', (7 / Math.pow(Math.max(this.z, 1), 0.55)).toFixed(2));
-      this.svg.style.setProperty('--fs', '15');
-    } else {
-      const k = Math.sqrt(this.z / 2.2);
-      this.svg.style.setProperty('--sw', (5.2 / Math.pow(k, 0.9)).toFixed(2));
-      this.svg.style.setProperty('--fs', (11 / Math.pow(k, 1.1)).toFixed(2));
-    }
+    const base = m.sw || 9;
+    this.svg.style.setProperty('--sw', (base / Math.pow(Math.max(this.z, 1), 0.42)).toFixed(2));
+    this.svg.style.setProperty('--fs', '15');
+    this.layoutSoon();
     this.svg.classList.toggle('all', this.z >= 4.2);
-    this.svg.classList.toggle('pillmap', m.style === 'pill');
+    this.svg.classList.add('pillmap');
   }
   zoomAt(f, px, py) { // px,py: ホスト内の画面座標
     const { w, h } = this.size(), vw = this.m.w / this.z, vh = vw * h / w;

@@ -94,6 +94,49 @@ noborito|登戸|Noborito|380|760|m
 fuchuhommachi|府中本町|Fuchu-Hommachi|380|700|m
 machida|町田|Machida|450|770|m
 niiza|新座|Niiza|420|430|m
+otsuka|大塚|Otsuka|900|380|m
+sugamo|巣鴨|Sugamo|950|380|m
+komagome|駒込|Komagome|985|382|m
+tabata|田端|Tabata|1030|410|m
+nishinippori|西日暮里|Nishi-Nippori|1045|425|m
+nippori|日暮里|Nippori|1060|440|m
+uguisudani|鶯谷|Uguisudani|1060|490|m
+okachimachi|御徒町|Okachimachi|1060|500|m
+kanda|神田|Kanda|1060|550|m
+yurakucho|有楽町|Yurakucho|1060|610|m
+hamamatsucho|浜松町|Hamamatsucho|1060|675|m
+tamachi|田町|Tamachi|1040|700|m
+gotanda|五反田|Gotanda|850|720|m
+meguro|目黒|Meguro|825|720|m
+ebisu|恵比寿|Ebisu|795|720|m
+harajuku|原宿|Harajuku|740|630|m
+yoyogi|代々木|Yoyogi|740|600|m
+shinokubo|新大久保|Shin-Okubo|740|520|m
+mejiro|目白|Mejiro|752|420|m
+toyoda|豊田|Toyoda|240|580|m
+hino|日野|Hino|290|580|m
+kunitachi|国立|Kunitachi|385|580|m
+musashikoganei|武蔵小金井|Musashi-Koganei|475|580|m
+ogikubo|荻窪|Ogikubo|655|580|m
+hodogaya|保土ケ谷|Hodogaya|830|920|m
+higashitotsuka|東戸塚|Higashi-Totsuka|680|920|m
+totsuka|戸塚|Totsuka|610|920|m
+tsujido|辻堂|Tsujido|385|920|m
+ninomiya|二宮|Ninomiya|205|920|m
+minamisenju|南千住|Minami-Senju|1130|430|m
+abiko|我孫子|Abiko|1465|390|m
+hatchobori|八丁堀|Hatchobori|1090|600|m
+shiomi|潮見|Shiomi|1190|640|m
+shinurayasu|新浦安|Shin-Urayasu|1385|640|m
+chibaminato|千葉みなと|Chiba-Minato|1440|820|m
+mizonokuchi|溝ノ口|Mizonokuchi|500|840|m
+musashinakahara|武蔵中原|Musashi-Nakahara|690|840|m
+shitte|尻手|Shitte|860|840|m
+kitaasaka|北朝霞|Kita-Asaka|620|300|m
+musashiurawa|武蔵浦和|Musashi-Urawa|770|300|m
+higashiurawa|東浦和|Higashi-Urawa|1010|300|m
+laketown|越谷レイクタウン|Koshigaya Laketown|1120|300|m
+yoshikawaminami|吉川美南|Yoshikawa-Minami|1200|300|m
 ome|青梅|Ome|240|500|m
 `;
 
@@ -103,7 +146,7 @@ const stations = ST.trim().split('\n').map(l => {
 });
 
 export const MAP_JR = {
-  id: 'jr', w: 1700, h: 1100, style: 'pill',
+  id: 'jr', w: 1700, h: 1100, style: 'pill', sw: 10,
   lines: LINES.map(([id, pts]) => ({ id, pts })),
   stations,
   view: { cx: 0.5, cy: 0.5, zoom: 1.25 },
