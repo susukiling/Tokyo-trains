@@ -223,6 +223,12 @@ function tickerText(id) {
   if (s === 'other') return `●${l.ja}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
   return `●${l.ja}は、${c ? c + 'の影響で、' : ''}一部列車に遅れが出ています。`;
 }
+const PIC = {
+  delay: '<svg viewBox="0 0 48 48"><path d="M24 4 L46 43 H2 Z" fill="#ff7a00" stroke="#ff7a00" stroke-width="3" stroke-linejoin="round"/><path d="M24 16 L35 36 H13 Z" fill="#fff"/></svg>',
+  suspended: '<svg viewBox="0 0 48 48"><path d="M8 8 L40 40 M40 8 L8 40" stroke="#e60012" stroke-width="9" stroke-linecap="butt" fill="none"/></svg>',
+  normal: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#2e9e5b" stroke-width="7"/></svg>'
+};
+PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.unknown = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#999" stroke-width="7"/></svg>';
 const PLOW = LOW.filter(l => l !== 'en');   // パネル表示の下段(英語は入れない)
 function paintPanels() {
   const items = boardItems(), el = $('#board'), foot = $('#bfoot');
@@ -239,7 +245,7 @@ function paintPanels() {
     const l = LINE_BY_ID[id], st = statusOf(id), cj = causeIn(id, 'ja'), cl = causeIn(id, lang);
     return `<div class="pnl s-${st}" style="--c:${l.color}"><span class="pband"></span><div class="pbody">
       <small>${esc(companyLabel(l.co, 'ja'))}</small><strong class="pn">${esc(l.ja)}</strong>
-      <div class="prow"><i class="bi s-${st}">${STATUS_ICON[st]}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span></div>
+      <div class="prow"><i class="pic">${PIC[st] || PIC.unknown}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span></div>
       <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div></div></div></div>`;
   }).join('');
