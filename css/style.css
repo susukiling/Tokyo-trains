@@ -249,3 +249,20 @@ body[data-page="home"] { background: #060d18; }
 .map.dim .ln:not(.hot) { opacity: 1 !important; }
 .map.dim .ln:not(.hot) .body { stroke: #bdbdbd !important; }
 .map.dim .ln.hot .halo { opacity: .4; filter: blur(3px); }
+
+/* ---- パネル表示(地図なし・複数路線): 左の帯は路線の色 ---- */
+.board.panels { grid-template-columns: 1fr; background: #dfe3ea; }
+.board.panels #bright { display: none; }
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; background: #1b1b1b; min-height: 0; }
+.pnl { position: relative; display: flex; background: #eef0f7; color: #111; min-height: 0; overflow: hidden; }
+.pband { flex: 0 0 14px; background: var(--c); }
+.pbody { flex: 1; padding: 10px 18px; display: flex; flex-direction: column; min-width: 0; }
+.pbody > small { font-size: 14px; color: #555; }
+.pn { font-size: clamp(26px, 3vw, 44px); font-weight: 500; line-height: 1.15; }
+.prow { display: flex; align-items: center; gap: 12px; padding: 6px 0 8px; border-bottom: 1px solid #9aa; flex-wrap: wrap; }
+.prow .bi { font-size: 34px; font-style: normal; } .pst { font-size: clamp(24px, 2.6vw, 36px); font-weight: 600; }
+.pc { font-size: clamp(16px, 1.7vw, 24px); } .pc small, .prow2 small { color: #555; font-size: .8em; }
+.plow { padding-top: 6px; } .plow > strong { display: block; font-size: clamp(22px, 2.4vw, 34px); font-weight: 600; color: #6b7285; line-height: 1.2; }
+.prow2 { display: flex; justify-content: space-between; gap: 12px; font-size: clamp(14px, 1.4vw, 20px); color: #333; margin-top: 4px; flex-wrap: wrap; }
+.pnl.ok .pbody { justify-content: center; } .pgrid > .pnl.ok { grid-column: 1 / -1; grid-row: 1 / -1; }
+.boardctl .sep { width: 12px; }

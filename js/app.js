@@ -28,7 +28,7 @@ const S = {
   lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: store.get('group', 'jr'),
   tab: 'list', only: false, q: '', sel: null,
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
-  boardGroup: 'all', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
+  boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let map = null, boardTimer = 0;
 const DATA_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/delay.json';
@@ -195,7 +195,8 @@ function boardItems() {
 }
 function boardView() {
   const gs = ['all', ...Object.keys(GROUPS)].map(g => `<button class="fchip${S.boardGroup === g ? ' on' : ''}" data-bgroup="${g}">${esc(g === 'all' ? t('all') : GROUPS[g][S.lang === 'en' ? 'en' : 'ja'])}</button>`).join('');
-  return `${topbar(t('board'))}<div class="boardctl"><div class="chips">${gs}</div><div class="bbtns">
+  const sty = `<button class="fchip${S.boardStyle === 'panel' ? ' on' : ''}" data-bstyle="panel">パネル</button><button class="fchip${S.boardStyle === 'map' ? ' on' : ''}" data-bstyle="map">地図</button>`;
+  return `${topbar(t('board'))}<div class="boardctl"><div class="chips">${gs}<span class="sep"></span>${sty}</div><div class="bbtns">
     <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button></div></div>
     <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright"></div><div id="bfoot" class="bfoot"></div></div>`;
 }
@@ -222,8 +223,34 @@ function tickerText(id) {
   if (s === 'other') return `●${l.ja}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
   return `●${l.ja}は、${c ? c + 'の影響で、' : ''}一部列車に遅れが出ています。`;
 }
+const PLOW = LOW.filter(l => l !== 'en');   // パネル表示の下段(英語は入れない)
+function paintPanels() {
+  const items = boardItems(), el = $('#board'), foot = $('#bfoot');
+  el.className = 'board panels' + (document.fullscreenElement ? ' fs' : '');
+  const lang = PLOW[S.boardLang % PLOW.length]; el.dataset.lang = lang;
+  const $l = $('#bleft'), $r = $('#bright'); $l.innerHTML = ''; $r.innerHTML = '';
+  const per = 4, pages = Math.max(1, Math.ceil(items.length / per)), pg = S.boardIdx % pages;
+  const cur = items.slice(pg * per, pg * per + per);
+  if (!cur.length) {
+    $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p></div></div></div>`;
+    foot.innerHTML = boardFoot(boardText('ja', 'allNormal')); return;
+  }
+  const cards = cur.map(id => {
+    const l = LINE_BY_ID[id], st = statusOf(id), cj = causeIn(id, 'ja'), cl = causeIn(id, lang);
+    return `<div class="pnl s-${st}" style="--c:${l.color}"><span class="pband"></span><div class="pbody">
+      <small>${esc(companyLabel(l.co, 'ja'))}</small><strong class="pn">${esc(l.ja)}</strong>
+      <div class="prow"><i class="bi s-${st}">${STATUS_ICON[st]}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span></div>
+      <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>
+        <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div></div></div></div>`;
+  }).join('');
+  const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}</div>`;
+  foot.innerHTML = boardFoot(cur.map(tickerText).join('      '));
+}
 function paintBoard() {
   if (!$('#board')) return;
+  if (S.boardStyle === 'panel') return paintPanels();
+  $('#board').className = 'board' + (document.fullscreenElement ? ' fs' : '');
+  if ($('#bleft').classList.contains('pgrid')) { $('#bleft').className = 'bleft'; }
   const items = boardItems(), lang = LOW[S.boardLang % LOW.length];
   const left = $('#bleft'), right = $('#bright'), foot = $('#bfoot'), el = $('#board');
   el.dataset.lang = lang;
@@ -293,6 +320,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-tab]'))) { S.tab = x.dataset.tab; return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
   if ((x = g('[data-only]'))) { S.only = !S.only; return mount(); }
+  if ((x = g('[data-bstyle]'))) { S.boardStyle = x.dataset.bstyle; S.boardIdx = 0; return mount(); }
   if ((x = g('[data-bgroup]'))) { S.boardGroup = x.dataset.bgroup; S.boardIdx = 0; return mount(); }
   if ((x = g('[data-open]'))) { const id = x.dataset.open; S.group = LINE_BY_ID[id].grp; S.sel = id; S.view = 'status'; if (!S.desktop) S.tab = MAPS[S.group] ? 'map' : 'list'; mount(); setTimeout(() => map?.focus([id]), 60); return; }
   if ((x = g('[data-pick]'))) {
