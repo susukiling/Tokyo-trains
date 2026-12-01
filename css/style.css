@@ -284,3 +284,8 @@ body[data-page="home"] { background: #060d18; }
 .plow > strong { font-size: clamp(24px, 2.5vw, 36px); }
 .prow2 { font-size: clamp(14px, 1.45vw, 20px); }
 .pband { flex: 0 0 28px; }
+/* 地図廃止後: 詳細カードは通常配置 */
+.mapwrap { display: block; }
+.detail { position: static; width: auto; max-width: 520px; }
+.detail.show { display: block; }
+.sheet { position: fixed; bottom: 96px; z-index: 30; box-shadow: 0 10px 40px rgba(0,0,0,.25); }

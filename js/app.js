@@ -1,6 +1,4 @@
 import { LINES, LINE_BY_ID, COMPANIES, GROUPS, companyName } from './lines.js';
-import { MAPS } from './maps.js';
-import { MapView } from './mapview.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
 import { causeText } from './causes.js';
@@ -30,7 +28,7 @@ const S = {
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
-let map = null, boardTimer = 0;
+let boardTimer = 0;
 const DATA_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/delay.json';
 const BOARD_MS = 9000;
 
@@ -86,7 +84,6 @@ function topbar(title) {
 
 function mount() {
   clearInterval(boardTimer); boardTimer = 0;
-  map?.destroy(); map = null;
   if (!S.desktop && S.view === 'board') S.view = 'status';
   document.documentElement.lang = HTML_LANG[S.lang] || 'ja';
   document.title = t('appTitle');
@@ -141,10 +138,9 @@ function statusView() {
   const toolbar = `<div class="toolbar"><div class="chips">${groups}<button class="fchip${S.only ? ' on' : ''}" data-only="1">${esc(t('delayedOnly'))}</button></div>
     <label class="search">${icon('search')}<input id="q" type="search" placeholder="${esc(t('search'))}" value="${esc(S.q)}" autocomplete="off"></label></div>`;
   if (S.desktop) {
-    return `${topbar(t('status'))}${toolbar}<div class="split"><section class="pane list"><ul id="list" class="rows"></ul></section><section class="pane mapwrap"><div id="map" class="mapbox"></div><div id="mapnote" class="mapnote"></div><div id="detail" class="detail glass"></div></section></div>`;
+    return `${topbar(t('status'))}${toolbar}<div class="split"><section class="pane list"><ul id="list" class="rows"></ul></section><section class="pane mapwrap"><div id="detail" class="detail glass"></div></section></div>`;
   }
-  return `${topbar(t('status'))}<div class="seg wide tabs" role="tablist"><button data-tab="list" class="${S.tab === 'list' ? 'on' : ''}">${esc(t('list'))}</button><button data-tab="map" class="${S.tab === 'map' ? 'on' : ''}">${esc(t('map'))}</button></div>${toolbar}
-    ${S.tab === 'list' ? `<ul id="list" class="rows"></ul>` : `<div class="mapwrap m"><div id="map" class="mapbox"></div><div id="mapnote" class="mapnote"></div><div id="detail" class="sheet glass"></div></div>`}`;
+  return `${topbar(t('status'))}${toolbar}<ul id="list" class="rows"></ul><div id="detail" class="sheet glass"></div>`;
 }
 function visibleIds() {
   const q = S.q.trim().toLowerCase();
@@ -164,52 +160,25 @@ function detailHtml(id) {
   const l = LINE_BY_ID[id], s = statusOf(id), n = noteOf(id, S.lang);
   return `<div class="dh" style="--c:${l.color}"><span class="bar"></span><div><small>${esc(coName(l))}</small><h3>${esc(lname(l))}</h3></div>${heart(id)}</div>${pill(s)}<h4>${esc(t('reason'))}</h4><p>${esc(n || t('noReason'))}</p>`;
 }
-function mapKeyForGroup(g) { return MAPS[g] ? g : null; }
 
 function paintStatus() {
   const list = $('#list'); if (list) {
     const ids = visibleIds();
     list.innerHTML = ids.map(rowHtml).join('') || `<li class="empty">${esc(t('allNormal'))}</li>`;
   }
-  const mp = $('#map');
-  if (mp) {
-    const key = mapKeyForGroup(S.group);
-    if (key && (!map || map.key !== key)) { map?.destroy(); map = new MapView(mp, key, { onPick: id => { S.sel = id; map.select(id, statusOf); paintStatus(); }, dim: true, lang: S.lang }); }
-    if (!key) { map?.destroy(); map = null; mp.innerHTML = privateLane(); }
-    map?.update(statusOf);
-    if (map) { map.sel = S.sel; map.update(statusOf); }
-    const un = key ? LINES.filter(l => l.grp === S.group && !map.has(l.id) && ['delay', 'suspended', 'resumed', 'other'].includes(statusOf(l.id))) : [];
-    $('#mapnote').innerHTML = `<span>${esc(key ? t('mapNote') : t('mapPrivateNote'))}</span>${un.length ? un.map(l => `<button class="chip s-${statusOf(l.id)}" data-pick="${l.id}" style="--c:${l.color}"><span class="dot"></span>${esc(lname(l))}</button>`).join('') : ''}`;
-  }
   const dt = $('#detail'); if (dt) { dt.innerHTML = detailHtml(S.sel); dt.classList.toggle('show', !!S.sel); }
 }
-// 私鉄(第2弾までの暫定): 色つきレーン表示
-function privateLane() {
-  const ids = visibleIds();
-  return `<div class="lanes">${ids.map(id => { const l = LINE_BY_ID[id]; return `<button class="lane s-${statusOf(id)}" data-pick="${id}" style="--c:${l.color}"><span class="bar"></span><span class="ln1">${esc(lname(l))}</span>${pill(statusOf(id))}</button>`; }).join('')}</div>`;
-}
-
 // ---------- 自動巡回(駅表示) ----------
 function boardItems() {
   return delayedIds().filter(id => S.boardGroup === 'all' || LINE_BY_ID[id].grp === S.boardGroup);
 }
 function boardView() {
   const gs = ['all', ...Object.keys(GROUPS)].map(g => `<button class="fchip${S.boardGroup === g ? ' on' : ''}" data-bgroup="${g}">${esc(g === 'all' ? t('all') : GROUPS[g][S.lang === 'en' ? 'en' : 'ja'])}</button>`).join('');
-  const sty = `<button class="fchip${S.boardStyle === 'panel' ? ' on' : ''}" data-bstyle="panel">パネル</button><button class="fchip${S.boardStyle === 'map' ? ' on' : ''}" data-bstyle="map">地図</button>`;
-  return `${topbar(t('board'))}<div class="boardctl"><div class="chips">${gs}<span class="sep"></span>${sty}</div><div class="bbtns">
+  return `${topbar(t('board'))}<div class="boardctl"><div class="chips">${gs}</div><div class="bbtns">
     <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button></div></div>
-    <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright"></div><div id="bfoot" class="bfoot"></div></div>`;
+    <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright" hidden></div><div id="bfoot" class="bfoot"></div></div>`;
 }
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
-function ensureBoardMap(key, lang) {
-  const right = $('#bright');
-  if (!key) { map?.destroy(); map = null; return false; }
-  if (!map || map.key !== key || !right.contains(map.host)) {
-    map?.destroy(); right.innerHTML = '<div id="map" class="mapbox"></div>';
-    map = new MapView($('#map'), key, { dim: true, lang });
-  }
-  map.setLang(lang); return true;
-}
 const causeIn = (id, lang) => {
   const ja = noteOf(id, 'ja');
   if (lang === 'ja') return ja || '';
@@ -252,37 +221,7 @@ function paintPanels() {
   const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}</div>`;
   foot.innerHTML = boardFoot(cur.map(tickerText).join('      '));
 }
-function paintBoard() {
-  if (!$('#board')) return;
-  if (S.boardStyle === 'panel') return paintPanels();
-  $('#board').className = 'board' + (document.fullscreenElement ? ' fs' : '');
-  if ($('#bleft').classList.contains('pgrid')) { $('#bleft').className = 'bleft'; }
-  const items = boardItems(), lang = LOW[S.boardLang % LOW.length];
-  const left = $('#bleft'), right = $('#bright'), foot = $('#bfoot'), el = $('#board');
-  el.dataset.lang = lang;
-  const mlang = lang === 'ja-kobun' ? 'ja' : lang;
-  if (!items.length) {
-    left.className = 'bleft ok'; left.style.removeProperty('--c');
-    left.innerHTML = `<div class="bicon s-normal">○</div><h2>${esc(boardText('ja', 'allNormal'))}</h2><h3 lang="${HTML_LANG[lang]}" class="alt">${esc(boardText(lang, 'allNormal'))}</h3>`;
-    ensureBoardMap('jr', mlang); map.sel = null; map.update(statusOf);
-    foot.innerHTML = boardFoot(boardText('ja', 'allNormal'), 0, 0); return;
-  }
-  S.boardIdx = S.boardIdx % items.length;
-  const id = items[S.boardIdx], l = LINE_BY_ID[id], s = statusOf(id);
-  const causeJa = causeIn(id, 'ja'), causeLow = causeIn(id, lang);
-  left.className = `bleft s-${s}`; left.style.setProperty('--c', l.color);
-  left.innerHTML = `<section class="b1"><span class="bar"></span><div class="b1t"><small>${esc(companyLabel(l.co, 'ja'))}</small><strong>${esc(l.ja)}</strong></div></section>
-    <section class="bst"><i class="bi s-${s}">${STATUS_ICON[s]}</i><b>${esc(statusLabel('ja', s))}</b></section>
-    <section class="bca"><small>${esc(boardText('ja', 'cause'))}:</small><span>${esc(causeJa || boardText('ja', 'noCause'))}</span></section>
-    <section class="b2" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong><small>${esc(companyLabel(l.co, lang))}</small>
-      <p><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, s))}</b></p>
-      <p><small>${esc(boardText(lang, 'cause'))}:</small> <span>${esc(causeLow || boardText(lang, 'noCause'))}</span></p></section>
-    <div class="bnum">${S.boardIdx + 1}<i></i>${items.length}</div>`;
-  const key = MAPS[l.grp] && MAPS[l.grp].lines.some(x => x.id === id) ? l.grp : null;
-  if (ensureBoardMap(key, mlang)) { map.sel = id; map.update(statusOf); map.focus([id], { pad: 1.25 }); }
-  else right.innerHTML = `<div class="bigband" style="--c:${l.color}"><span>${esc(l.ja)}</span><em>${esc(l.en)}</em></div>`;
-  foot.innerHTML = boardFoot(tickerText(id), S.boardIdx + 1, items.length);
-}
+function paintBoard() { if ($('#board')) paintPanels(); }
 function boardFoot(text) {
   return `<span class="tick"><span>${esc(text)}</span></span><span class="bprog${S.boardPlay ? ' run' : ''}"></span>`;
 }
@@ -323,16 +262,13 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-fav]'))) { e.stopPropagation(); return toggleFav(x.dataset.fav); }
   if ((x = g('[data-view]'))) { S.view = x.dataset.view; return mount(); }
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
-  if ((x = g('[data-tab]'))) { S.tab = x.dataset.tab; return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
   if ((x = g('[data-only]'))) { S.only = !S.only; return mount(); }
-  if ((x = g('[data-bstyle]'))) { S.boardStyle = x.dataset.bstyle; S.boardIdx = 0; return mount(); }
   if ((x = g('[data-bgroup]'))) { S.boardGroup = x.dataset.bgroup; S.boardIdx = 0; return mount(); }
-  if ((x = g('[data-open]'))) { const id = x.dataset.open; S.group = LINE_BY_ID[id].grp; S.sel = id; S.view = 'status'; if (!S.desktop) S.tab = MAPS[S.group] ? 'map' : 'list'; mount(); setTimeout(() => map?.focus([id]), 60); return; }
+  if ((x = g('[data-open]'))) { const id = x.dataset.open; S.group = LINE_BY_ID[id].grp; S.sel = id; S.view = 'status'; mount(); return; }
   if ((x = g('[data-pick]'))) {
     S.sel = x.dataset.pick;
-    if (S.desktop || S.tab === 'map') { map?.select(S.sel, statusOf); map?.focus([S.sel]); paintStatus(); }
-    else { S.tab = MAPS[LINE_BY_ID[S.sel].grp] ? 'map' : 'list'; if (S.tab === 'map') { mount(); setTimeout(() => map?.focus([S.sel]), 60); } else paintStatus(); }
+    paintStatus();
     return;
   }
   if ((x = g('[data-b]'))) {
@@ -348,7 +284,7 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; paintStatus(); } });
-document.addEventListener('fullscreenchange', () => { $('#board')?.classList.toggle('fs', !!document.fullscreenElement); map?.apply(); });
+document.addEventListener('fullscreenchange', () => { $('#board')?.classList.toggle('fs', !!document.fullscreenElement); });
 
 const mq = matchMedia('(min-width: 900px)');
 const onMq = () => { const d = mq.matches; if (d !== S.desktop) { S.desktop = d; mount(); } };
