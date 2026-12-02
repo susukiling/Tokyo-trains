@@ -2,6 +2,7 @@ import { LINES, LINE_BY_ID, COMPANIES, GROUPS, companyName } from './lines.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
 import { causeText } from './causes.js';
+import { symbolSvg } from './symbols.js';
 import { zhConv, lineName, companyLabel } from './names.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -207,7 +208,7 @@ function tickerText(id) {
   if (s === 'other') return `●${l.ja}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
   return `●${l.ja}は、${c ? c + 'の影響で、' : ''}一部列車に遅れが出ています。`;
 }
-const logo = co => `<span class="plogo" data-co="${co}"><img src="img/logos/${co}.png" alt="" onerror="this.remove()"><b>${esc((companyLabel(co, 'ja') || '?')[0])}</b></span>`;
+const logo = (co, id) => { const svg = symbolSvg(id); return svg ? `<span class="psym">${svg}</span>` : `<span class="plogo"><b>${esc((companyLabel(co, 'ja') || '?')[0])}</b></span>`; };
 const PIC = {
   delay: '<svg viewBox="0 0 48 48"><path d="M24 4 L46 43 H2 Z" fill="#ff7a00" stroke="#ff7a00" stroke-width="3" stroke-linejoin="round"/><path d="M24 16 L35 36 H13 Z" fill="#fff"/></svg>',
   suspended: '<svg viewBox="0 0 48 48"><path d="M8 8 L40 40 M40 8 L8 40" stroke="#e60012" stroke-width="9" stroke-linecap="butt" fill="none"/></svg>',
@@ -229,7 +230,7 @@ function paintPanels() {
   const cards = cur.map(id => {
     const l = LINE_BY_ID[id], st = statusOf(id), cj = causeIn(id, 'ja'), cl = causeIn(id, lang);
     return `<div class="pnl s-${st}" style="--c:${l.color}"><span class="pband"></span><div class="pbody">
-      <div class="phead">${logo(l.co)}<strong class="pn">${esc(l.ja)}</strong></div><small class="psec">${esc(sectionOf(id))}</small>
+      <div class="phead">${logo(l.co, id)}<strong class="pn">${esc(l.ja)}</strong></div><small class="psec">${esc(sectionOf(id))}</small>
       <div class="prow"><i class="pic">${PIC[st] || PIC.unknown}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span></div>
       <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>${sectionIn(id, lang) ? `<small class="psec">${esc(sectionIn(id, lang))}</small>` : ''}
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div></div></div></div>`;

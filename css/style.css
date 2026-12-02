@@ -298,3 +298,4 @@ body[data-page="home"] { background: #060d18; }
 .psec { display: block; font-size: clamp(13px, 1.3vw, 18px); color: #444; margin: 2px 0 0 2px; }
 .plow .psec { color: #6b7285; }
 .pbody > small:not(.psec) { display: none; }
+.psym { flex: none; width: clamp(38px, 3.8vw, 56px); height: clamp(38px, 3.8vw, 56px); display: inline-flex; } .psym svg { width: 100%; height: 100%; }
