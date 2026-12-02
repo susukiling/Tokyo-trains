@@ -2,7 +2,7 @@ import { LINES, LINE_BY_ID, COMPANIES, GROUPS, companyName } from './lines.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
 import { causeText } from './causes.js';
-import { lineName, companyLabel } from './names.js';
+import { zhConv, lineName, companyLabel } from './names.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -42,6 +42,21 @@ function statusOf(id) {
   return 'normal';
 }
 const noteOf = (id, lang) => { const d = S.data?.lines?.[id]; if (!d) return ''; return lang === 'en' ? (d.te || causeText(d.t, 'en') || d.t || '') : (d.t || ''); };
+// 区間: ODPTの範囲があればそれ、なければ文中の「○○〜△△間」。無ければ全線
+const sectionOf = id => {
+  const d = S.data?.lines?.[id]; if (!d) return '';
+  if (d.r) return d.r;
+  const m = /([^\s、。「」()（）]{2,12})[〜～~ー－-]([^\s、。「」()（）]{2,12}?)駅?間/.exec(d.t || '');
+  return m ? `${m[1]}〜${m[2]}` : '全線';
+};
+const sectionIn = (id, lang) => {
+  const sec = sectionOf(id);
+  if (lang === 'ja' || lang === 'ja-kobun') return sec;
+  if (sec === '全線') return { en: 'All lines', zh: '全线', ko: '전선', mn: 'Бүх шугам', az: 'Bütün xətt' }[lang] || '';
+  const part = sec.split('〜').map(n => n.trim());
+  const conv = n => lang === 'zh' ? zhConv(n) : n;
+  return lang === 'zh' ? part.map(conv).join('〜') : '';
+};
 const fmtTime = iso => { try { return new Date(iso).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const sorted = ids => [...ids].sort((a, b) => SEV[statusOf(a)] - SEV[statusOf(b)]);
 const lname = (l, lang = S.lang) => lang === 'en' ? l.en : l.ja;
@@ -192,6 +207,7 @@ function tickerText(id) {
   if (s === 'other') return `●${l.ja}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
   return `●${l.ja}は、${c ? c + 'の影響で、' : ''}一部列車に遅れが出ています。`;
 }
+const logo = co => `<span class="plogo" data-co="${co}"><img src="img/logos/${co}.png" alt="" onerror="this.remove()"><b>${esc((companyLabel(co, 'ja') || '?')[0])}</b></span>`;
 const PIC = {
   delay: '<svg viewBox="0 0 48 48"><path d="M24 4 L46 43 H2 Z" fill="#ff7a00" stroke="#ff7a00" stroke-width="3" stroke-linejoin="round"/><path d="M24 16 L35 36 H13 Z" fill="#fff"/></svg>',
   suspended: '<svg viewBox="0 0 48 48"><path d="M8 8 L40 40 M40 8 L8 40" stroke="#e60012" stroke-width="9" stroke-linecap="butt" fill="none"/></svg>',
@@ -213,9 +229,9 @@ function paintPanels() {
   const cards = cur.map(id => {
     const l = LINE_BY_ID[id], st = statusOf(id), cj = causeIn(id, 'ja'), cl = causeIn(id, lang);
     return `<div class="pnl s-${st}" style="--c:${l.color}"><span class="pband"></span><div class="pbody">
-      <small>${esc(companyLabel(l.co, 'ja'))}</small><strong class="pn">${esc(l.ja)}</strong>
+      <div class="phead">${logo(l.co)}<strong class="pn">${esc(l.ja)}</strong></div><small class="psec">${esc(sectionOf(id))}</small>
       <div class="prow"><i class="pic">${PIC[st] || PIC.unknown}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span></div>
-      <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>
+      <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>${sectionIn(id, lang) ? `<small class="psec">${esc(sectionIn(id, lang))}</small>` : ''}
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div></div></div></div>`;
   }).join('');
   const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}</div>`;
