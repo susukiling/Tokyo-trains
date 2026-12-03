@@ -227,6 +227,19 @@ P('hakone-cable','hakone','小田急箱根鋼索線(箱根登山ケーブルカ�
 P('oyama-cable','oyama','大山鋼索線(大山ケーブルカー)','Oyama Cable Car','#6b7280',{cov:false});
 P('daiyuzan','izuhakone','大雄山線','Daiyuzan Line','#0067c0',{cov:false});
 
+// 同名・紛らわしい路線名には会社名を付ける(例: 西武有楽町線 / 京急本線)。元の名前は alt に残して照合に使う
+{
+  const cnt = {}; for (const l of raw) cnt[l.ja] = (cnt[l.ja] || 0) + 1;
+  const GENERIC = /^(本線|空港線|大師線|多摩線|多摩川線|新横浜線|新宿線|有楽町線|日光線|宇都宮線)$/;
+  const PRE = { jre: 'JR', tm: '東京メトロ' };
+  for (const l of raw) {
+    const c = COMPANIES[l.co]; if (!c) continue;
+    if (cnt[l.ja] > 1 || GENERIC.test(l.ja) || l.co === 'keikyu') {
+      const pre = PRE[l.co] || c.ja, ep = (c.en || '').replace(/^JR East$/, 'JR');
+      l.alt = [l.ja, ...l.alt]; l.ja = pre + l.ja; l.en = ep ? `${ep} ${l.en}` : l.en;
+    }
+  }
+}
 export const LINES = raw;
 export const LINE_BY_ID = Object.fromEntries(raw.map(l => [l.id, l]));
 export const displayName = (l, lang = 'ja') => {

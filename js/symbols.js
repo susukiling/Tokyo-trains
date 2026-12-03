@@ -32,6 +32,15 @@ export const SYMBOLS = {
   'sotetsu-main': S('SO', 'fill', '#0070c0'), 'sotetsu-izumino': S('SO', 'fill', '#0070c0'),
   'daiyuzan': S('ID', 'fill', '#0071bc'), 'enoden': S('EN', 'ring', '#f0d060', '#000'),
   'shuttle': S('NS', 'fill', '#00a99d'), 'nippori-toneri': S('NT', 'sq', '#d6407a'),
+  'tobu-kameido': S('TS', 'sq', '#0072bc'), 'tobu-daishi': S('TS', 'sq', '#0072bc'), 'tobu-sano': S('TI', 'sq', '#e60012'), 'tobu-kiryu': S('TI', 'sq', '#e60012'),
+  'tobu-koizumi': S('TI', 'sq', '#e60012'), 'tobu-utsunomiya': S('TN', 'sq', '#f5a200'), 'tobu-kinugawa': S('TN', 'sq', '#f5a200'), 'tobu-ogose': S('TJ', 'sq', '#00408f'),
+  'seibu-haijima': S('SS', 'shield', '#25a0a0'), 'seibu-sayama': S('SI', 'shield', '#ee6a1e'), 'seibu-chichibu': S('SI', 'shield', '#ee6a1e'),
+  'seibu-toshima': S('SI', 'shield', '#ee6a1e'), 'seibu-yurakucho': S('SI', 'shield', '#ee6a1e'),
+  'sotetsu-atsugi': S('SO', 'fill', '#0070c0'), 'sotetsu-shinyokohama': S('SO', 'fill', '#0070c0'),
+  'keisei-kanamachi': S('KS', 'ring', '#0057a8', '#0057a8'), 'keisei-chihara': S('KS', 'ring', '#0057a8', '#0057a8'), 'keisei-higashinarita': S('KS', 'ring', '#0057a8', '#0057a8'),
+  'keisei-narita-airport': S('KS', 'ring', '#0057a8', '#0057a8'), 'keisei-matsudo': S('KS', 'ring', '#0057a8', '#0057a8'),
+  'srr': S('SR', 'ring', '#00a650', '#00a650'), 'hokuso': S('HS', 'ring', '#00b9ef', '#00b9ef'), 'toyo': S('TR', 'ring', '#00a650'),
+  'yurikamome': S('U', 'ring', '#1565c0', '#1565c0'), 'rinkai': S('R', 'ring', '#8cc8d0', '#2a2a80'),
 };
 export function symbolSvg(id) {
   const m = SYMBOLS[id]; if (!m) return '';
