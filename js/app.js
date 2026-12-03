@@ -197,7 +197,13 @@ function boardView() {
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
 const causeIn = (id, lang) => {
   const ja = noteOf(id, 'ja');
-  if (lang === 'ja') return ja || '';
+  if (lang === 'ja') {
+    if (!ja) return '';
+    const c = causeText(ja, 'ja');
+    if (c) return c;
+    const first = ja.split(/[。]/)[0].replace(/\s+/g, ' ');
+    return first.length > 38 ? first.slice(0, 37) + '…' : first;
+  }
   if (lang === 'en' && noteOf(id, 'en')) return noteOf(id, 'en');
   return causeText(ja, lang) || '';
 };
