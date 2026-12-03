@@ -68,7 +68,7 @@ const heart = id => `<button class="heart${S.favs.has(id) ? ' on' : ''}" data-fa
 // ---------- データ ----------
 async function loadData() {
   try {
-    // 本番: dataブランチ(Actionsが5分ごとに更新)から取得。失敗したら同梱のデモデータ。
+    // 本番: dataブランチ(Actionsが1分ごとに更新)から取得。失敗したら同梱のデモデータ。
     let r = await fetch(`${DATA_URL}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' }).catch(() => null);
     if (!r || !r.ok) r = await fetch('data/delay.json', { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
