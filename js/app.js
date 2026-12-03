@@ -242,7 +242,7 @@ function weatherMap(big) {
     return `<svg x="${x - 14}" y="${y - 14}" width="28" height="28" viewBox="0 0 48 48">${ic}</svg>
       <text x="${r ? x + 18 : x - 18}" y="${y + 6}" text-anchor="${r ? 'start' : 'end'}" class="wm-n">${esc(c.n)}<tspan class="wm-t" dx="5">${c.max ? esc(c.max) + '℃' : ''}</tspan></text>`;
   }).join('');
-  return `<svg class="wmap${big ? ' big' : ''}" viewBox="0 20 380 380" role="img" aria-label="関東の主要都市の天気(簡略図)"><path d="${outlinePath()}" class="wm-land"/>${pts}</svg>`;
+  return `<svg class="wmap${big ? ' big' : ''}" viewBox="0 20 420 380" role="img" aria-label="関東の主要都市の天気(簡略図)"><rect x="4" y="24" width="412" height="372" rx="14" class="wm-land"/>${pts}</svg>`;
 }
 const tokyoText = () => { const c = S.cities?.find(x => x.n === '東京'); return c?.text ? `東京 ${c.text}${c.max ? `　最高${c.max}℃` : ''}` : ''; };
 function weatherPanel() {
