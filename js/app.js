@@ -247,7 +247,15 @@ function paintPanels() {
   foot.innerHTML = boardFoot(cur.map(tickerText).join('      '));
 }
 function paintBoard() { if ($('#board')) paintPanels(); }
+// 下の流れる文章: 文字数や遅延の数に関わらず一定の速さ(px/秒)で流す
+const TICK_SPEED = 140;
+function fixTickSpeed() {
+  const sp = $('#bfoot .tick span'); if (!sp) return;
+  const w = sp.parentElement.clientWidth + sp.scrollWidth;   // 先頭の余白(100%)を含む移動距離
+  sp.style.animationDuration = Math.max(6, (w - sp.parentElement.clientWidth * 0 ) / TICK_SPEED) + 's';
+}
 function boardFoot(text) {
+  setTimeout(fixTickSpeed, 0);
   return `<span class="tick"><span>${esc(text)}</span></span><span class="bprog${S.boardPlay ? ' run' : ''}"></span>`;
 }
 function boardStep(d = 1) {
