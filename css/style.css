@@ -343,3 +343,24 @@ body[data-page="home"] { background: #060d18; }
 .pok .pnorm { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; margin-top: 8px; } .pok .pnorm .psym, .pok .pnorm .plogo { width: 24px; height: 24px; font-size: 12px; } .pok .pnorm b { font-size: 14px; margin-left: 3px; }
 .wm-n { font-size: 17px; } .wm-t { font-size: 16px; }
 .pnl.wx .wxt { font-size: min(6.4cqh, 3.4cqw); }
+
+/* 天気: 地図をやめて都市を並べるだけ */
+.wlist { list-style: none; margin: 4px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; flex: 1 1 auto; align-content: center; }
+.wlist li { display: flex; align-items: center; gap: 8px; min-width: 0; } .wlist .wi { width: min(9cqh, 5cqw, 40px); width: clamp(26px, 3vw, 46px); height: auto; flex: none; aspect-ratio: 1; }
+.wlist b { font-size: clamp(16px, 1.7vw, 26px); white-space: nowrap; } .wlist .wt { margin-left: auto; color: #c2410c; font-weight: 700; font-size: clamp(16px, 1.7vw, 26px); }
+.wlist.big { grid-template-columns: 1fr; gap: 10px; } .wlist.big .wi { width: clamp(34px, 3.6vw, 56px); } .wlist.big b, .wlist.big .wt { font-size: clamp(20px, 2.2vw, 34px); }
+.pnl.wx .wlist b, .pnl.wx .wlist .wt { font-size: min(6.4cqh, 3.4cqw); } .pnl.wx .wlist .wi { width: min(8cqh, 5cqw); }
+/* ハンバーガーメニュー */
+.home-top { display: flex; align-items: center; gap: 12px; } .home-top .homet { flex: 1; min-width: 0; } .menubtn { flex: none; }
+.menu { position: fixed; inset: 0; z-index: 9000; } .mscrim { position: absolute; inset: 0; background: rgba(0,0,0,.4); animation: qkin .15s; }
+.mpanel { position: absolute; left: 0; top: 0; bottom: 0; width: min(320px, 84vw); background: var(--surface, #fff); padding: 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: 8px 0 40px rgba(0,0,0,.25); animation: mslide .2s ease-out; }
+@keyframes mslide { from { transform: translateX(-100%); } }
+.mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 18px; }
+.mi { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 0; border-radius: 16px; background: transparent; font: inherit; font-size: 17px; color: inherit; cursor: pointer; text-align: left; } .mi.on, .mi:hover { background: rgba(0,160,170,.14); } .mi .ic { width: 24px; height: 24px; fill: currentColor; }
+.mlang { margin-top: auto; padding-top: 12px; }
+
+/* 遅れ本数の行があるパネルは少し詰める */
+.pnl.hascnt .pn { font-size: min(11.5cqh, 6cqw); } .pnl.hascnt .pst { font-size: min(9cqh, 5cqw); } .pnl.hascnt .pc { font-size: min(5.4cqh, 3cqw); }
+.pnl.hascnt .plow > strong { font-size: min(9.2cqh, 5cqw); } .pnl.hascnt .prow2, .pnl.hascnt .pcnt { font-size: min(5.2cqh, 2.9cqw); } .pnl.hascnt .psec { font-size: min(4.6cqh, 2.6cqw); }
+.pnl.hascnt .phead .psym, .pnl.hascnt .phead .plogo { width: min(10.5cqh, 7cqw); height: min(10.5cqh, 7cqw); } .pnl.hascnt .prow .pic { width: min(9cqh, 6cqw); height: min(9cqh, 6cqw); } .pnl.hascnt .pbody { padding-top: .6cqh; padding-bottom: .6cqh; }
+.board.fs .pnl.hascnt .pn { font-size: min(11.5cqh, 6cqw); } .board.fs .pnl.hascnt .pst { font-size: min(9cqh, 5cqw); } .board.fs .pnl.hascnt .pc { font-size: min(5.4cqh, 3cqw); } .board.fs .pnl.hascnt .plow > strong { font-size: min(9.2cqh, 5cqw); } .board.fs .pnl.hascnt .prow2, .board.fs .pnl.hascnt .pcnt { font-size: min(5.2cqh, 2.9cqw); }

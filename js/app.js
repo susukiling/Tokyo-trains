@@ -2,7 +2,7 @@ import { LINES, LINE_BY_ID, COMPANIES, GROUPS, companyName } from './lines.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
 import { causeText } from './causes.js';
-import { startQuake, quakeHtml, demoQuake, demoData, loadCities, proj, outlinePath } from './extras.js';
+import { startQuake, quakeHtml, demoQuake, demoData, loadCities } from './extras.js';
 import { symbolSvg } from './symbols.js';
 import { zhConv, lineName, companyLabel } from './names.js';
 
@@ -11,6 +11,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 const IC = {
+  menu:'M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z', close:'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
   home:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
   train:'M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
   board:'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z',
@@ -117,7 +118,7 @@ function mount() {
 function homeView() {
   return `<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <section class="home">
-    <header class="top home-top"><div><p class="eyebrow">${esc(new Date().toLocaleDateString(S.lang === 'en' ? 'en-US' : 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p><h1>${esc(t('appTitle'))}</h1></div>${S.desktop ? langSeg() : ''}</header>
+    <header class="top home-top"><button class="icon menubtn" data-menu="1" aria-label="メニュー" aria-expanded="false">${icon('menu')}</button><div class="homet"><p class="eyebrow">${esc(new Date().toLocaleDateString(S.lang === 'en' ? 'en-US' : 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p><h1>${esc(t('appTitle'))}</h1></div>${S.desktop ? langSeg() : ''}</header>
     <div id="homeSummary" class="glass card summary"></div>
     <h2 class="sec">${esc(t('favorites'))}</h2>
     <div id="homeFav" class="favgrid"></div>
@@ -237,21 +238,16 @@ const WX_ICON = {
 // 関東の簡略図 + 主要都市の天気(ニュースの天気図のイメージ)
 function weatherMap(big) {
   const cs = S.cities; if (!cs || !cs.some(c => c.code)) return '';
-  const pts = cs.map(c => {
-    const [x, y] = proj(c.lon, c.lat), ic = WX_ICON[String(c.code)[0]] || WX_ICON[2], r = c.side === 'r';
-    return `<svg x="${x - 14}" y="${y - 14}" width="28" height="28" viewBox="0 0 48 48">${ic}</svg>
-      <text x="${r ? x + 18 : x - 18}" y="${y + 6}" text-anchor="${r ? 'start' : 'end'}" class="wm-n">${esc(c.n)}<tspan class="wm-t" dx="5">${c.max ? esc(c.max) + '℃' : ''}</tspan></text>`;
-  }).join('');
-  return `<svg class="wmap${big ? ' big' : ''}" viewBox="0 20 420 380" role="img" aria-label="関東の主要都市の天気(簡略図)"><rect x="4" y="24" width="412" height="372" rx="14" class="wm-land"/>${pts}</svg>`;
+  return `<ul class="wlist${big ? ' big' : ''}">${cs.map(c => `<li><svg viewBox="0 0 48 48" class="wi">${WX_ICON[String(c.code)[0]] || WX_ICON[2]}</svg><b>${esc(c.n)}</b><span class="wt">${c.max ? esc(c.max) + '℃' : '–'}</span></li>`).join('')}</ul>`;
 }
 const tokyoText = () => { const c = S.cities?.find(x => x.n === '東京'); return c?.text ? `東京 ${c.text}${c.max ? `　最高${c.max}℃` : ''}` : ''; };
 function weatherPanel() {
   const m = weatherMap(false); if (!m) return '';
-  return `<div class="pnl wx"><div class="pbody"><small class="psec">関東の天気(簡略図)</small>${m}<div class="wxt">${esc(tokyoText())}</div></div></div>`;
+  return `<div class="pnl wx"><div class="pbody"><small class="psec">関東の天気</small>${m}<div class="wxt">${esc(tokyoText())}</div></div></div>`;
 }
 function weatherHtml() {
   const m = weatherMap(true); if (!m) return '';
-  return `<div class="wxside"><small class="psec">関東の天気(簡略図)</small>${m}<div class="wxt">${esc(tokyoText())}</div></div>`;
+  return `<div class="wxside"><small class="psec">関東の天気</small>${m}<div class="wxt">${esc(tokyoText())}</div></div>`;
 }
 function normalCompanies() {
   const by = {};
@@ -285,9 +281,9 @@ function paintPanels() {
   }
   const cards = cur.map(id => {
     const l = LINE_BY_ID[id], st = statusOf(id), cj = causeIn(id, 'ja'), cl = causeIn(id, lang);
-    return `<div class="pnl s-${st}" style="--c:${l.color}"><span class="pband"></span><div class="pbody">
+    return `<div class="pnl s-${st}${trainCount(id, 'ja') ? ' hascnt' : ''}" style="--c:${l.color}"><span class="pband"></span><div class="pbody">
       <div class="phead">${logo(l.co, id)}<strong class="pn">${esc(l.ja)}</strong></div><small class="psec">${esc(sectionOf(id))}</small>
-      <div class="prow"><i class="pic">${PIC[st] || PIC.unknown}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span></div>
+      <div class="prow"><i class="pic">${PIC[st] || PIC.unknown}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span></div>${trainCount(id, 'ja')}
       <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>${sectionIn(id, lang) ? `<small class="psec">${esc(sectionIn(id, lang))}</small>` : ''}
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div>${trainCount(id, lang)}</div></div></div>`;
   }).join('');
@@ -352,11 +348,13 @@ document.addEventListener('click', async e => {
   const g = sel => e.target.closest(sel);
   let x;
   if ((x = g('[data-fav]'))) { e.stopPropagation(); return toggleFav(x.dataset.fav); }
-  if ((x = g('[data-view]'))) { S.view = x.dataset.view; return mount(); }
+  if ((x = g('[data-view]'))) { S.view = x.dataset.view; closeMenu(); return mount(); }
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
   if ((x = g('[data-demo]'))) { S.demo = x.dataset.demo; store.set('demo', S.demo); await loadData(); if (S.demo === 'quake') showQuake(demoQuake()); return mount(); }
   if ((x = g('[data-quake]'))) { S.quakeOn = !S.quakeOn; store.set('quakeOn', S.quakeOn); return mount(); }
+  if ((x = g('[data-menu]'))) { return openMenu(); }
+  if ((x = g('[data-mclose]'))) { return closeMenu(); }
   if ((x = g('[data-qclose]'))) { $('#quake')?.remove(); return; }
   if ((x = g('[data-only]'))) { S.only = !S.only; return mount(); }
   if ((x = g('[data-bgroup]'))) { S.boardGroup = x.dataset.bgroup; S.boardIdx = 0; return mount(); }
@@ -417,3 +415,16 @@ startQuake(showQuake);
 window.__demoQuake = () => showQuake(demoQuake());   // 確認用: コンソールから呼べる
 const refreshWeather = () => loadCities().then(c => { S.cities = c; if (S.view === 'board') paintBoard(); }).catch(() => {});
 refreshWeather(); setInterval(refreshWeather, 30 * 60_000);
+
+// ---------- ハンバーガーメニュー(ホーム) ----------
+function openMenu() {
+  closeMenu();
+  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
+    .map(([v, ic, n]) => `<button class="mi${S.view === v ? ' on' : ''}" data-view="${v}" data-mclose="1">${icon(ic)}<span>${esc(n)}</span></button>`).join('');
+  const d = document.createElement('div'); d.id = 'menu'; d.className = 'menu';
+  d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="メニュー"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="閉じる">${icon('close')}</button></div>${items}<div class="mlang">${langSeg()}</div></nav>`;
+  document.body.appendChild(d);
+  document.querySelector('.menubtn')?.setAttribute('aria-expanded', 'true');
+}
+function closeMenu() { $('#menu')?.remove(); document.querySelector('.menubtn')?.setAttribute('aria-expanded', 'false'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
