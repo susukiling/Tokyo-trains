@@ -366,3 +366,12 @@ body[data-page="home"] { background: #060d18; }
 .board.fs .pnl.hascnt .pn { font-size: min(11.5cqh, 6cqw); } .board.fs .pnl.hascnt .pst { font-size: min(9cqh, 5cqw); } .board.fs .pnl.hascnt .pc { font-size: min(5.4cqh, 3cqw); } .board.fs .pnl.hascnt .plow > strong { font-size: min(9.2cqh, 5cqw); } .board.fs .pnl.hascnt .prow2, .board.fs .pnl.hascnt .pcnt { font-size: min(5.2cqh, 2.9cqw); }
 
 .prow .pcnt { flex: 1 1 100%; margin: 0; }
+
+/* トグルスイッチ・言語リスト */
+.switch { flex: none; width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--outline, #79747e); background: transparent; position: relative; cursor: pointer; transition: background .2s, border-color .2s; padding: 0; }
+.switch i { position: absolute; top: 5px; left: 5px; width: 18px; height: 18px; border-radius: 50%; background: var(--outline, #79747e); transition: transform .25s cubic-bezier(.3,1.4,.5,1), background .2s, width .2s, height .2s, top .2s; }
+.switch.on { background: var(--primary, #00677f); border-color: var(--primary, #00677f); } .switch.on i { background: #fff; transform: translateX(20px); width: 24px; height: 24px; top: 2px; }
+.gl small { display: block; opacity: .65; font-size: 12px; font-weight: 400; margin-top: 2px; }
+.langlist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; } .langlist li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-top: 1px solid rgba(128,128,128,.2); }
+.langlist .ln { flex: 1; font-size: 16px; } .langlist .ln small { display: inline; margin-left: 8px; font-size: 11px; }
+.ib { width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(128,128,128,.14); cursor: pointer; font-size: 13px; color: inherit; } .ib:disabled { opacity: .3; cursor: default; }

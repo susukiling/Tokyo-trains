@@ -14,11 +14,17 @@ Settings > Pages > Source: `Deploy from a branch` / `main` / `/ (root)`。
 - 路線名の突き合わせに失敗した項目は `data/delay.json` の `unmatched` に出ます。`js/lines.js` の `alt` に別名を足してください。
 - 結果は専用の `data` ブランチに毎回1コミットだけ(履歴なし)で上書きされ、`main` のコミットは増えません。アプリは `raw.githubusercontent.com/.../data/delay.json` を読みます(失敗時は同梱のデモ)。
 
-## 3. Firebase(Googleログイン・お気に入り)
-1. Firebaseでプロジェクト作成 > Authentication > Sign-in method で **Google** を有効化
-2. Authentication > Settings > 承認済みドメインに `susukiling.github.io` を追加
-3. Firestore Database を作成し、ルールに `firestore.rules` の内容を貼り付け
-4. プロジェクトの設定 > マイアプリ(Web) の設定値を `js/firebase-config.js` に貼る
+## 3. Firebase(Googleログイン・お気に入り・設定の同期)
+ログインしなくてもアプリは使えます(お気に入りと設定は、その端末のブラウザ内にだけ保存)。ログインを付けると、複数の端末で同じお気に入りと設定が使えます。
+1. https://console.firebase.google.com で「プロジェクトを追加」(Google アナリティクスは不要)
+2. 左メニュー **Authentication** > 始める > Sign-in method > **Google** を有効化(サポートメールを選ぶ)
+3. Authentication > 設定 > **承認済みドメイン** に `susukiling.github.io` を追加(localhost は最初からある)
+4. 左メニュー **Firestore Database** > データベースを作成(本番環境モード、場所は `asia-northeast1`(東京))
+5. Firestore > **ルール** タブに `firestore.rules` の中身を貼って「公開」(自分のデータだけ読み書きできる設定)
+6. プロジェクトの設定(歯車) > 全般 > マイアプリ > **</>(ウェブ)** でアプリを登録 > 表示される `apiKey / authDomain / projectId / appId` を `js/firebase-config.js` に貼る
+7. コミットして push。設定画面にログインのボタンが出れば完了
+保存されるもの: `users/{uid}` に `favorites`(お気に入り路線)と `prefs`(駅表示の言語の並び順、JR未発表の遅延を出すか)。
+※ Web用の設定値は公開されても問題ありません(守っているのは、承認済みドメインとFirestoreルールです)。
 
 ## 4. 注意
 - モンゴル語・アゼルバイジャン語・韓国語・中国語・古文体の文言は機械的な訳です。公開前にネイティブの確認を推奨します(`js/i18n.js`)。

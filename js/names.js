@@ -131,13 +131,14 @@ function fromEn(en, lang) {
   return out;
 }
 
+const MT = ['ko', 'mn', 'az'];   // ローマ字から機械変換する言語。それ以外のラテン文字言語は英語表記のまま
 export function lineName(l, lang) {
   switch (lang) {
     case 'ja': case 'ja-kobun': return l.ja;
     case 'en': return l.en;
     case 'zh': return zhConv(l.ja);
     case 'zh-tw': return s2t(zhConv(l.ja));
-    default: return fromEn(l.en, lang);
+    default: return MT.includes(lang) ? fromEn(l.en, lang) : l.en;
   }
 }
 export function companyLabel(co, lang) {
@@ -147,7 +148,7 @@ export function companyLabel(co, lang) {
     case 'en': return co.en;
     case 'zh': return zhConv(co.ja);
     case 'zh-tw': return s2t(zhConv(co.ja));
-    default: return fromEn(co.en, lang);
+    default: return MT.includes(lang) ? fromEn(co.en, lang) : co.en;
   }
 }
 const ST_OVR = { koshigayaLake:1 };
@@ -159,6 +160,6 @@ export function stationName(st, lang) {
     case 'zh-tw': return s2t(zhConv(st.ja));
     case 'ko': return st.en.includes('Laketown') ? '고시가야 레이크타운' : toKo(st.en);
     case 'mn': return st.en.includes('Laketown') ? 'Кошигая Лейктаун' : toMn(st.en);
-    default: return toAz(st.en);
+    default: return lang === 'az' ? toAz(st.en) : st.en;
   }
 }

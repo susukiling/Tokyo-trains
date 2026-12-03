@@ -5,6 +5,7 @@ import { causeText } from './causes.js';
 import { startQuake, quakeHtml, demoQuake, demoData, loadCities } from './extras.js';
 import { symbolSvg } from './symbols.js';
 import { s2t } from './zhtw.js';
+import { EXTRA } from './langs.js';
 import { zhConv, lineName, companyLabel } from './names.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -30,7 +31,7 @@ const S = {
   lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: store.get('group', 'jr'),
   tab: 'list', only: false, q: '', sel: null,
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
-  demo: store.get('demo', 'off'), quakeOn: store.get('quakeOn', true), cities: null,
+  demo: store.get('demo', 'off'), showUnann: store.get('showUnann', true), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null,
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
@@ -38,11 +39,24 @@ const DATA_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data
 const BOARD_MS = 9000;
 
 const t = k => tr(S.lang, k);
+// 駅表示の下段に回す言語(順番・オン/オフは設定で変更)
+function loadBlangs() {
+  const BL_DEFAULT_ON = ['ko', 'zh', 'zh-tw', 'mn', 'az'];
+  const all = BOARD_LANGS.filter(l => l !== 'ja'), saved = store.get('blangs', null);
+  const order = saved ? [...saved.filter(x => all.includes(x.id)), ...all.filter(l => !saved.some(x => x.id === l)).map(id => ({ id, on: false }))]
+    : [...BL_DEFAULT_ON, ...all.filter(l => !BL_DEFAULT_ON.includes(l))].map(id => ({ id, on: BL_DEFAULT_ON.includes(id) }));
+  return order;
+}
+function loadBlangsFrom(saved) {
+  const all = BOARD_LANGS.filter(l => l !== 'ja');
+  return [...saved.filter(x => all.includes(x.id)), ...all.filter(l => !saved.some(x => x.id === l)).map(id => ({ id, on: false }))];
+}
+const plow = () => { const a = S.blangs.filter(x => x.on).map(x => x.id); return a.length ? a : ['ko']; };
 const SEV = { suspended: 0, delay: 1, resumed: 2, other: 3, normal: 4, unknown: 5 };
 
 function statusOf(id) {
   const l = LINE_BY_ID[id], d = S.data?.lines?.[id];
-  if (d) return d.s;
+  if (d) return (d.u && !S.showUnann && d.s === 'delay') ? 'normal' : d.s;
   if (!S.data?.ok || !l?.cov) return 'unknown';
   return 'normal';
 }
@@ -57,7 +71,7 @@ const sectionOf = id => {
 const sectionIn = (id, lang) => {
   const sec = sectionOf(id);
   if (lang === 'ja' || lang === 'ja-kobun') return sec;
-  if (sec === '全線') return { en: 'All lines', zh: '全线', 'zh-tw': '全線', ko: '전선', mn: 'Бүх шугам', az: 'Bütün xətt' }[lang] || '';
+  if (sec === '全線') return { en: 'All lines', zh: '全线', 'zh-tw': '全線', ko: '전선', mn: 'Бүх шугам', az: 'Bütün xətt', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.all])) }[lang] || '';
   const part = sec.split('〜').map(n => n.trim());
   const conv = n => lang === 'zh' ? zhConv(n) : lang === 'zh-tw' ? s2t(zhConv(n)) : n;
   return lang === 'zh' || lang === 'zh-tw' ? part.map(conv).join('〜') : '';
@@ -202,7 +216,7 @@ function boardView() {
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
 const unann = id => !!S.data?.lines?.[id]?.u;   // 列車位置からの判定のみ(JR未発表)
 const causeIn = (id, lang) => {
-  if (unann(id)) return { ja: 'JR未発表', en: 'Not announced by JR yet', ko: 'JR 미발표', zh: 'JR尚未发布', 'zh-tw': 'JR尚未發布', mn: 'JR зарлаагүй', az: 'JR elan etməyib' }[lang] || '';
+  if (unann(id)) return { ja: 'JR未発表', en: 'Not announced by JR yet', ko: 'JR 미발표', zh: 'JR尚未发布', 'zh-tw': 'JR尚未發布', mn: 'JR зарлаагүй', az: 'JR elan etməyib', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.unann])) }[lang] || '';
   const ja = noteOf(id, 'ja');
   if (lang === 'ja') {
     if (!ja) return '';
@@ -228,7 +242,6 @@ const PIC = {
   normal: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#2e9e5b" stroke-width="7"/></svg>'
 };
 PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.unknown = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#999" stroke-width="7"/></svg>';
-const PLOW = LOW.filter(l => l !== 'en');   // パネル表示の下段(英語は入れない)
 // 平常運転の路線を会社ごとに(路線記号+会社名)並べる。区分で絞り込み
 const WX_ICON = {
   1: '<circle cx="24" cy="24" r="10" fill="#ff9f1a"/><g stroke="#ff9f1a" stroke-width="3" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M10 38l4-4M34 14l4-4"/></g>',
@@ -266,13 +279,13 @@ const CNT = {
   ja: (n, m) => `遅れている列車: ${n}本(最大約${m}分)`, en: (n, m) => `Delayed trains: ${n} (up to ~${m} min)`,
   ko: (n, m) => `지연 열차: ${n}편(최대 약 ${m}분)`, zh: (n, m) => `延误列车: ${n}列(最长约${m}分钟)`,
   mn: (n, m) => `Хоцорсон галт тэрэг: ${n} (дээд тал нь ~${m} мин)`, az: (n, m) => `Gecikən qatarlar: ${n} (maks. ~${m} dəq)`,
-  'zh-tw': (n, m) => `延誤列車: ${n}班(最長約${m}分鐘)`,
+  'zh-tw': (n, m) => `延誤列車: ${n}班(最長約${m}分鐘)`, ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.cnt])),
 };
 const trainCount = (id, lang) => { const d = S.data?.lines?.[id]; if (LINE_BY_ID[id]?.co !== 'jre' || !d?.n) return ''; return `<div class="pcnt">${esc((CNT[lang] || CNT.ja)(d.n, d.mx || 0))}</div>`; };
 function paintPanels() {
   const items = boardItems(), el = $('#board'), foot = $('#bfoot');
   el.className = 'board panels' + (document.fullscreenElement ? ' fs' : '');
-  const lang = PLOW[S.boardLang % PLOW.length]; el.dataset.lang = lang;
+  const PL = plow(), lang = PL[S.boardLang % PL.length]; el.dataset.lang = lang;
   const $l = $('#bleft'), $r = $('#bright'); $l.innerHTML = ''; $r.innerHTML = '';
   const per = 4, pages = Math.max(1, Math.ceil(items.length / per)), pg = S.boardIdx % pages;
   const cur = items.slice(pg * per, pg * per + per);
@@ -313,7 +326,7 @@ function boardFoot(text) {
 }
 function boardStep(d = 1) {
   const n = boardItems().length || 1;
-  S.boardIdx = (S.boardIdx + d + n) % n; S.boardLang = (S.boardLang + 1) % BOARD_LANGS.length; S.boardTick++;
+  S.boardIdx = (S.boardIdx + d + n) % n; S.boardLang = (S.boardLang + 1) % plow().length; S.boardTick++;
   paintBoard();
 }
 function startBoardTimer() {
@@ -327,7 +340,18 @@ function settingsView() {
   <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
   <div class="groupbox"><div class="gl col"><span>デモモード(ダミーデータで表示を確認)</span><div class="chips">${[['off', '実データ'], ['delay', '遅延'], ['suspend', '運転見合わせ'], ['normal', '全線平常'], ['quake', '地震']].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${n}</button>`).join('')}</div></div>
   <div class="gl"><span>地震情報の自動表示(関東・震度3以上)</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${S.quakeOn ? 'オン' : 'オフ'}</button></div></div>
+  <div class="groupbox"><div class="gl"><span>JRが発表していない遅延も表示<br><small>列車の位置データだけで判定した遅延(原因は「JR未発表」)</small></span><button class="switch${S.showUnann ? ' on' : ''}" role="switch" aria-checked="${S.showUnann}" data-unann="1"><i></i></button></div></div>
+  <div class="groupbox"><div class="gl col"><span>駅表示の言語(下段・上段は常に日本語)</span><small>オンの言語が順番に切り替わります。▲▼で順番を変更</small></div>${langRows()}</div>
   <p class="credit">地震情報: P2P地震情報 / 天気: 気象庁</p>`;
+}
+function langRows() {
+  return `<ul class="langlist">${S.blangs.map((x, i) => `<li><span class="ln">${esc(LANG_LABEL[x.id] || x.id)}${x.id in EXTRA || ['ko', 'mn', 'az'].includes(x.id) ? '<small>機械翻訳</small>' : ''}</span>
+    <button class="ib" data-lmove="${i}:-1" aria-label="上へ"${i === 0 ? ' disabled' : ''}>▲</button><button class="ib" data-lmove="${i}:1" aria-label="下へ"${i === S.blangs.length - 1 ? ' disabled' : ''}>▼</button>
+    <button class="switch${x.on ? ' on' : ''}" role="switch" aria-checked="${x.on}" aria-label="${esc(LANG_LABEL[x.id] || x.id)}" data-ltoggle="${i}"><i></i></button></li>`).join('')}</ul>`;
+}
+function savePrefs() {
+  store.set('blangs', S.blangs); store.set('showUnann', S.showUnann);
+  if (S.user) FB.savePrefs(S.user.uid, { blangs: S.blangs, showUnann: S.showUnann }).catch(e => console.warn(e));
 }
 function paintSettings() {
   const sl = $('#setLogin'); if (sl) sl.innerHTML = loginCard();
@@ -353,6 +377,9 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
   if ((x = g('[data-demo]'))) { S.demo = x.dataset.demo; store.set('demo', S.demo); await loadData(); if (S.demo === 'quake') showQuake(demoQuake()); return mount(); }
+  if ((x = g('[data-unann]'))) { S.showUnann = !S.showUnann; savePrefs(); return mount(); }
+  if ((x = g('[data-ltoggle]'))) { const i = +x.dataset.ltoggle; if (S.blangs[i].on && plow().length <= 1) return; S.blangs[i].on = !S.blangs[i].on; S.boardLang = 0; savePrefs(); return mount(); }
+  if ((x = g('[data-lmove]'))) { const [i, d] = x.dataset.lmove.split(':').map(Number), j = i + d; if (j < 0 || j >= S.blangs.length) return; [S.blangs[i], S.blangs[j]] = [S.blangs[j], S.blangs[i]]; savePrefs(); return mount(); }
   if ((x = g('[data-quake]'))) { S.quakeOn = !S.quakeOn; store.set('quakeOn', S.quakeOn); return mount(); }
   if ((x = g('[data-menu]'))) { return openMenu(); }
   if ((x = g('[data-mclose]'))) { return closeMenu(); }
@@ -392,6 +419,10 @@ FB.watchAuth(async u => {
       if (remote) remote.forEach(x => S.favs.add(x));
       store.set('favs', [...S.favs]);
       await FB.saveFavs(u.uid, [...S.favs]);   // 端末内と統合して保存
+      const pf = await FB.loadPrefs(u.uid);
+      if (pf?.blangs) { S.blangs = loadBlangsFrom(pf.blangs); store.set('blangs', S.blangs); }
+      if (typeof pf?.showUnann === 'boolean') { S.showUnann = pf.showUnann; store.set('showUnann', S.showUnann); }
+      if (!pf) await FB.savePrefs(u.uid, { blangs: S.blangs, showUnann: S.showUnann });
     } catch (e) { console.warn(e); }
   }
   mount();

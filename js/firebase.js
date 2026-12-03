@@ -35,3 +35,12 @@ export async function saveFavs(uid, list) {
   const f = await load();
   await f.fs.setDoc(f.fs.doc(f.db, 'users', uid), { favorites: list, updatedAt: f.fs.serverTimestamp() }, { merge: true });
 }
+export async function loadPrefs(uid) {
+  const f = await load();
+  const s = await f.fs.getDoc(f.fs.doc(f.db, 'users', uid));
+  return s.exists() ? (s.data().prefs || null) : null;
+}
+export async function savePrefs(uid, prefs) {
+  const f = await load();
+  await f.fs.setDoc(f.fs.doc(f.db, 'users', uid), { prefs, updatedAt: f.fs.serverTimestamp() }, { merge: true });
+}

@@ -20,9 +20,10 @@ export const CAUSES = [
   { id:'inspection', re:/点検/, t:{ ja:'点検', en:'an inspection', ko:'점검', zh:'检查', mn:'үзлэг', az:'yoxlama', 'ja-kobun':'検め' } },
 ];
 import { mapVals, s2t } from './zhtw.js';
-for (const c of CAUSES) c.t['zh-tw'] = s2t(c.t.zh);
+import { EXTRA } from './langs.js';
+for (const c of CAUSES) { c.t['zh-tw'] = s2t(c.t.zh); for (const [k, v] of Object.entries(EXTRA)) c.t[k] = v.causes[c.id]; }
 export const classifyCause = (text = '') => CAUSES.find(c => c.re.test(text)) || null;
-export const causeLabel = (c, lang) => (c ? (c.t[lang] || c.t.ja) : '');
+export const causeLabel = (c, lang) => (c ? (c.t[lang] || c.t.en || c.t.ja) : '');
 
 // 状況の一文(下の流れる文字用)。{line}=路線名 {cause}=原因(なければ省略形)
 const SENT = {
@@ -34,7 +35,7 @@ const SENT = {
   az:{ delay:['{line}: {cause} səbəbindən qatarlar gecikir.','{line}: qatarlar gecikir.'], suspended:['{line}: {cause} səbəbindən hərəkət dayandırılıb.','{line}: hərəkət dayandırılıb.'], resumed:['{line}: hərəkət bərpa olunub ({cause}).','{line}: hərəkət bərpa olunub.'], other:['{line}: bildiriş ({cause}).','{line}: bildiriş.'] },
   'ja-kobun':{ delay:['{line}は、{cause}のため遅れ候。','{line}は、遅れ候。'], suspended:['{line}は、{cause}のため運行を見合はせ候。','{line}は、運行を見合はせ候。'], resumed:['{line}は、運行を再び始め候。','{line}は、運行を再び始め候。'], other:['{line}につき、{cause}。','{line}につき、おしらせ候。'] },
 };
-SENT['zh-tw'] = mapVals(SENT.zh);
+SENT['zh-tw'] = mapVals(SENT.zh); for (const [k, v] of Object.entries(EXTRA)) SENT[k] = v.SENT;
 export function sentence(lang, status, line, cause) {
   const s = (SENT[lang] || SENT.ja)[status] || (SENT[lang] || SENT.ja).other;
   return (cause ? s[0] : s[1]).replace('{line}', line).replace('{cause}', cause || '');

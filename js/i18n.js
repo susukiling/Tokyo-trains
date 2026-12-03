@@ -1,10 +1,11 @@
 // 画面文言。UI用言語は ja/en、自動巡回(駅表示)は7言語。
 // mn/az は機械的な訳なので、公開前にネイティブの確認を推奨(docs/SETUP.md参照)。
 import { mapVals } from './zhtw.js';
-export const BOARD_LANGS = ['ja', 'en', 'ko', 'zh', 'mn', 'az', 'zh-tw'];
+import { EXTRA } from './langs.js';
+export const BOARD_LANGS = ['ja', 'en', 'ko', 'zh', 'mn', 'az', 'zh-tw', ...Object.keys(EXTRA)];
 export const UI_LANGS = ['ja', 'en'];
-export const LANG_LABEL = { ja:'日本語', en:'English', ko:'한국어', zh:'简体中文', mn:'Монгол', az:'Azərbaycan', 'ja-kobun':'古文体', 'zh-tw':'繁體中文' };
-export const HTML_LANG = { 'zh-tw':'zh-Hant', ja:'ja','ja-kobun':'ja', en:'en', ko:'ko', zh:'zh-Hans', mn:'mn', az:'az' };
+export const LANG_LABEL = { ja:'日本語', en:'English', ko:'한국어', zh:'简体中文', mn:'Монгол', az:'Azərbaycan', 'ja-kobun':'古文体', 'zh-tw':'繁體中文', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.label])) };
+export const HTML_LANG = { ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.html])), 'zh-tw':'zh-Hant', ja:'ja','ja-kobun':'ja', en:'en', ko:'ko', zh:'zh-Hans', mn:'mn', az:'az' };
 
 export const STATUS = ['normal','delay','suspended','resumed','other','unknown'];
 export const STATUS_ICON = { normal:'○', delay:'△', suspended:'✕', resumed:'△', other:'!', unknown:'–' };
@@ -50,6 +51,7 @@ const B = {
 };
 
 S['zh-tw'] = mapVals(S.zh); B['zh-tw'] = mapVals(B.zh);
+for (const [k, v] of Object.entries(EXTRA)) { S[k] = v.S; B[k] = v.B; }
 export const tr = (lang, key) => (T[lang] || T.ja)[key] ?? T.ja[key] ?? key;
 export const statusLabel = (lang, s) => (S[lang] || S.ja)[s];
 export const boardText = (lang, key) => (B[lang] || B.ja)[key];
