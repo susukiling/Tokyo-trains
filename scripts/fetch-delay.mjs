@@ -9,6 +9,8 @@ const OUT = new URL('../data/delay.json', import.meta.url);
 const RTI_URL = 'https://tetsudo.rti-giken.jp/free/delay.json';
 
 const classify = (text = '') => {
+  text = text.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248));
+  if (/(遅延|遅れ|乱れ|見合わせ|運休)(は|が)?(ありません|ございません|ない)|平常どおり|平常通り|通常どおり|通常通り/.test(text) && !/見合わせています|運転を中止/.test(text)) return 'normal';
   if (/見合わせ|運休|運転中止|不通/.test(text)) return 'suspended';
   if (/再開/.test(text)) return 'resumed';
   if (/遅延|遅れ|ダイヤ乱れ|ダイヤが乱れ/.test(text)) return 'delay';
