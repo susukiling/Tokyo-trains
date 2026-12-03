@@ -174,7 +174,7 @@ function rowHtml(id) {
 function detailHtml(id) {
   if (!id) return `<p class="hint">${esc(t('pickLine'))}</p>`;
   const l = LINE_BY_ID[id], s = statusOf(id), n = noteOf(id, S.lang);
-  return `<div class="dh" style="--c:${l.color}"><span class="bar"></span><div><small>${esc(coName(l))}</small><h3>${esc(lname(l))}</h3></div>${heart(id)}</div>${pill(s)}<h4>${esc(t('reason'))}</h4><p>${esc(n || t('noReason'))}</p>`;
+  return `<div class="dh" style="--c:${l.color}"><span class="bar"></span><div><small>${esc(coName(l))}</small><h3>${esc(lname(l))}</h3></div>${heart(id)}</div>${pill(s)}<h4>${esc(t('reason'))}</h4><p>${esc(n || t('noReason'))}</p>${unann(id) ? `<p class="note">${esc(S.lang === 'en' ? 'Cause: not announced by JR yet (delay estimated from train positions).' : '原因:JR未発表(列車の位置情報から遅れを判定しています)')}</p>` : ''}`;
 }
 
 function paintStatus() {
@@ -195,7 +195,9 @@ function boardView() {
     <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright" hidden></div><div id="bfoot" class="bfoot"></div></div>`;
 }
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
+const unann = id => !!S.data?.lines?.[id]?.u;   // 列車位置からの判定のみ(JR未発表)
 const causeIn = (id, lang) => {
+  if (unann(id)) return lang === 'ja' ? 'JR未発表' : lang === 'en' ? 'Not announced by JR yet' : '';
   const ja = noteOf(id, 'ja');
   if (lang === 'ja') {
     if (!ja) return '';

@@ -108,7 +108,7 @@ if (jrKey) {
         const late = o.late >= 2 || (o.late >= 1 && o.late / o.n >= 0.25);
         const mins = Math.round(o.max / 60);
         result.lines[id] = late
-          ? { s: 'delay', t: `${o.late}本の列車に遅れが出ています(最大約${mins}分)。`, te: `${o.late} trains are delayed (up to about ${mins} min).` }
+          ? { s: 'delay', t: `${o.late}本の列車に遅れが出ています(最大約${mins}分)。`, te: `${o.late} trains are delayed (up to about ${mins} min).`, u: 1 }
           : { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.' };
       }
       result.sources.push('odpt-challenge');
