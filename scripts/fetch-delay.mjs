@@ -52,6 +52,7 @@ let prev = null;
 try { prev = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
 
 try {
+  if (!process.env.USE_RTI) throw new Error('skipped (GitHub runnersからは接続できず、規約も未確認のため既定で無効。USE_RTI=1で有効)');
   const items = await getJson(RTI_URL);
   result.sources.push('rti-giken');
   for (const it of items) {
