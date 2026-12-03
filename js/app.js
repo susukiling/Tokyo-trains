@@ -224,6 +224,19 @@ const PIC = {
 };
 PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.unknown = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#999" stroke-width="7"/></svg>';
 const PLOW = LOW.filter(l => l !== 'en');   // パネル表示の下段(英語は入れない)
+// 平常運転の路線を会社ごとに(路線記号+会社名)並べる。区分で絞り込み
+function normalCompanies() {
+  const by = {};
+  for (const l of LINES) {
+    if ((S.boardGroup !== 'all' && l.grp !== S.boardGroup) || statusOf(l.id) !== 'normal') continue;
+    (by[l.co] ||= []).push(l);
+  }
+  const rows = Object.entries(by).map(([co, ls]) => {
+    const syms = [...new Set(ls.map(l => symbolSvg(l.id)).filter(Boolean))].slice(0, 3).map(v => `<span class="psym">${v}</span>`).join('') || logo(co, ls[0].id);
+    return `<li>${syms}<b>${esc(companyLabel(co, 'ja'))}</b><small>${ls.length}路線</small></li>`;
+  }).join('');
+  return rows ? `<ul class="pnorm">${rows}</ul>` : '';
+}
 function paintPanels() {
   const items = boardItems(), el = $('#board'), foot = $('#bfoot');
   el.className = 'board panels' + (document.fullscreenElement ? ' fs' : '');
@@ -232,7 +245,7 @@ function paintPanels() {
   const per = 4, pages = Math.max(1, Math.ceil(items.length / per)), pg = S.boardIdx % pages;
   const cur = items.slice(pg * per, pg * per + per);
   if (!cur.length) {
-    $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p></div></div></div>`;
+    $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p>${normalCompanies()}</div></div></div>`;
     foot.innerHTML = boardFoot(boardText('ja', 'allNormal')); return;
   }
   const cards = cur.map(id => {
