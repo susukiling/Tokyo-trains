@@ -10,4 +10,4 @@ jobs:
       - run: npm i --no-save gtfs-realtime-bindings
       - run: node scripts/probe-jr.mjs
         env:
-          ODPT_CHALLENGE_TOKEN: ${{ secrets.ODPT_CHALLENGE_TOKEN }}
+          ODPT_TOKEN: ${{ secrets.ODPT_TOKEN }}

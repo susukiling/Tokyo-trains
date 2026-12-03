@@ -1,7 +1,7 @@
 // ODPTチャレンジ JR東日本 GTFS-RT(trip_update)の中身を確認するだけのテスト用スクリプト
 import GtfsRt from 'gtfs-realtime-bindings';
-const tok = process.env.ODPT_CHALLENGE_TOKEN;
-if (!tok) { console.log('ODPT_CHALLENGE_TOKEN が未設定です'); process.exit(0); }
+const tok = (process.env.ODPT_CHALLENGE_TOKEN || process.env.ODPT_TOKEN);
+if (!tok) { console.log('ODPT_TOKEN が未設定です'); process.exit(0); }
 const url = `https://api-challenge.odpt.org/api/v4/gtfs/realtime/jreast_odpt_train_trip_update?acl:consumerKey=${tok}`;
 const r = await fetch(url);
 console.log('HTTP', r.status, r.headers.get('content-type'));
