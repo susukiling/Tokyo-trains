@@ -82,6 +82,40 @@ if (process.env.ODPT_TOKEN) {
   } catch (e) { console.warn('odpt failed:', e.message); }
 }
 
+// JR東日本: ODPTチャレンジ枠の列車ロケーション(odpt:Train)。列車ごとの遅れ秒数から路線の遅延を判定する
+const JR_MAP = {
+  Yamanote: 'jr-yamanote', KeihinTohokuNegishi: 'jr-keihin-tohoku', SaikyoKawagoe: 'jr-saikyo', Kawagoe: 'jr-saikyo',
+  ChuoRapid: 'jr-chuo-rapid', ChuoSobuLocal: 'jr-chuo-sobu', SobuRapid: 'jr-sobu-rapid', JobanRapid: 'jr-joban-rapid',
+  JobanLocal: 'jr-joban-local', ShonanShinjuku: 'jr-shonan-shinjuku', Takasaki: 'jr-takasaki', Utsunomiya: 'jr-utsunomiya',
+  Tokaido: 'jr-tokaido', Yokosuka: 'jr-yokosuka', Nambu: 'jr-nambu', Yokohama: 'jr-yokohama', Keiyo: 'jr-keiyo',
+  Musashino: 'jr-musashino', Ome: 'jr-ome', Itsukaichi: 'jr-itsukaichi', Hachiko: 'jr-hachiko', Tsurumi: 'jr-tsurumi', Sagami: 'jr-sagami',
+};
+const jrKey = process.env.ODPT_CHALLENGE_TOKEN;
+if (jrKey) {
+  try {
+    const trains = await getJson(`https://api-challenge.odpt.org/api/v4/odpt:Train?odpt:operator=odpt.Operator:JR-East&acl:consumerKey=${jrKey}`);
+    const by = {};
+    for (const x of trains) {
+      const id = JR_MAP[(x['odpt:railway'] || '').split('.').pop()]; if (!id) continue;
+      const o = (by[id] ||= { n: 0, late: 0, max: 0 }); o.n++;
+      const d = x['odpt:delay'] || 0; if (d >= 300) o.late++; o.max = Math.max(o.max, d);
+    }
+    if (trains.length >= 50) {
+      for (const id of new Set(Object.values(JR_MAP))) {
+        if (result.lines[id] && result.lines[id].s !== 'normal') continue;
+        const o = by[id]; if (!o) continue;
+        const late = o.late >= 2 || (o.late >= 1 && o.late / o.n >= 0.25);
+        const mins = Math.round(o.max / 60);
+        result.lines[id] = late
+          ? { s: 'delay', t: `${o.late}本の列車に遅れが出ています(最大約${mins}分)。`, te: `${o.late} trains are delayed (up to about ${mins} min).` }
+          : { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.' };
+      }
+      result.sources.push('odpt-challenge');
+      result.ok = true;
+    }
+  } catch (e) { console.warn('odpt-challenge failed:', e.message); }
+}
+
 if (!result.ok && prev) {
   // 取得失敗時は前回の内容を残しつつ「古い」ことが分かるようにする
   prev.stale = true;
