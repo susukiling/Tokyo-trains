@@ -66,9 +66,10 @@ if (process.env.ODPT_TOKEN) {
   try {
     const info = await getJson(`https://api.odpt.org/api/v4/odpt:TrainInformation?acl:consumerKey=${process.env.ODPT_TOKEN}`);
     result.sources.push('odpt');
+    try { info.push(...await getJson(`https://api.odpt.org/api/v4/odpt:TrainInformation?odpt:operator=odpt.Operator:TWR&acl:consumerKey=${process.env.ODPT_TOKEN}`)); } catch (e) { console.warn('twr failed:', e.message); }
     for (const it of info) {
       if (!globalThis.__odptDumped) { globalThis.__odptDumped = 1; console.log('ODPT item keys:', Object.keys(it).join(',')); }
-      const l = LINES.find(x => x.odpt && x.odpt === it['odpt:railway']);
+      const l = LINES.find(x => x.odpt && x.odpt === it['odpt:railway']) || (it['odpt:operator'] === 'odpt.Operator:TWR' ? LINES.find(x => x.id === 'rinkai') : null);
       if (!l) continue;
       const rg = it['odpt:trainInformationRange'] || it['odpt:trainInformationArea'] || it['odpt:trainInformationStation'];
       const r = typeof rg === 'string' ? rg : (rg?.ja || '');
