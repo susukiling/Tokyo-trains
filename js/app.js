@@ -4,6 +4,7 @@ import * as FB from './firebase.js';
 import { causeText } from './causes.js';
 import { startQuake, quakeHtml, demoQuake, demoData, loadCities } from './extras.js';
 import { symbolSvg } from './symbols.js';
+import { s2t } from './zhtw.js';
 import { zhConv, lineName, companyLabel } from './names.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -56,10 +57,10 @@ const sectionOf = id => {
 const sectionIn = (id, lang) => {
   const sec = sectionOf(id);
   if (lang === 'ja' || lang === 'ja-kobun') return sec;
-  if (sec === '全線') return { en: 'All lines', zh: '全线', ko: '전선', mn: 'Бүх шугам', az: 'Bütün xətt' }[lang] || '';
+  if (sec === '全線') return { en: 'All lines', zh: '全线', 'zh-tw': '全線', ko: '전선', mn: 'Бүх шугам', az: 'Bütün xətt' }[lang] || '';
   const part = sec.split('〜').map(n => n.trim());
-  const conv = n => lang === 'zh' ? zhConv(n) : n;
-  return lang === 'zh' ? part.map(conv).join('〜') : '';
+  const conv = n => lang === 'zh' ? zhConv(n) : lang === 'zh-tw' ? s2t(zhConv(n)) : n;
+  return lang === 'zh' || lang === 'zh-tw' ? part.map(conv).join('〜') : '';
 };
 const fmtTime = iso => { try { return new Date(iso).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const sorted = ids => [...ids].sort((a, b) => SEV[statusOf(a)] - SEV[statusOf(b)]);
@@ -201,7 +202,7 @@ function boardView() {
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
 const unann = id => !!S.data?.lines?.[id]?.u;   // 列車位置からの判定のみ(JR未発表)
 const causeIn = (id, lang) => {
-  if (unann(id)) return lang === 'ja' ? 'JR未発表' : lang === 'en' ? 'Not announced by JR yet' : '';
+  if (unann(id)) return { ja: 'JR未発表', en: 'Not announced by JR yet', ko: 'JR 미발표', zh: 'JR尚未发布', 'zh-tw': 'JR尚未發布', mn: 'JR зарлаагүй', az: 'JR elan etməyib' }[lang] || '';
   const ja = noteOf(id, 'ja');
   if (lang === 'ja') {
     if (!ja) return '';
@@ -265,7 +266,7 @@ const CNT = {
   ja: (n, m) => `遅れている列車: ${n}本(最大約${m}分)`, en: (n, m) => `Delayed trains: ${n} (up to ~${m} min)`,
   ko: (n, m) => `지연 열차: ${n}편(최대 약 ${m}분)`, zh: (n, m) => `延误列车: ${n}列(最长约${m}分钟)`,
   mn: (n, m) => `Хоцорсон галт тэрэг: ${n} (дээд тал нь ~${m} мин)`, az: (n, m) => `Gecikən qatarlar: ${n} (maks. ~${m} dəq)`,
-  'ja-kobun': (n, m) => `遅れたる列車、${n}本(おほよそ${m}分まで)`,
+  'zh-tw': (n, m) => `延誤列車: ${n}班(最長約${m}分鐘)`,
 };
 const trainCount = (id, lang) => { const d = S.data?.lines?.[id]; if (LINE_BY_ID[id]?.co !== 'jre' || !d?.n) return ''; return `<div class="pcnt">${esc((CNT[lang] || CNT.ja)(d.n, d.mx || 0))}</div>`; };
 function paintPanels() {
@@ -283,7 +284,7 @@ function paintPanels() {
     const l = LINE_BY_ID[id], st = statusOf(id), cj = causeIn(id, 'ja'), cl = causeIn(id, lang);
     return `<div class="pnl s-${st}${trainCount(id, 'ja') ? ' hascnt' : ''}" style="--c:${l.color}"><span class="pband"></span><div class="pbody">
       <div class="phead">${logo(l.co, id)}<strong class="pn">${esc(l.ja)}</strong></div><small class="psec">${esc(sectionOf(id))}</small>
-      <div class="prow"><i class="pic">${PIC[st] || PIC.unknown}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span></div>${trainCount(id, 'ja')}
+      <div class="prow"><i class="pic">${PIC[st] || PIC.unknown}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span>${trainCount(id, 'ja')}</div>
       <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>${sectionIn(id, lang) ? `<small class="psec">${esc(sectionIn(id, lang))}</small>` : ''}
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div>${trainCount(id, lang)}</div></div></div>`;
   }).join('');

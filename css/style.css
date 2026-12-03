@@ -364,3 +364,5 @@ body[data-page="home"] { background: #060d18; }
 .pnl.hascnt .plow > strong { font-size: min(9.2cqh, 5cqw); } .pnl.hascnt .prow2, .pnl.hascnt .pcnt { font-size: min(5.2cqh, 2.9cqw); } .pnl.hascnt .psec { font-size: min(4.6cqh, 2.6cqw); }
 .pnl.hascnt .phead .psym, .pnl.hascnt .phead .plogo { width: min(10.5cqh, 7cqw); height: min(10.5cqh, 7cqw); } .pnl.hascnt .prow .pic { width: min(9cqh, 6cqw); height: min(9cqh, 6cqw); } .pnl.hascnt .pbody { padding-top: .6cqh; padding-bottom: .6cqh; }
 .board.fs .pnl.hascnt .pn { font-size: min(11.5cqh, 6cqw); } .board.fs .pnl.hascnt .pst { font-size: min(9cqh, 5cqw); } .board.fs .pnl.hascnt .pc { font-size: min(5.4cqh, 3cqw); } .board.fs .pnl.hascnt .plow > strong { font-size: min(9.2cqh, 5cqw); } .board.fs .pnl.hascnt .prow2, .board.fs .pnl.hascnt .pcnt { font-size: min(5.2cqh, 2.9cqw); }
+
+.prow .pcnt { flex: 1 1 100%; margin: 0; }

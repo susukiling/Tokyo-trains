@@ -4,6 +4,7 @@
 // ko・mn・az は機械変換です。公開前にネイティブの確認を推奨します(docs/SETUP.md)。
 
 import { COMPANIES } from './lines.js';
+import { s2t } from './zhtw.js';
 
 // ---------- 中国語(簡体字) ----------
 const ZH_CH = Object.fromEntries('東东渋涩蘇苏浜滨麹麴桜樱区区広广稲稻議议関关郷乡楽乐黒黑恵惠築筑輪轮飯饭陽阳徳德湯汤綾绫瀬濑増增護护豊丰淵渊駒驹巣巢鴨鸭練练庁厅競竞勝胜両两岡冈線线電电車车総总駅站須须賀贺鶴鹤舎舍鉄铁勢势亀龟師师拝拜動动頭头竜龙鋼钢渓溪銚铫気气号号臨临営营圏圈観观鐵铁万万鷹鹰戸户張张沢泽塚冢鎌镰倉仓蔵藏見见門门銀银浅浅後后園园橋桥馬马場场錦锦糸丝葉叶宮宫参参'.match(/../gu).map(p => [p[0], p[1]]));
@@ -135,6 +136,7 @@ export function lineName(l, lang) {
     case 'ja': case 'ja-kobun': return l.ja;
     case 'en': return l.en;
     case 'zh': return zhConv(l.ja);
+    case 'zh-tw': return s2t(zhConv(l.ja));
     default: return fromEn(l.en, lang);
   }
 }
@@ -144,6 +146,7 @@ export function companyLabel(co, lang) {
     case 'ja': case 'ja-kobun': return co.ja;
     case 'en': return co.en;
     case 'zh': return zhConv(co.ja);
+    case 'zh-tw': return s2t(zhConv(co.ja));
     default: return fromEn(co.en, lang);
   }
 }
@@ -153,6 +156,7 @@ export function stationName(st, lang) {
     case 'ja': case 'ja-kobun': return st.ja;
     case 'en': return st.en;
     case 'zh': return zhConv(st.ja);
+    case 'zh-tw': return s2t(zhConv(st.ja));
     case 'ko': return st.en.includes('Laketown') ? '고시가야 레이크타운' : toKo(st.en);
     case 'mn': return st.en.includes('Laketown') ? 'Кошигая Лейктаун' : toMn(st.en);
     default: return toAz(st.en);
