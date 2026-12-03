@@ -2,7 +2,7 @@ import { LINES, LINE_BY_ID, COMPANIES, GROUPS, companyName } from './lines.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
 import { causeText } from './causes.js';
-import { startQuake, quakeHtml, demoQuake, demoData, loadWeather } from './extras.js';
+import { startQuake, quakeHtml, demoQuake, demoData, loadCities, proj, outlinePath } from './extras.js';
 import { symbolSvg } from './symbols.js';
 import { zhConv, lineName, companyLabel } from './names.js';
 
@@ -28,7 +28,7 @@ const S = {
   lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: store.get('group', 'jr'),
   tab: 'list', only: false, q: '', sel: null,
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
-  demo: store.get('demo', 'off'), quakeOn: store.get('quakeOn', true), weather: null,
+  demo: store.get('demo', 'off'), quakeOn: store.get('quakeOn', true), cities: null,
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
@@ -234,15 +234,24 @@ const WX_ICON = {
   3: '<path d="M14 30a9 9 0 1 1 3-17.5A11 11 0 0 1 38 16a7 7 0 0 1 0 14z" fill="#7d8b99"/><g stroke="#2b7fff" stroke-width="3" stroke-linecap="round"><path d="M16 35l-3 7M26 35l-3 7M36 35l-3 7"/></g>',
   4: '<path d="M14 30a9 9 0 1 1 3-17.5A11 11 0 0 1 38 16a7 7 0 0 1 0 14z" fill="#aab6c2"/><g fill="#5ab0ff"><circle cx="15" cy="38" r="3"/><circle cx="25" cy="42" r="3"/><circle cx="35" cy="38" r="3"/></g>',
 };
+// 関東の簡略図 + 主要都市の天気(ニュースの天気図のイメージ)
+function weatherMap(big) {
+  const cs = S.cities; if (!cs || !cs.some(c => c.code)) return '';
+  const pts = cs.map(c => {
+    const [x, y] = proj(c.lon, c.lat), ic = WX_ICON[String(c.code)[0]] || WX_ICON[2], r = c.side === 'r';
+    return `<svg x="${x - 14}" y="${y - 14}" width="28" height="28" viewBox="0 0 48 48">${ic}</svg>
+      <text x="${r ? x + 18 : x - 18}" y="${y + 6}" text-anchor="${r ? 'start' : 'end'}" class="wm-n">${esc(c.n)}<tspan class="wm-t" dx="5">${c.max ? esc(c.max) + '℃' : ''}</tspan></text>`;
+  }).join('');
+  return `<svg class="wmap${big ? ' big' : ''}" viewBox="0 20 380 380" role="img" aria-label="関東の主要都市の天気(簡略図)"><path d="${outlinePath()}" class="wm-land"/>${pts}</svg>`;
+}
+const tokyoText = () => { const c = S.cities?.find(x => x.n === '東京'); return c?.text ? `東京 ${c.text}${c.max ? `　最高${c.max}℃` : ''}` : ''; };
 function weatherPanel() {
-  const w = S.weather; if (!w) return '';
-  const ic = WX_ICON[String(w.code)[0]] || WX_ICON[2];
-  return `<div class="pnl wx"><div class="pbody"><small class="psec">東京地方の天気</small><div class="wxmain"><svg viewBox="0 0 48 48" class="wxi">${ic}</svg><b>${esc(w.text)}</b></div>
-    <div class="wxsub">${w.max ? `<span>最高 <b>${esc(w.max)}℃</b></span>` : ''}${w.min && w.min !== w.max ? `<span>最低 <b>${esc(w.min)}℃</b></span>` : ''}${w.pop ? `<span>降水確率 <b>${esc(w.pop)}%</b></span>` : ''}</div></div></div>`;
+  const m = weatherMap(false); if (!m) return '';
+  return `<div class="pnl wx"><div class="pbody"><small class="psec">関東の天気(簡略図)</small>${m}<div class="wxt">${esc(tokyoText())}</div></div></div>`;
 }
 function weatherHtml() {
-  const w = S.weather; if (!w) return '';
-  return `<p class="pwx"><small>東京</small> <b>${esc(w.text)}</b>${w.max ? ` 最高${esc(w.max)}℃` : ''}${w.min && w.min !== w.max ? ` 最低${esc(w.min)}℃` : ''}${w.pop ? ` 降水確率${esc(w.pop)}%` : ''}</p>`;
+  const m = weatherMap(true); if (!m) return '';
+  return `<div class="wxside"><small class="psec">関東の天気(簡略図)</small>${m}<div class="wxt">${esc(tokyoText())}</div></div>`;
 }
 function normalCompanies() {
   const by = {};
@@ -256,6 +265,13 @@ function normalCompanies() {
   }).join('');
   return rows ? `<ul class="pnorm">${rows}</ul>` : '';
 }
+const CNT = {
+  ja: (n, m) => `遅れている列車: ${n}本(最大約${m}分)`, en: (n, m) => `Delayed trains: ${n} (up to ~${m} min)`,
+  ko: (n, m) => `지연 열차: ${n}편(최대 약 ${m}분)`, zh: (n, m) => `延误列车: ${n}列(最长约${m}分钟)`,
+  mn: (n, m) => `Хоцорсон галт тэрэг: ${n} (дээд тал нь ~${m} мин)`, az: (n, m) => `Gecikən qatarlar: ${n} (maks. ~${m} dəq)`,
+  'ja-kobun': (n, m) => `遅れたる列車、${n}本(おほよそ${m}分まで)`,
+};
+const trainCount = (id, lang) => { const d = S.data?.lines?.[id]; if (LINE_BY_ID[id]?.co !== 'jre' || !d?.n) return ''; return `<div class="pcnt">${esc((CNT[lang] || CNT.ja)(d.n, d.mx || 0))}</div>`; };
 function paintPanels() {
   const items = boardItems(), el = $('#board'), foot = $('#bfoot');
   el.className = 'board panels' + (document.fullscreenElement ? ' fs' : '');
@@ -264,8 +280,8 @@ function paintPanels() {
   const per = 4, pages = Math.max(1, Math.ceil(items.length / per)), pg = S.boardIdx % pages;
   const cur = items.slice(pg * per, pg * per + per);
   if (!cur.length) {
-    $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p>${weatherHtml()}${normalCompanies()}</div></div></div>`;
-    foot.innerHTML = boardFoot(boardText('ja', 'allNormal')); return;
+    $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody pok"><div class="pok-l"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p>${normalCompanies()}</div>${weatherHtml()}</div></div></div>`;
+    setFoot(foot, boardText('ja', 'allNormal')); return;
   }
   const cards = cur.map(id => {
     const l = LINE_BY_ID[id], st = statusOf(id), cj = causeIn(id, 'ja'), cl = causeIn(id, lang);
@@ -273,10 +289,10 @@ function paintPanels() {
       <div class="phead">${logo(l.co, id)}<strong class="pn">${esc(l.ja)}</strong></div><small class="psec">${esc(sectionOf(id))}</small>
       <div class="prow"><i class="pic">${PIC[st] || PIC.unknown}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span></div>
       <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>${sectionIn(id, lang) ? `<small class="psec">${esc(sectionIn(id, lang))}</small>` : ''}
-        <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div></div></div></div>`;
+        <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div>${trainCount(id, lang)}</div></div></div>`;
   }).join('');
   const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per ? weatherPanel() : ''}</div>`;
-  foot.innerHTML = boardFoot(cur.map(tickerText).join('      '));
+  setFoot(foot, cur.map(tickerText).join('      '));
 }
 function paintBoard() { if ($('#board')) paintPanels(); }
 // 下の流れる文章: 文字数や遅延の数に関わらず一定の速さ(px/秒)で流す
@@ -285,6 +301,14 @@ function fixTickSpeed() {
   const sp = $('#bfoot .tick span'); if (!sp) return;
   const w = sp.offsetWidth;   // 移動距離(先頭の余白100%を含む幅)
   sp.style.animationDuration = Math.max(6, w / TICK_SPEED) + 's';
+}
+// 言語が切り替わっても同じ文章なら流れを最初に戻さない(進行バーだけ作り直す)
+function setFoot(foot, text) {
+  if (foot.dataset.t === text && foot.querySelector('.tick span')) {
+    const old = foot.querySelector('.bprog'); if (old) { const n = old.cloneNode(); old.replaceWith(n); }
+    return;
+  }
+  foot.dataset.t = text; foot.innerHTML = boardFoot(text);
 }
 function boardFoot(text) {
   setTimeout(fixTickSpeed, 0);
@@ -355,7 +379,7 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; paintStatus(); } });
-document.addEventListener('fullscreenchange', () => { $('#board')?.classList.toggle('fs', !!document.fullscreenElement); });
+document.addEventListener('fullscreenchange', () => { $('#board')?.classList.toggle('fs', !!document.fullscreenElement); if ($('#quake')) placeQuake(); });
 
 const mq = matchMedia('(min-width: 900px)');
 const onMq = () => { const d = mq.matches; if (d !== S.desktop) { S.desktop = d; mount(); } };
@@ -380,14 +404,16 @@ setInterval(loadData, 60_000);   // 自動更新(1分ごとに配信ファイル
 
 // ---------- 地震(受信したら即座に全画面) / 天気 ----------
 let quakeTimer = 0;
+const placeQuake = d => (document.fullscreenElement || document.body).appendChild(d || $('#quake'));   // 全画面表示中は全画面の要素の中に入れる(でないと見えない)
 function showQuake(e) {
   if (!S.quakeOn && S.demo !== 'quake') return;
   $('#quake')?.remove(); clearTimeout(quakeTimer);
   const d = document.createElement('div'); d.id = 'quake'; d.className = 'quake'; d.setAttribute('role', 'alert');
   d.innerHTML = `<div class="qk-box">${quakeHtml(e)}<button class="qk-x" data-qclose="1">閉じる</button></div>`;
-  document.body.appendChild(d);
+  placeQuake(d);
   quakeTimer = setTimeout(() => d.remove(), 15 * 60_000);
 }
 startQuake(showQuake);
-const refreshWeather = () => loadWeather().then(w => { S.weather = w; if (S.view === 'board') paintBoard(); }).catch(() => {});
+window.__demoQuake = () => showQuake(demoQuake());   // 確認用: コンソールから呼べる
+const refreshWeather = () => loadCities().then(c => { S.cities = c; if (S.view === 'board') paintBoard(); }).catch(() => {});
 refreshWeather(); setInterval(refreshWeather, 30 * 60_000);

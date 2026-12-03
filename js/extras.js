@@ -61,8 +61,8 @@ export function demoData(kind) {
   const lines = {}; for (const l of LINES) lines[l.id] = { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.' };
   const put = (id, o) => { if (lines[id]) lines[id] = o; };
   if (kind === 'delay' || kind === 'quake') {
-    put('jr-yamanote', { s: 'delay', t: '人身事故の影響で、一部列車に遅れが出ています。', te: 'Delays due to a passenger accident.', c: '人身事故' });
-    put('jr-chuo-rapid', { s: 'delay', t: '6本の列車に遅れが出ています(最大約9分)。', te: '6 trains are delayed.', u: 1 });
+    put('jr-yamanote', { s: 'delay', t: '人身事故の影響で、一部列車に遅れが出ています。', te: 'Delays due to a passenger accident.', c: '人身事故', n: 11, run: 30, mx: 15 });
+    put('jr-chuo-rapid', { s: 'delay', t: '6本の列車に遅れが出ています(最大約9分)。', te: '6 trains are delayed.', u: 1, n: 6, run: 24, mx: 9 });
     put('tm-tozai', { s: 'delay', t: '車両点検の影響で、一部列車に遅れが出ています。', te: 'Delays due to vehicle inspection.' });
   }
   if (kind === 'suspend' || kind === 'quake') {
@@ -71,3 +71,24 @@ export function demoData(kind) {
   }
   return { ok: true, demo: true, updatedAt: new Date().toISOString(), sources: ['demo'], lines };
 }
+
+// ---- 関東の主要都市の天気(気象庁 府県予報) ----
+export const CITIES = [
+  { n: '東京', c: '130000', lat: 35.69, lon: 139.69, side: 'l' }, { n: '横浜', c: '140000', lat: 35.44, lon: 139.64, side: 'l' },
+  { n: 'さいたま', c: '110000', lat: 35.86, lon: 139.65, side: 'l' }, { n: '千葉', c: '120000', lat: 35.61, lon: 140.12, side: 'r' },
+  { n: '水戸', c: '080000', lat: 36.34, lon: 140.45, side: 'r' }, { n: '宇都宮', c: '090000', lat: 36.57, lon: 139.88, side: 'r' },
+  { n: '前橋', c: '100000', lat: 36.39, lon: 139.06, side: 'l' },
+];
+export async function loadCities() {
+  return Promise.all(CITIES.map(async c => {
+    try {
+      const j = await (await fetch(`https://www.jma.go.jp/bosai/forecast/data/forecast/${c.c}.json`)).json();
+      const ts = j[0].timeSeries, a = ts[0].areas[0], temps = (ts[2]?.areas?.[0]?.temps) || [];
+      return { ...c, text: (a.weathers[0] || '').replace(/[\s\u3000]+/g, ' '), code: a.weatherCodes[0], max: temps[1] || temps[0] || null };
+    } catch { return { ...c, text: '', code: null, max: null }; }
+  }));
+}
+// 関東の簡略図(正確な地図ではありません)
+const OUT = [[138.5,36.4],[138.7,36.9],[139.4,37.0],[139.9,37.1],[140.3,36.95],[140.6,36.6],[140.85,36.2],[140.75,35.8],[140.85,35.7],[140.4,35.5],[140.35,35.15],[139.9,34.9],[139.8,35.15],[139.8,35.4],[140.05,35.55],[139.9,35.65],[139.8,35.65],[139.7,35.55],[139.65,35.3],[139.7,35.15],[139.55,35.2],[139.15,35.15],[139.1,35.4],[138.95,35.45],[138.7,35.5],[138.6,35.8],[138.5,36.1]];
+export const proj = (lon, lat) => [(lon - 138.3) * 130, (37.2 - lat) * 160];
+export const outlinePath = () => 'M' + OUT.map(([x, y]) => proj(x, y).map(v => v.toFixed(1)).join(',')).join('L') + 'Z';

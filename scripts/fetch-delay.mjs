@@ -93,6 +93,7 @@ const JR_MAP = {
   Musashino: 'jr-musashino', Ome: 'jr-ome', Itsukaichi: 'jr-itsukaichi', Hachiko: 'jr-hachiko', Tsurumi: 'jr-tsurumi', Sagami: 'jr-sagami',
 };
 const jrKey = process.env.ODPT_CHALLENGE_TOKEN;
+const jrStat = {};   // 路線ごとの 運転中本数/遅れ本数/最大遅れ分
 if (jrKey) {
   try {
     const trains = await getJson(`https://api-challenge.odpt.org/api/v4/odpt:Train?odpt:operator=odpt.Operator:JR-East&acl:consumerKey=${jrKey}`);
@@ -102,6 +103,7 @@ if (jrKey) {
       const o = (by[id] ||= { n: 0, late: 0, max: 0 }); o.n++;
       const d = x['odpt:delay'] || 0; if (d >= 300) o.late++; o.max = Math.max(o.max, d);
     }
+    for (const [k, o] of Object.entries(by)) jrStat[k] = { run: o.n, late: o.late, mx: Math.round(o.max / 60) };
     if (trains.length >= 50) {
       for (const id of new Set(Object.values(JR_MAP))) {
         if (result.lines[id] && result.lines[id].s !== 'normal') continue;
@@ -158,6 +160,7 @@ if (jrKey) {
         for (const l of (classify(ja) === 'normal' ? ls : hit)) put(l.id, it);
       }
     }
+    for (const [id, o] of Object.entries(jrStat)) { const r = result.lines[id]; if (r && r.s !== 'normal' && o.late > 0) { r.n = o.late; r.run = o.run; r.mx = o.mx; } }
     result.sources.push('odpt-info');
     result.ok = true;
   } catch (e) { console.warn('odpt-info failed:', e.message); }
