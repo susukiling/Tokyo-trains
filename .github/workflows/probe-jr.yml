@@ -11,3 +11,4 @@ jobs:
       - run: node scripts/probe-jr.mjs
         env:
           ODPT_TOKEN: ${{ secrets.ODPT_TOKEN }}
+          ODPT_CHALLENGE_TOKEN: ${{ secrets.ODPT_CHALLENGE_TOKEN }}
