@@ -228,6 +228,18 @@ const PIC = {
 PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.unknown = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#999" stroke-width="7"/></svg>';
 const PLOW = LOW.filter(l => l !== 'en');   // パネル表示の下段(英語は入れない)
 // 平常運転の路線を会社ごとに(路線記号+会社名)並べる。区分で絞り込み
+const WX_ICON = {
+  1: '<circle cx="24" cy="24" r="10" fill="#ff9f1a"/><g stroke="#ff9f1a" stroke-width="3" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M10 38l4-4M34 14l4-4"/></g>',
+  2: '<path d="M14 36a9 9 0 1 1 3-17.5A11 11 0 0 1 38 22a7 7 0 0 1 0 14z" fill="#9aa7b4"/>',
+  3: '<path d="M14 30a9 9 0 1 1 3-17.5A11 11 0 0 1 38 16a7 7 0 0 1 0 14z" fill="#7d8b99"/><g stroke="#2b7fff" stroke-width="3" stroke-linecap="round"><path d="M16 35l-3 7M26 35l-3 7M36 35l-3 7"/></g>',
+  4: '<path d="M14 30a9 9 0 1 1 3-17.5A11 11 0 0 1 38 16a7 7 0 0 1 0 14z" fill="#aab6c2"/><g fill="#5ab0ff"><circle cx="15" cy="38" r="3"/><circle cx="25" cy="42" r="3"/><circle cx="35" cy="38" r="3"/></g>',
+};
+function weatherPanel() {
+  const w = S.weather; if (!w) return '';
+  const ic = WX_ICON[String(w.code)[0]] || WX_ICON[2];
+  return `<div class="pnl wx"><div class="pbody"><small class="psec">東京地方の天気</small><div class="wxmain"><svg viewBox="0 0 48 48" class="wxi">${ic}</svg><b>${esc(w.text)}</b></div>
+    <div class="wxsub">${w.max ? `<span>最高 <b>${esc(w.max)}℃</b></span>` : ''}${w.min && w.min !== w.max ? `<span>最低 <b>${esc(w.min)}℃</b></span>` : ''}${w.pop ? `<span>降水確率 <b>${esc(w.pop)}%</b></span>` : ''}</div></div></div>`;
+}
 function weatherHtml() {
   const w = S.weather; if (!w) return '';
   return `<p class="pwx"><small>東京</small> <b>${esc(w.text)}</b>${w.max ? ` 最高${esc(w.max)}℃` : ''}${w.min && w.min !== w.max ? ` 最低${esc(w.min)}℃` : ''}${w.pop ? ` 降水確率${esc(w.pop)}%` : ''}</p>`;
@@ -263,7 +275,7 @@ function paintPanels() {
       <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>${sectionIn(id, lang) ? `<small class="psec">${esc(sectionIn(id, lang))}</small>` : ''}
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div></div></div></div>`;
   }).join('');
-  const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}</div>`;
+  const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per ? weatherPanel() : ''}</div>`;
   foot.innerHTML = boardFoot(cur.map(tickerText).join('      '));
 }
 function paintBoard() { if ($('#board')) paintPanels(); }

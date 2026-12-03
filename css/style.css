@@ -312,3 +312,7 @@ body[data-page="home"] { background: #060d18; }
 .qk-row { display: flex; gap: 20px; justify-content: center; } .qk-n { background: #fff; color: #b00012; border-radius: 20px; padding: 10px 28px; font-size: clamp(56px, 10vw, 120px); font-weight: 800; line-height: 1.1; display: grid; } .qk-n small { font-size: 16px; font-weight: 500; }
 .qk-x { justify-self: center; margin-top: 8px; background: transparent; color: #fff; border: 2px solid #fff; border-radius: 99px; padding: 12px 36px; font-size: 18px; cursor: pointer; }
 .pwx { margin: 6px 0 0; font-size: clamp(16px, 1.6vw, 24px); } .pwx small { opacity: .6; } .credit { font-size: 12px; opacity: .6; padding: 0 16px; }
+
+.pnl.wx { background: #eaf2fb; color: #1b2a3a; } .pnl.wx .pbody { justify-content: center; gap: 10px; }
+.wxmain { display: flex; align-items: center; gap: 14px; } .wxi { width: clamp(46px, 5vw, 76px); height: clamp(46px, 5vw, 76px); flex: none; } .wxmain b { font-size: clamp(20px, 2.4vw, 36px); line-height: 1.25; }
+.wxsub { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: clamp(16px, 1.7vw, 26px); } .wxsub b { font-weight: 700; }
