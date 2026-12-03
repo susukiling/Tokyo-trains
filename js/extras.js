@@ -1,0 +1,73 @@
+// 地震情報(P2P地震情報 JSON API v2)・天気(気象庁)・デモデータ
+import { LINES } from './lines.js';
+
+const KANTO = ['東京都', '神奈川県', '埼玉県', '千葉県', '茨城県', '栃木県', '群馬県'];
+const MIN_SCALE = 30;   // 震度3以上(関東圏の観測点)
+const SHOW_MS = 15 * 60_000;
+const SC = { 10: '1', 20: '2', 30: '3', 40: '4', 45: '5弱', 50: '5強', 55: '6弱', 60: '6強', 70: '7' };
+export const scaleLabel = n => SC[n] || '–';
+const TSUNAMI = { None: '津波の心配はありません', Unknown: '津波の有無は不明です', Checking: '津波の有無を調査中です', NonEffective: '若干の海面変動の可能性(被害の心配なし)', Watch: '津波注意報が発表されています', Warning: '津波予報が発表されています' };
+const fmt = s => { const d = new Date(String(s).replace(/\//g, '-').replace(' ', 'T') + (/[+Z]/.test(String(s)) ? '' : '+09:00')); return isNaN(d) ? '' : d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }); };
+const age = s => { const d = new Date(String(s).replace(/\//g, '-').replace(' ', 'T') + '+09:00'); return isNaN(d) ? 0 : Date.now() - d.getTime(); };
+
+// ---- 地震: 受信したら即座に全画面表示 ----
+let onQuake = () => {}, ws = null, retry = 0;
+export function startQuake(cb) {
+  onQuake = cb;
+  fetch('https://api.p2pquake.net/v2/history?codes=551&codes=556&limit=10').then(r => r.json()).then(a => {
+    for (const m of a.reverse()) { const e = toEvent(m); if (e && age(e.time) < 10 * 60_000) onQuake(e); }
+  }).catch(() => {});
+  connect();
+}
+function connect() {
+  try { ws = new WebSocket('wss://api.p2pquake.net/v2/ws'); } catch { return; }
+  ws.onopen = () => { retry = 0; };
+  ws.onmessage = ev => { try { const e = toEvent(JSON.parse(ev.data)); if (e) onQuake(e); } catch {} };
+  ws.onclose = () => setTimeout(connect, Math.min(60_000, 2000 * 2 ** retry++));
+  ws.onerror = () => ws.close();
+}
+export function toEvent(m) {
+  if (m.code === 551 && m.earthquake) {
+    const pts = (m.points || []).filter(p => KANTO.includes(p.pref) && p.scale >= MIN_SCALE);
+    if (!pts.length) return null;
+    const mx = Math.max(...pts.map(p => p.scale)), prefs = [...new Set(pts.map(p => p.pref))];
+    const eq = m.earthquake, hp = eq.hypocenter || {};
+    return { kind: 'quake', id: m.id, time: eq.time || m.time, place: hp.name || '調査中', mag: hp.magnitude >= 0 ? hp.magnitude : null, depth: hp.depth, max: eq.maxScale, kantoMax: mx, prefs, tsunami: TSUNAMI[eq.domesticTsunami] || '' };
+  }
+  if (m.code === 556 && !m.test && !m.cancelled) {
+    const ar = (m.areas || []).filter(a => KANTO.includes(a.pref));
+    if (!ar.length) return null;
+    return { kind: 'eew', id: m.id, time: m.time, place: m.earthquake?.hypocenter?.name || '', prefs: [...new Set(ar.map(a => a.pref))] };
+  }
+  return null;
+}
+export function quakeHtml(e) {
+  if (e.kind === 'eew') return `<b class="qk-t">緊急地震速報</b><p class="qk-big">強い揺れに警戒してください</p><p>${e.prefs.join('・')}${e.place ? ` ／ 震源: ${e.place}` : ''}</p>`;
+  return `<b class="qk-t">地震情報 ${fmt(e.time)}頃</b><div class="qk-row"><span class="qk-n"><small>関東の最大震度</small>${scaleLabel(e.kantoMax)}</span><span class="qk-n"><small>全国の最大震度</small>${scaleLabel(e.max)}</span></div>
+    <p class="qk-big">震源: ${e.place}${e.mag != null ? `　M${e.mag}` : ''}${e.depth > 0 ? `　深さ${e.depth}km` : ''}</p><p>${e.prefs.join('・')} で震度3以上を観測</p><p>${e.tsunami}</p>`;
+}
+export const demoQuake = () => ({ kind: 'quake', id: 'demo', time: new Date().toISOString(), place: '千葉県東方沖(デモ)', mag: 5.8, depth: 40, max: 50, kantoMax: 40, prefs: ['千葉県', '東京都', '茨城県'], tsunami: TSUNAMI.None });
+
+// ---- 天気(気象庁 東京地方) ----
+export async function loadWeather() {
+  const j = await (await fetch('https://www.jma.go.jp/bosai/forecast/data/forecast/130000.json')).json();
+  const ts = j[0].timeSeries, a = ts[0].areas[0], pops = ts[1].areas[0].pops || [], temps = ts[2].areas[0].temps || [];
+  const num = x => (x === '' || x == null ? null : x);
+  return { text: (a.weathers[0] || '').replace(/[\s　]+/g, ' '), code: a.weatherCodes[0], pop: num(pops.find(Boolean)), max: num(temps[1]) || num(temps[0]), min: num(temps[0]) };
+}
+
+// ---- デモデータ ----
+export function demoData(kind) {
+  const lines = {}; for (const l of LINES) lines[l.id] = { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.' };
+  const put = (id, o) => { if (lines[id]) lines[id] = o; };
+  if (kind === 'delay' || kind === 'quake') {
+    put('jr-yamanote', { s: 'delay', t: '人身事故の影響で、一部列車に遅れが出ています。', te: 'Delays due to a passenger accident.', c: '人身事故' });
+    put('jr-chuo-rapid', { s: 'delay', t: '6本の列車に遅れが出ています(最大約9分)。', te: '6 trains are delayed.', u: 1 });
+    put('tm-tozai', { s: 'delay', t: '車両点検の影響で、一部列車に遅れが出ています。', te: 'Delays due to vehicle inspection.' });
+  }
+  if (kind === 'suspend' || kind === 'quake') {
+    put('jr-saikyo', { s: 'suspended', t: '信号トラブルのため、一部区間で運転を見合わせています。', te: 'Service suspended on a section due to a signal problem.', r: '池袋〜大宮間' });
+    put('seibu-ikebukuro', { s: 'suspended', t: '人身事故の影響で、運転を見合わせています。', te: 'Suspended due to a passenger accident.' });
+  }
+  return { ok: true, demo: true, updatedAt: new Date().toISOString(), sources: ['demo'], lines };
+}

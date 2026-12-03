@@ -2,6 +2,7 @@ import { LINES, LINE_BY_ID, COMPANIES, GROUPS, companyName } from './lines.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
 import { causeText } from './causes.js';
+import { startQuake, quakeHtml, demoQuake, demoData, loadWeather } from './extras.js';
 import { symbolSvg } from './symbols.js';
 import { zhConv, lineName, companyLabel } from './names.js';
 
@@ -27,6 +28,7 @@ const S = {
   lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: store.get('group', 'jr'),
   tab: 'list', only: false, q: '', sel: null,
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
+  demo: store.get('demo', 'off'), quakeOn: store.get('quakeOn', true), weather: null,
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
@@ -67,6 +69,7 @@ const heart = id => `<button class="heart${S.favs.has(id) ? ' on' : ''}" data-fa
 
 // ---------- データ ----------
 async function loadData() {
+  if (S.demo !== 'off') { S.data = demoData(S.demo); S.fetchedOk = true; return paint(); }
   try {
     // 本番: dataブランチ(Actionsが1分ごとに更新)から取得。失敗したら同梱のデモデータ。
     let r = await fetch(`${DATA_URL}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' }).catch(() => null);
@@ -225,6 +228,10 @@ const PIC = {
 PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.unknown = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#999" stroke-width="7"/></svg>';
 const PLOW = LOW.filter(l => l !== 'en');   // パネル表示の下段(英語は入れない)
 // 平常運転の路線を会社ごとに(路線記号+会社名)並べる。区分で絞り込み
+function weatherHtml() {
+  const w = S.weather; if (!w) return '';
+  return `<p class="pwx"><small>東京</small> <b>${esc(w.text)}</b>${w.max ? ` 最高${esc(w.max)}℃` : ''}${w.min && w.min !== w.max ? ` 最低${esc(w.min)}℃` : ''}${w.pop ? ` 降水確率${esc(w.pop)}%` : ''}</p>`;
+}
 function normalCompanies() {
   const by = {};
   for (const l of LINES) {
@@ -245,7 +252,7 @@ function paintPanels() {
   const per = 4, pages = Math.max(1, Math.ceil(items.length / per)), pg = S.boardIdx % pages;
   const cur = items.slice(pg * per, pg * per + per);
   if (!cur.length) {
-    $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p>${normalCompanies()}</div></div></div>`;
+    $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p>${weatherHtml()}${normalCompanies()}</div></div></div>`;
     foot.innerHTML = boardFoot(boardText('ja', 'allNormal')); return;
   }
   const cards = cur.map(id => {
@@ -284,7 +291,10 @@ function startBoardTimer() {
 // ---------- 設定 ----------
 function settingsView() {
   return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div id="setLogin" class="groupbox"></div>
-  <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>`;
+  <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
+  <div class="groupbox"><div class="gl col"><span>デモモード(ダミーデータで表示を確認)</span><div class="chips">${[['off', '実データ'], ['delay', '遅延'], ['suspend', '運転見合わせ'], ['normal', '全線平常'], ['quake', '地震']].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${n}</button>`).join('')}</div></div>
+  <div class="gl"><span>地震情報の自動表示(関東・震度3以上)</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${S.quakeOn ? 'オン' : 'オフ'}</button></div></div>
+  <p class="credit">地震情報: P2P地震情報 / 天気: 気象庁</p>`;
 }
 function paintSettings() {
   const sl = $('#setLogin'); if (sl) sl.innerHTML = loginCard();
@@ -309,6 +319,9 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-view]'))) { S.view = x.dataset.view; return mount(); }
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
+  if ((x = g('[data-demo]'))) { S.demo = x.dataset.demo; store.set('demo', S.demo); await loadData(); if (S.demo === 'quake') showQuake(demoQuake()); return mount(); }
+  if ((x = g('[data-quake]'))) { S.quakeOn = !S.quakeOn; store.set('quakeOn', S.quakeOn); return mount(); }
+  if ((x = g('[data-qclose]'))) { $('#quake')?.remove(); return; }
   if ((x = g('[data-only]'))) { S.only = !S.only; return mount(); }
   if ((x = g('[data-bgroup]'))) { S.boardGroup = x.dataset.bgroup; S.boardIdx = 0; return mount(); }
   if ((x = g('[data-open]'))) { const id = x.dataset.open; S.group = LINE_BY_ID[id].grp; S.sel = id; S.view = 'status'; mount(); return; }
@@ -352,3 +365,17 @@ FB.watchAuth(async u => {
 mount();
 loadData();
 setInterval(loadData, 60_000);   // 自動更新(1分ごとに配信ファイルを再取得)
+
+// ---------- 地震(受信したら即座に全画面) / 天気 ----------
+let quakeTimer = 0;
+function showQuake(e) {
+  if (!S.quakeOn && S.demo !== 'quake') return;
+  $('#quake')?.remove(); clearTimeout(quakeTimer);
+  const d = document.createElement('div'); d.id = 'quake'; d.className = 'quake'; d.setAttribute('role', 'alert');
+  d.innerHTML = `<div class="qk-box">${quakeHtml(e)}<button class="qk-x" data-qclose="1">閉じる</button></div>`;
+  document.body.appendChild(d);
+  quakeTimer = setTimeout(() => d.remove(), 15 * 60_000);
+}
+startQuake(showQuake);
+const refreshWeather = () => loadWeather().then(w => { S.weather = w; if (S.view === 'board') paintBoard(); }).catch(() => {});
+refreshWeather(); setInterval(refreshWeather, 30 * 60_000);
