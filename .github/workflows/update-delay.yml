@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: node scripts/fetch-delay.mjs
-        env: { ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}' }
+        env: { ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}', ODPT_CHALLENGE_TOKEN: '${{ secrets.ODPT_CHALLENGE_TOKEN }}' }
       - name: publish to data branch (history is not kept)
         run: |
           mkdir /tmp/out && cp data/delay.json /tmp/out/delay.json && cd /tmp/out
