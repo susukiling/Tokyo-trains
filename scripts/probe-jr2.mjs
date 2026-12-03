@@ -1,11 +1,16 @@
 const tok = process.env.ODPT_CHALLENGE_TOKEN || process.env.ODPT_TOKEN;
 const B = 'https://api-challenge.odpt.org/api/v4/';
-const r = await fetch(`${B}odpt:Train?odpt:operator=odpt.Operator:JR-East&acl:consumerKey=${tok}`);
-console.log('odpt:Train HTTP', r.status);
-const j = await r.json().catch(() => null);
-if (!Array.isArray(j)) { console.log(JSON.stringify(j).slice(0, 400)); process.exit(0); }
-console.log('items', j.length, 'keys', Object.keys(j[0] || {}).join(','));
-console.log('sample', JSON.stringify(j[0]).slice(0, 700));
-const by = new Map();
-for (const x of j) { const k = (x['odpt:railway'] || '?').split(':')[1]; const o = by.get(k) || { n: 0, d: 0, mx: 0 }; o.n++; const d = x['odpt:delay'] || 0; if (d >= 300) o.d++; o.mx = Math.max(o.mx, d); by.set(k, o); }
-console.log([...by].map(([k, v]) => `${k} n=${v.n} late5=${v.d} max=${v.mx}`).join('\n'));
+const get = async (p) => { const r = await fetch(`${B}${p}${p.includes('?') ? '&' : '?'}acl:consumerKey=${tok}`); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {} return { s: r.status, j, t }; };
+const info = await get('odpt:TrainInformation');
+console.log('TrainInformation', info.s, Array.isArray(info.j) ? info.j.length : info.t.slice(0, 200));
+if (Array.isArray(info.j)) {
+  const by = {}; for (const x of info.j) (by[x['odpt:operator']] ||= []).push(x);
+  for (const [op, arr] of Object.entries(by)) console.log(op, arr.length, arr.map(x => (x['odpt:railway'] || '').split('.').pop() + ':' + String(x['odpt:trainInformationText']?.ja || '').slice(0, 28)).join(' | ').slice(0, 420));
+  console.log('keys', Object.keys(info.j.find(x => !x['odpt:operator'].includes('TokyoMetro')) || info.j[0]).join(','));
+}
+for (const op of ['Keio', 'Tobu', 'Keikyu', 'Seibu', 'Tokyu', 'TWR', 'MIR', 'TamaMonorail', 'Odakyu', 'Sotetsu', 'Yurikamome', 'Keisei']) {
+  const r = await get(`odpt:Train?odpt:operator=odpt.Operator:${op}`);
+  console.log('Train', op, r.s, Array.isArray(r.j) ? r.j.length + ' ' + [...new Set(r.j.map(x => (x['odpt:railway'] || '').split('.').pop()))].join('/') : r.t.slice(0, 60));
+}
+const bus = await get('odpt:Bus?odpt:operator=odpt.Operator:SeibuBus');
+console.log('Bus SeibuBus', bus.s, Array.isArray(bus.j) ? bus.j.length : bus.t.slice(0, 60));
