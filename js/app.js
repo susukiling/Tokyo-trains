@@ -251,8 +251,8 @@ function paintBoard() { if ($('#board')) paintPanels(); }
 const TICK_SPEED = 140;
 function fixTickSpeed() {
   const sp = $('#bfoot .tick span'); if (!sp) return;
-  const w = sp.parentElement.clientWidth + sp.scrollWidth;   // 先頭の余白(100%)を含む移動距離
-  sp.style.animationDuration = Math.max(6, (w - sp.parentElement.clientWidth * 0 ) / TICK_SPEED) + 's';
+  const w = sp.offsetWidth;   // 移動距離(先頭の余白100%を含む幅)
+  sp.style.animationDuration = Math.max(6, w / TICK_SPEED) + 's';
 }
 function boardFoot(text) {
   setTimeout(fixTickSpeed, 0);
