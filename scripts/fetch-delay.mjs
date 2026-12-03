@@ -116,6 +116,51 @@ if (jrKey) {
   } catch (e) { console.warn('odpt-challenge failed:', e.message); }
 }
 
+// チャレンジ枠の運行情報(odpt:TrainInformation): JR東日本・東急・京急・京王・東武・西武など。原因/区間/状態の項目あり
+const INFO_MAP = {
+  Kameido: 'tobu-kameido', Isesaki: 'tobu-isesaki', TobuSkytree: 'tobu-isesaki', Sano: 'tobu-sano', Daishi: 'tobu-daishi', Utsunomiya: 'tobu-utsunomiya',
+  Koizumi: 'tobu-koizumi', KoizumiBranch: 'tobu-koizumi', Nikko: 'tobu-nikko', Tojo: 'tobu-tojo', TobuUrbanPark: 'tobu-noda', Kiryu: 'tobu-kiryu',
+  Ogose: 'tobu-ogose', Kinugawa: 'tobu-kinugawa',
+  Toyoko: 'tokyu-toyoko', Meguro: 'tokyu-meguro', TokyuShinYokohama: 'tokyu-shinyokohama', DenEnToshi: 'tokyu-denentoshi', Oimachi: 'tokyu-oimachi',
+  Ikegami: 'tokyu-ikegami', TokyuTamagawa: 'tokyu-tamagawa', Setagaya: 'tokyu-setagaya', Kodomonokuni: 'tokyu-kodomonokuni',
+  Keio: 'keio-main', KeioNew: 'keio-new', Inokashira: 'keio-inokashira', Sagamihara: 'keio-sagamihara', Keibajo: 'keio-keibajo', Dobutsuen: 'keio-dobutsuen', Takao: 'keio-takao',
+};
+const jrId = suf => JR_MAP[suf];
+const planned = t => /\d{1,2}月\d{1,2}日/.test(t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248))) && !/\d{1,2}時\d{1,2}分頃/.test(t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)));
+if (jrKey) {
+  try {
+    const info = await getJson(`https://api-challenge.odpt.org/api/v4/odpt:TrainInformation?acl:consumerKey=${jrKey}`);
+    const put = (id, it) => {
+      const ja = it['odpt:trainInformationText']?.ja || '', en = it['odpt:trainInformationText']?.en || '';
+      const cause = it['odpt:trainInformationCause']?.ja || '', rg = it['odpt:trainInformationRange']?.ja || it['odpt:trainInformationRange'] || '';
+      const st = it['odpt:trainInformationStatus']?.ja || '';
+      let s = classify(st + ' ' + ja);
+      if (s !== 'normal' && planned(ja)) s = 'other';
+      const prevL = result.lines[id];
+      if (prevL && prevL.s !== 'normal' && s === 'normal') return;
+      result.lines[id] = { s, t: ja, te: en, ...(cause ? { c: cause } : {}), ...(typeof rg === 'string' && rg ? { r: rg } : {}) };
+    };
+    const byOp = {};
+    for (const it of info) (byOp[it['odpt:operator']] ||= []).push(it);
+    for (const [op, arr] of Object.entries(byOp)) {
+      const opn = op.split(':')[1];
+      for (const it of arr) {
+        const suf = (it['odpt:railway'] || '').split('.').pop();
+        if (opn === 'jre-is') { const id = jrId(suf); if (id) put(id, it); continue; }
+        if (INFO_MAP[suf]) { put(INFO_MAP[suf], it); continue; }
+        // 会社単位の情報(路線指定なし): 文中の路線名で振り分け、無ければ会社の全路線へ
+        const ja = it['odpt:trainInformationText']?.ja || '';
+        const co = { Keikyu: 'keikyu', Seibu: 'seibu' }[opn]; if (!co) continue;
+        const ls = LINES.filter(l => l.co === co);
+        const hit = ls.filter(l => ja.includes(l.ja.replace(/線.*$/, '線')) && l.ja.length > 2);
+        for (const l of (classify(ja) === 'normal' ? ls : hit)) put(l.id, it);
+      }
+    }
+    result.sources.push('odpt-info');
+    result.ok = true;
+  } catch (e) { console.warn('odpt-info failed:', e.message); }
+}
+
 if (!result.ok && prev) {
   // 取得失敗時は前回の内容を残しつつ「古い」ことが分かるようにする
   prev.stale = true;
