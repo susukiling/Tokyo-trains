@@ -26,6 +26,10 @@ async function getJson(url, ms = 20000) {
     const r = await fetch(url, { signal: ctl.signal, headers: { 'User-Agent': 'tokyo-trains-board (github.com/susukiling/tokyo-trains)' } });
     if (!r.ok) throw new Error(`${url} -> HTTP ${r.status}`);
     return await r.json();
+  } catch (e) {
+    // fetch failed の本当の理由(DNS/証明書/接続拒否など)を出す
+    const c = e.cause ? ` cause=${e.cause.code || ''} ${e.cause.message || e.cause}` : '';
+    throw new Error(`${e.message}${c} (${url})`);
   } finally { clearTimeout(t); }
 }
 
