@@ -55,3 +55,9 @@ for (const [k, v] of Object.entries(EXTRA)) { S[k] = v.S; B[k] = v.B; }
 export const tr = (lang, key) => (T[lang] || T.ja)[key] ?? T.ja[key] ?? key;
 export const statusLabel = (lang, s) => (S[lang] || S.ja)[s];
 export const boardText = (lang, key) => (B[lang] || B.ja)[key];
+
+// 実行時に言語を足す(AIで作った言語)
+export function registerLang(id, label, html, dict) {
+  if (!BOARD_LANGS.includes(id)) BOARD_LANGS.push(id);
+  LANG_LABEL[id] = label; HTML_LANG[id] = html || 'und'; S[id] = dict.S; B[id] = dict.B;
+}

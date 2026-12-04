@@ -43,3 +43,5 @@ export function sentence(lang, status, line, cause) {
 
 // 案内文(日本語)→ 指定言語の原因ラベル。推定できなければ空文字
 export const causeText = (text, lang) => causeLabel(classifyCause(text), lang);
+
+export const registerCauses = (id, map) => { for (const c of CAUSES) if (map[c.id]) c.t[id] = map[c.id]; };

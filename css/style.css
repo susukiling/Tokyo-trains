@@ -375,3 +375,5 @@ body[data-page="home"] { background: #060d18; }
 .langlist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; } .langlist li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-top: 1px solid rgba(128,128,128,.2); }
 .langlist .ln { flex: 1; font-size: 16px; } .langlist .ln small { display: inline; margin-left: 8px; font-size: 11px; }
 .ib { width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(128,128,128,.14); cursor: pointer; font-size: 13px; color: inherit; } .ib:disabled { opacity: .3; cursor: default; }
+
+.addlang { display: flex; gap: 8px; margin: 6px 0; } .addlang input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; font: inherit; }

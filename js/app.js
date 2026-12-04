@@ -6,6 +6,9 @@ import { startQuake, quakeHtml, demoQuake, demoData, loadCities } from './extras
 import { symbolSvg } from './symbols.js';
 import { s2t } from './zhtw.js';
 import { EXTRA } from './langs.js';
+import * as AI from './ai.js';
+import { registerLang } from './i18n.js';
+import { registerCauses, CAUSES } from './causes.js';
 import { zhConv, lineName, companyLabel } from './names.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -31,7 +34,7 @@ const S = {
   lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: store.get('group', 'jr'),
   tab: 'list', only: false, q: '', sel: null,
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
-  demo: store.get('demo', 'off'), showUnann: store.get('showUnann', true), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null,
+  demo: store.get('demo', 'off'), showUnann: store.get('showUnann', true), aiText: store.get('aiText', false), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null,
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
@@ -41,6 +44,7 @@ const BOARD_MS = 9000;
 const t = k => tr(S.lang, k);
 // 駅表示の下段に回す言語(順番・オン/オフは設定で変更)
 function loadBlangs() {
+  registerCustom();
   const BL_DEFAULT_ON = ['ja-easy', 'ko', 'zh', 'zh-tw', 'mn', 'az'];
   const all = BOARD_LANGS.filter(l => l !== 'ja'), saved = store.get('blangs', null);
   const order = saved ? [...saved.filter(x => all.includes(x.id)), ...all.filter(l => !saved.some(x => x.id === l)).map(id => ({ id, on: false }))]
@@ -50,6 +54,33 @@ function loadBlangs() {
 function loadBlangsFrom(saved) {
   const all = BOARD_LANGS.filter(l => l !== 'ja');
   return [...saved.filter(x => all.includes(x.id)), ...all.filter(l => !saved.some(x => x.id === l)).map(id => ({ id, on: false }))];
+}
+// ---- AIで追加した言語 ----
+const LANG_EN = { ko: 'Korean', zh: 'Simplified Chinese', 'zh-tw': 'Traditional Chinese (Taiwan)', mn: 'Mongolian', az: 'Azerbaijani', th: 'Thai', vi: 'Vietnamese', id: 'Indonesian', en: 'English', 'ja-easy': 'Easy Japanese (やさしい日本語: short sentences, mostly hiragana, simple words)' };
+const langEn = l => l.startsWith('ai:') ? l.slice(3) : LANG_EN[l];
+function registerCustom() {
+  for (const c of store.get('customLangs', [])) {
+    if (EXTRA[c.id]) continue;
+    EXTRA[c.id] = { label: c.dict.label, html: c.dict.html || 'und', mt: true, all: c.dict.all, unann: c.dict.unann, cnt: (n, m) => c.dict.cnt.replace('{n}', n).replace('{m}', m), S: c.dict.S, B: c.dict.B, causes: c.dict.causes, SENT: {} };
+    registerLang(c.id, c.dict.label, c.dict.html, c.dict); registerCauses(c.id, c.dict.causes);
+  }
+}
+async function addAiLang(name) {
+  name = name.trim(); if (!name) return;
+  const id = 'ai:' + name;
+  if (S.blangs.some(x => x.id === id)) return;
+  S.aiMsg = `AIが「${name}」に翻訳しています…`; mount();
+  try {
+    const causesEn = Object.fromEntries(CAUSES.map(c => [c.id, c.t.en]));
+    const dict = await AI.buildDict(name, causesEn);
+    const list = store.get('customLangs', []); list.push({ id, dict }); store.set('customLangs', list);
+    registerCustom(); S.blangs.push({ id, on: true }); savePrefs(); S.aiMsg = `「${dict.label}」を追加しました(AI翻訳)`;
+  } catch (e) { console.warn(e); S.aiMsg = '追加できませんでした。Firebase AI Logic の設定と言語名を確認してください。'; }
+  mount();
+}
+function delAiLang(id) {
+  store.set('customLangs', store.get('customLangs', []).filter(c => c.id !== id));
+  S.blangs = S.blangs.filter(x => x.id !== id); if (!S.blangs.some(x => x.on)) S.blangs[0].on = true; savePrefs(); mount();
 }
 const plow = () => { const a = S.blangs.filter(x => x.on).map(x => x.id); return a.length ? a : ['ko']; };
 const SEV = { suspended: 0, delay: 1, resumed: 2, other: 3, normal: 4, unknown: 5 };
@@ -227,7 +258,11 @@ const causeIn = (id, lang) => {
     return first.length > 38 ? first.slice(0, 37) + '…' : first;
   }
   if (lang === 'en' && noteOf(id, 'en')) return noteOf(id, 'en');
-  return causeText(ja, lang) || '';
+  const base = causeText(ja, lang) || '';
+  if (base || !ja || !S.aiText || !AI.aiAvailable) return base;
+  const src = ja.split(/[。]/)[0].replace(/\s+/g, ' ').slice(0, 120), hit = AI.cached(src, lang);
+  if (hit) return hit;
+  AI.request(src, lang, langEn(lang)); return '';
 };
 function tickerText(id) {
   const l = LINE_BY_ID[id], s = statusOf(id), c = causeText(noteOf(id, 'ja'), 'ja');
@@ -282,7 +317,7 @@ const CNT = {
   mn: (n, m) => `Хоцорсон галт тэрэг: ${n} (дээд тал нь ~${m} мин)`, az: (n, m) => `Gecikən qatarlar: ${n} (maks. ~${m} dəq)`,
   'zh-tw': (n, m) => `延誤列車: ${n}班(最長約${m}分鐘)`, ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.cnt])),
 };
-const trainCount = (id, lang) => { const d = S.data?.lines?.[id]; if (LINE_BY_ID[id]?.co !== 'jre' || !d?.n) return ''; return `<div class="pcnt">${esc((CNT[lang] || CNT.ja)(d.n, d.mx || 0))}</div>`; };
+const trainCount = (id, lang) => { const d = S.data?.lines?.[id]; if (LINE_BY_ID[id]?.co !== 'jre' || !d?.n) return ''; return `<div class="pcnt">${esc((CNT[lang] || EXTRA[lang]?.cnt || CNT.ja)(d.n, d.mx || 0))}</div>`; };
 function paintPanels() {
   const items = boardItems(), el = $('#board'), foot = $('#bfoot');
   el.className = 'board panels' + (document.fullscreenElement ? ' fs' : '');
@@ -343,12 +378,14 @@ function settingsView() {
   <div class="gl"><span>地震情報の自動表示(関東・震度3以上)</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${S.quakeOn ? 'オン' : 'オフ'}</button></div></div>
   <div class="groupbox"><div class="gl"><span>JRが発表していない遅延も表示<br><small>列車の位置データだけで判定した遅延(原因は「JR未発表」)</small></span><button class="switch${S.showUnann ? ' on' : ''}" role="switch" aria-checked="${S.showUnann}" data-unann="1"><i></i></button></div></div>
   <div class="groupbox"><div class="gl col"><span>駅表示の言語(下段・上段は常に日本語)</span><small>オンの言語が順番に切り替わります。▲▼で順番を変更</small></div>${langRows()}</div>
+  ${AI.aiAvailable ? `<div class="groupbox"><div class="gl"><span>AI翻訳で原因文を補う<br><small>辞書にない案内文だけを、下段の言語へAIが翻訳(誤訳の可能性あり・「AI」と表示)</small></span><button class="switch${S.aiText ? ' on' : ''}" role="switch" aria-checked="${S.aiText}" data-aitext="1"><i></i></button></div>
+  <div class="gl col"><span>好きな言語を追加(AI)</span><div class="addlang"><input id="aiLangName" placeholder="例: Español / Français / हिन्दी / Tagalog" aria-label="言語名"><button class="btn tonal" data-addlang="1">追加</button></div><small>${esc(S.aiMsg || '固定文言をAIがまとめて翻訳し、この端末に保存します')}</small></div></div>` : '<div class="groupbox"><div class="gl col"><span>AI翻訳(Firebase AI Logic)</span><small>Firebaseを設定すると、好きな言語の追加と、案内文のAI翻訳が使えます</small></div></div>'}
   <p class="credit">地震情報: P2P地震情報 / 天気: 気象庁</p>`;
 }
 function langRows() {
   return `<ul class="langlist">${S.blangs.map((x, i) => `<li><span class="ln">${esc(LANG_LABEL[x.id] || x.id)}${(x.id in EXTRA && EXTRA[x.id].mt !== false) || ['ko', 'mn', 'az'].includes(x.id) || x.id.startsWith('ai:') ? '<small>機械翻訳</small>' : ''}</span>
     <button class="ib" data-lmove="${i}:-1" aria-label="上へ"${i === 0 ? ' disabled' : ''}>▲</button><button class="ib" data-lmove="${i}:1" aria-label="下へ"${i === S.blangs.length - 1 ? ' disabled' : ''}>▼</button>
-    <button class="switch${x.on ? ' on' : ''}" role="switch" aria-checked="${x.on}" aria-label="${esc(LANG_LABEL[x.id] || x.id)}" data-ltoggle="${i}"><i></i></button></li>`).join('')}</ul>`;
+    ${x.id.startsWith('ai:') ? `<button class="ib" data-ldel="${esc(x.id)}" aria-label="削除">✕</button>` : ''}<button class="switch${x.on ? ' on' : ''}" role="switch" aria-checked="${x.on}" aria-label=""${esc(LANG_LABEL[x.id] || x.id)}" data-ltoggle="${i}"><i></i></button></li>`).join('')}</ul>`;
 }
 function savePrefs() {
   store.set('blangs', S.blangs); store.set('showUnann', S.showUnann);
@@ -378,6 +415,9 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
   if ((x = g('[data-demo]'))) { S.demo = x.dataset.demo; store.set('demo', S.demo); await loadData(); if (S.demo === 'quake') showQuake(demoQuake()); return mount(); }
+  if ((x = g('[data-aitext]'))) { S.aiText = !S.aiText; store.set('aiText', S.aiText); return mount(); }
+  if ((x = g('[data-addlang]'))) { return addAiLang($('#aiLangName')?.value || ''); }
+  if ((x = g('[data-ldel]'))) { return delAiLang(x.dataset.ldel); }
   if ((x = g('[data-unann]'))) { S.showUnann = !S.showUnann; savePrefs(); return mount(); }
   if ((x = g('[data-ltoggle]'))) { const i = +x.dataset.ltoggle; if (S.blangs[i].on && plow().length <= 1) return; S.blangs[i].on = !S.blangs[i].on; S.boardLang = 0; savePrefs(); return mount(); }
   if ((x = g('[data-lmove]'))) { const [i, d] = x.dataset.lmove.split(':').map(Number), j = i + d; if (j < 0 || j >= S.blangs.length) return; [S.blangs[i], S.blangs[j]] = [S.blangs[j], S.blangs[i]]; savePrefs(); return mount(); }
@@ -461,3 +501,5 @@ function openMenu() {
 }
 function closeMenu() { $('#menu')?.remove(); document.querySelector('.menubtn')?.setAttribute('aria-expanded', 'false'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+
+AI.onTranslated(() => { if (S.view === 'board') paintBoard(); });
