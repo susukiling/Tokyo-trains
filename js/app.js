@@ -17,6 +17,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 const IC = {
+  star:'M12 17.3l-6.2 3.7 1.6-7L2 9.2l7.2-.6L12 2l2.8 6.6 7.2.6-5.4 4.8 1.6 7z',
   route:'M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z', menu:'M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z', close:'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
   home:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
   train:'M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
@@ -139,7 +140,7 @@ async function toggleFav(id) {
   paint();
 }
 // ---------- 画面骨格 ----------
-const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
+const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
 function navHtml() {
   return `<nav class="nav ${S.desktop ? 'rail' : 'bar glass'}" aria-label="main">${NAV().map(([v, ic, lb]) =>
     `<button class="navitem${S.view === v ? ' on' : ''}" data-view="${v}"><span class="pillind">${icon(ic)}</span><span class="lb">${esc(lb)}</span></button>`).join('')}</nav>`;
@@ -157,7 +158,7 @@ function mount() {
   document.documentElement.lang = HTML_LANG[S.lang] || 'ja';
   document.title = t('appTitle');
   document.body.dataset.page = S.view; document.body.dataset.layout = S.desktop ? 'desktop' : 'mobile';
-  const v = { home: homeView, status: statusView, route: routeView, board: boardView, settings: settingsView }[S.view];
+  const v = { home: homeView, status: statusView, route: () => routeView('search'), myroute: () => routeView('my'), board: boardView, settings: settingsView }[S.view];
   $('#app').innerHTML = `<div class="shell ${S.desktop ? 'is-desktop' : 'is-mobile'}">${navHtml()}<main class="main v-${S.view}">${v()}</main></div>`;
   afterMount();
   paint();
@@ -402,9 +403,8 @@ async function loadNet() {
   } catch (e) { console.warn('network.json load failed', e); }
   S.netLoading = false; if (S.view === 'route') mount();
 }
-function routeView() {
-  const tabs = [['search', '駅から駅'], ['my', 'マイルート']].map(([k, n]) => `<button class="fchip${S.rtab === k ? ' on' : ''}" data-rtab="${k}">${n}</button>`).join('');
-  const body = S.rtab === 'search' ? `
+function routeView(tab) {
+  const body = tab === 'search' ? `
     ${S.net ? '' : `<p class="rtnote">${S.netLoading ? '駅のデータを読み込み中…' : '駅のデータがまだありません(取得後に使えます)。'}</p>`}
     <div class="rtform"><input id="rtFrom" list="stlist" placeholder="出発駅" value="${esc(S.rt.from)}" aria-label="出発駅" autocomplete="off"><button class="ib" data-rswap="1" aria-label="入れ替え">⇅</button>
     <input id="rtTo" list="stlist" placeholder="到着駅" value="${esc(S.rt.to)}" aria-label="到着駅" autocomplete="off"><button class="btn tonal" data-rgo="1">検索</button></div>
@@ -415,7 +415,7 @@ function routeView() {
     <input id="myName" placeholder="名前(例: 通勤)" aria-label="名前">
     <div class="addlang"><select id="myAdd" aria-label="路線">${LINES.map(l => `<option value="${l.id}">${esc(l.ja)}</option>`).join('')}</select><button class="btn tonal" data-myadd="1">路線を追加</button></div>
     <div id="myDraft"></div><button class="btn" data-mysave="1">保存</button></div></div>`;
-  return `${topbar('ルート検索')}<div class="chips rttabs">${tabs}</div>${body}`;
+  return `${topbar(tab === 'search' ? 'ルート検索' : 'マイルート')}${body}`;
 }
 const worst = ids => ids.reduce((w, id) => (SEV[statusOf(id)] < SEV[w] ? statusOf(id) : w), 'unknown');
 function segHtml(s) {
@@ -445,7 +445,7 @@ function renderMy() {
     el.innerHTML = S.myroutes.length ? S.myroutes.map((m, i) => { const w = worst(m.lines);
       return `<div class="rcard"><h3>${esc(m.name)} ${pill(w)}</h3>${m.from ? `<p class="rts">${esc(m.from)} → ${esc(m.to)}</p>` : ''}<ul class="rtchips">${m.lines.map(id => `<li style="--c:${LINE_BY_ID[id]?.color}">${esc(lname(LINE_BY_ID[id] || { ja: id, en: id }))} ${pill(statusOf(id))}</li>`).join('')}</ul>
       <div class="rtact">${m.from ? `<button class="btn tonal" data-rload="${i}">この区間を検索</button>` : ''}<button class="ib" data-rdel="${i}" aria-label="削除">✕</button></div></div>`; }).join('')
-      : '<p class="rtnote">まだありません。「駅から駅」の結果から保存するか、下で路線を選んで作れます。</p>';
+      : '<p class="rtnote">まだありません。「ルート検索」の結果から保存するか、下で路線を選んで作れます。</p>';
   }
   const d = $('#myDraft'); if (d) d.innerHTML = S.draft.length ? `<ul class="rtchips">${S.draft.map((id, i) => `<li style="--c:${LINE_BY_ID[id].color}">${esc(lname(LINE_BY_ID[id]))} <button class="ib" data-mydel="${i}" aria-label="外す">✕</button></li>`).join('')}</ul>` : '';
 }
@@ -482,7 +482,7 @@ function paint() {
   if (S.view === 'home') paintHome();
   else if (S.view === 'status') paintStatus();
   else if (S.view === 'board') paintBoard();
-  else if (S.view === 'route') { renderRtOut(); renderMy(); }
+  else if (S.view === 'route' || S.view === 'myroute') { renderRtOut(); renderMy(); }
   else paintSettings();
 }
 function afterMount() { if (S.view === 'board') startBoardTimer(); if (S.view === 'route') loadNet(); }
@@ -502,8 +502,8 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-rtab]'))) { S.rtab = x.dataset.rtab; return mount(); }
   if ((x = g('[data-rswap]'))) { const a = $('#rtFrom').value; $('#rtFrom').value = $('#rtTo').value; $('#rtTo').value = a; S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; return renderRtOut(); }
   if ((x = g('[data-rgo]'))) { S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; return renderRtOut(); }
-  if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, S.rt.from, S.rt.to); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.rtab = 'my'; mount(); } return; }
-  if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.rtab = 'search'; return mount(); }
+  if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, S.rt.from, S.rt.to); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.view = 'myroute'; mount(); } return; }
+  if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.view = 'route'; return mount(); }
   if ((x = g('[data-rdel]'))) { S.myroutes.splice(+x.dataset.rdel, 1); saveMy(); return renderMy(); }
   if ((x = g('[data-myadd]'))) { const id = $('#myAdd').value; if (id && !S.draft.includes(id)) S.draft.push(id); return renderMy(); }
   if ((x = g('[data-mydel]'))) { S.draft.splice(+x.dataset.mydel, 1); return renderMy(); }
@@ -584,7 +584,7 @@ refreshWeather(); setInterval(refreshWeather, 30 * 60_000);
 // ---------- ハンバーガーメニュー(ホーム) ----------
 function openMenu() {
   closeMenu();
-  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
+  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
     .map(([v, ic, n]) => `<button class="mi${S.view === v ? ' on' : ''}" data-view="${v}" data-mclose="1">${icon(ic)}<span>${esc(n)}</span></button>`).join('');
   const d = document.createElement('div'); d.id = 'menu'; d.className = 'menu';
   d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="メニュー"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="閉じる">${icon('close')}</button></div>${items}<div class="mlang">${langSeg()}</div></nav>`;
