@@ -407,3 +407,7 @@ body[data-page="home"] { background: #060d18; }
 .nav .navitem.on .pillind{background:transparent!important}
 .toolbar .chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .toolbar .chips .fchip{flex:0 0 auto;white-space:nowrap}
+.rmap{height:220px;border-radius:14px;margin:10px 0 4px;overflow:hidden;z-index:0}
+.rtsmall{font-size:11.5px;opacity:.8;margin:2px 0 8px}
+.rtdep{display:flex;align-items:center;gap:10px;margin:8px 2px;flex-wrap:wrap}
+.rtdep input{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--pc)}

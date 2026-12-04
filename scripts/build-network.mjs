@@ -26,6 +26,25 @@ for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei'])
   if (process.env.ODPT_TOKEN) sources.push(`https://api.odpt.org/api/v4/odpt:Railway?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}`);
 
 const lines = {}, skipped = new Set();
+// 駅の座標(odpt:Station)。地図表示用。同名駅は平均
+const coordSrc = [];
+if (process.env.ODPT_TOKEN) coordSrc.push(`https://api.odpt.org/api/v4/odpt:Station?acl:consumerKey=${process.env.ODPT_TOKEN}`);
+if (process.env.ODPT_CHALLENGE_TOKEN) coordSrc.push(`https://api-challenge.odpt.org/api/v4/odpt:Station?acl:consumerKey=${process.env.ODPT_CHALLENGE_TOKEN}`);
+if (process.env.ODPT_TOKEN) for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei', 'TokyoMetro'])
+  coordSrc.push(`https://api.odpt.org/api/v4/odpt:Station?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}`);
+const acc = {};
+for (const u of coordSrc) {
+  try {
+    const arr = await get(u); let n = 0;
+    for (const st of arr) {
+      const nm = st['odpt:stationTitle']?.ja, la = st['geo:lat'], lo = st['geo:long']; if (!nm || la == null || lo == null) continue;
+      const o = acc[nm] || (acc[nm] = new Map()); o.set(`${la},${lo}`, [la, lo]); n++;
+    }
+    console.log(`station source: ${n} stations with coords (${u.slice(8, 30)})`);
+  } catch (e) { console.warn('station source failed:', e.message); }
+}
+const coords = {};
+for (const [nm, m] of Object.entries(acc)) { const v = [...m.values()]; coords[nm] = [+(v.reduce((a, b) => a + b[0], 0) / v.length).toFixed(5), +(v.reduce((a, b) => a + b[1], 0) / v.length).toFixed(5)]; }
 for (const u of sources) {
   try {
     const arr = await get(u);
@@ -40,4 +59,4 @@ for (const u of sources) {
   } catch (e) { console.warn('network source failed:', e.message); }
 }
 console.log(`network: ${Object.keys(lines).length} lines mapped; skipped ${skipped.size} railways`, [...skipped].join(' '));
-if (Object.keys(lines).length) await writeFile(OUT, JSON.stringify({ updatedAt: new Date().toISOString(), loops: ['jr-yamanote'], lines }));
+if (Object.keys(lines).length) await writeFile(OUT, JSON.stringify({ updatedAt: new Date().toISOString(), loops: ['jr-yamanote'], lines, coords }));

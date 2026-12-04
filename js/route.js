@@ -9,7 +9,8 @@ export function indexNet(net) {
     const list = (net.loops || []).includes(line) && l0.length > 1 && l0[0] === l0.at(-1) ? l0.slice(0, -1) : l0; lines[line] = list;
     list.forEach((raw, i) => { const k = norm(raw); if (!k) return; (st.get(k) || st.set(k, []).get(k)).push({ line, i }); if (!names.has(k)) names.set(k, k); });
   }
-  return { net, lines, st, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
+  const coords = new Map(Object.entries(net.coords || {}).map(([k, v]) => [norm(k), v]));
+  return { net, lines, st, coords, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
 }
 
 export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {} } = {}) {

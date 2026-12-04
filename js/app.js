@@ -408,6 +408,7 @@ function routeView(tab) {
     ${S.net ? '' : `<p class="rtnote">${S.netLoading ? '駅のデータを読み込み中…' : '駅のデータがまだありません(取得後に使えます)。'}</p>`}
     <div class="rtform"><input id="rtFrom" list="stlist" placeholder="出発駅" value="${esc(S.rt.from)}" aria-label="出発駅" autocomplete="off"><button class="ib" data-rswap="1" aria-label="入れ替え">⇅</button>
     <input id="rtTo" list="stlist" placeholder="到着駅" value="${esc(S.rt.to)}" aria-label="到着駅" autocomplete="off"><button class="btn tonal" data-rgo="1">検索</button></div>
+    <div class="rtdep"><label>出発時刻 <input type="time" id="rtDep" value="${esc(S.rtDep || '')}"></label><small>空欄なら所要時間のみ</small></div>
     <datalist id="stlist">${(S.net?.names || []).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div id="rtOut"></div>
     <p class="rtnote">乗換え回数と駅数が少ない経路を探します。時刻表は使わないため、所要時間は出ません。同じ名前の駅は乗換えできるとみなします。急行・直通は考慮していません。</p>`
@@ -422,7 +423,15 @@ function segHtml(s) {
   const l = LINE_BY_ID[s.line], st = statusOf(s.line);
   return `<li style="--c:${l.color}"><span class="rtl"><span class="psym">${symbolSvg(s.line) || ''}</span>${esc(lname(l))}</span><span class="rtr">${esc(s.from)} → ${esc(s.to)}(${s.stops}駅)</span>${pill(st)}</li>`;
 }
-const routeCard = (r, title, cls = '') => `<div class="rcard ${cls}"><h3>${esc(title)}</h3><p class="rts">${r.stops}駅 ・ 乗換え${r.transfers}回</p><ol class="rtsegs">${r.segs.map(segHtml).join('')}</ol></div>`;
+const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m) % 60).padStart(2, '0')}`;
+const estMin = r => Math.round(r.stops * 2.2 + r.transfers * 5);
+function delayNote(r) {
+  const ds = r.segs.map(s => ({ id: s.line, st: statusOf(s.line), d: S.data?.lines?.[s.line] })).filter(x => x.st === 'delay' || x.st === 'suspended');
+  if (!ds.length) return '';
+  return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : 'delay'}">${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? '運転見合わせ' : (x.d?.mx ? `最大約${x.d.mx}分の遅れ` : '遅れあり(遅れ時間は未公表)')}`).join('<br>')}</p>`;
+}
+const routeCard = (r, title, cls = '') => { const m = estMin(r), dm = r.segs.reduce((a, s) => a + (statusOf(s.line) === 'delay' ? (S.data?.lines?.[s.line]?.mx || 0) : 0), 0), dep = S.rtDep || ''; const t0 = dep ? +dep.slice(0, 2) * 60 + +dep.slice(3, 5) : null;
+  return `<div class="rcard ${cls}"><h3>${esc(title)}</h3><p class="rts">所要 約${m}分${dm ? `(遅れ込み 約${m + dm}分)` : ''} ・ ${r.stops}駅 ・ 乗換え${r.transfers}回${t0 != null ? `<br>${dep}発 → ${hm(t0 + m + dm)}着(目安)` : ''}</p>${delayNote(r)}<div class="rmap" data-segs='${esc(JSON.stringify(r.segs.map(z => ({ l: z.line, s: z.stations || [] }))))}'></div><p class="rtsmall">所要時間は駅数からの目安です(時刻表・運賃は未対応)。</p><ol class="rtsegs">${r.segs.map(segHtml).join('')}</ol></div>`; };
 function renderRtOut() {
   const el = $('#rtOut'); if (!el) return;
   const { from, to } = S.rt; if (!from || !to) { el.innerHTML = ''; return; }
@@ -438,7 +447,29 @@ function renderRtOut() {
     html += alt ? routeCard(alt, '迂回ルート(影響のある路線を避ける)', 'alt') : '<p class="rtnote">影響のある路線を避けた迂回ルートは見つかりませんでした。</p>';
   }
   html += `<button class="btn tonal" data-rsave="1">マイルートに保存</button>`;
-  el.innerHTML = html;
+  el.innerHTML = html; mountMaps(el);
+}
+let leafP;
+const loadLeaflet = () => leafP || (leafP = new Promise((ok, ng) => {
+  const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+  const j = document.createElement('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; j.onload = () => ok(window.L); j.onerror = ng; document.head.appendChild(j);
+}));
+async function mountMaps(root) {
+  const els = [...root.querySelectorAll('.rmap')]; if (!els.length) return;
+  const cd = S.net?.coords; if (!cd?.size) { els.forEach(e => { e.outerHTML = '<p class="rtsmall">駅の座標データがまだないため地図は表示できません。</p>'; }); return; }
+  let L; try { L = await loadLeaflet(); } catch { els.forEach(e => { e.textContent = '地図を読み込めませんでした。'; }); return; }
+  for (const el of els) {
+    let segs; try { segs = JSON.parse(el.dataset.segs); } catch { continue; }
+    const map = L.map(el, { scrollWheelZoom: false }), all = [];
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+    segs.forEach((sg, i) => {
+      const pts = sg.s.map(n => cd.get(stNorm(n))).filter(Boolean); if (!pts.length) return; all.push(...pts);
+      L.polyline(pts, { color: LINE_BY_ID[sg.l]?.color || '#1a73e8', weight: 6, opacity: .9 }).addTo(map);
+      L.circleMarker(pts[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#000', fillOpacity: 1 }).addTo(map).bindTooltip(sg.s[0]);
+      if (i === segs.length - 1) L.circleMarker(pts[pts.length - 1], { radius: 7, color: '#fff', weight: 2, fillColor: '#d32f2f', fillOpacity: 1 }).addTo(map).bindTooltip(sg.s[sg.s.length - 1]);
+    });
+    if (all.length) map.fitBounds(all, { padding: [20, 20] }); else { el.outerHTML = '<p class="rtsmall">この区間の駅座標がなく、地図は表示できません。</p>'; }
+  }
 }
 function renderMy() {
   const el = $('#myList'); if (el) {
@@ -501,7 +532,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-ldel]'))) { return delAiLang(x.dataset.ldel); }
   if ((x = g('[data-rtab]'))) { S.rtab = x.dataset.rtab; return mount(); }
   if ((x = g('[data-rswap]'))) { const a = $('#rtFrom').value; $('#rtFrom').value = $('#rtTo').value; $('#rtTo').value = a; S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; return renderRtOut(); }
-  if ((x = g('[data-rgo]'))) { S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; return renderRtOut(); }
+  if ((x = g('[data-rgo]'))) { S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; S.rtDep = $('#rtDep')?.value || ''; return renderRtOut(); }
   if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, S.rt.from, S.rt.to); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.view = 'myroute'; mount(); } return; }
   if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.view = 'route'; return mount(); }
   if ((x = g('[data-rdel]'))) { S.myroutes.splice(+x.dataset.rdel, 1); saveMy(); return renderMy(); }
