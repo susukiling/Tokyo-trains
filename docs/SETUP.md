@@ -30,7 +30,7 @@ Settings > Pages > Source: `Deploy from a branch` / `main` / `/ (root)`。
 駅表示の「好きな言語の追加」と「辞書にない案内文のAI翻訳」に使います。**3の設定(firebase-config.js)が済んでいることが前提**です。
 1. Firebaseコンソール > **AI Logic**(Build > AI Logic) > 始める > **Gemini Developer API** を選んで有効化(無料枠あり。Blazeへの切替は不要)
 2. 同じ画面で **App Check** を有効にするのがおすすめです(reCAPTCHA Enterprise など)。APIキーの不正利用を防げます
-3. 使うモデルは `js/firebase-config.js` の `aiModel`(既定 `gemini-2.5-flash`)。使えなくなったら新しい名前に変更
+3. 使うモデルは `js/firebase-config.js` の `aiModel`(既定 `gemini-3.8-flash`(Firebaseの公式ドキュメントに載っているモデル。軽くしたいときは `gemini-3.5-flash-lite`))。使えなくなったら新しい名前に変更
 4. 設定画面に「好きな言語を追加(AI)」が出れば完了
 送信するのは、鉄道会社が公表した案内文(と固定文言)だけで、個人情報は送りません。翻訳結果は端末に保存し、同じ文は再送しません。誤訳があり得るため、画面では「機械翻訳」と表示します。
 ※ AI SDK(`firebase-ai.js` 11.10.0)の読み込みは実機で未確認です。動かない場合はブラウザのコンソールのエラーを教えてください。

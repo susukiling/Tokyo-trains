@@ -68,6 +68,25 @@ if (process.env.ODPT_TOKEN) {
     const info = await getJson(`https://api.odpt.org/api/v4/odpt:TrainInformation?acl:consumerKey=${process.env.ODPT_TOKEN}`);
     result.sources.push('odpt');
     try { info.push(...await getJson(`https://api.odpt.org/api/v4/odpt:TrainInformation?odpt:operator=odpt.Operator:TWR&acl:consumerKey=${process.env.ODPT_TOKEN}`)); } catch (e) { console.warn('twr failed:', e.message); }
+    // 追加のODPT運行情報(標準API・オペレーター指定): つくばエクスプレス(MIR)、横浜市営地下鉄
+    // 配列が空のときは「発表なし=平常」とみなす(ODPTは異常がないと項目を返さない場合があるため。要・実データで確認)
+    const OPS = { MIR: ['tx'], YokohamaMunicipal: ['yokosub-blue', 'yokosub-green'] };
+    for (const [op, ids] of Object.entries(OPS)) {
+      try {
+        const arr = await getJson(`https://api.odpt.org/api/v4/odpt:TrainInformation?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}`);
+        console.log(`ODPT ${op}: ${arr.length} item(s)`);
+        const seen = new Set();
+        for (const it of arr) {
+          const ja = it['odpt:trainInformationText']?.ja || '', en = it['odpt:trainInformationText']?.en || '';
+          const st = it['odpt:trainInformationStatus']?.ja || '', rw = String(it['odpt:railway'] || '');
+          const hit = ids.filter(id => ids.length === 1 || rw.includes(id.endsWith('blue') ? 'Blue' : 'Green') || !/Blue|Green/.test(rw));
+          const rg = it['odpt:trainInformationRange'] || it['odpt:trainInformationArea'];
+          const r = typeof rg === 'string' ? rg : (rg?.ja || '');
+          for (const id of hit) { result.lines[id] = { s: st || ja ? classify(st + ja) : 'normal', t: ja, te: en, ...(r ? { r } : {}) }; seen.add(id); }
+        }
+        for (const id of ids) if (!seen.has(id)) result.lines[id] = { s: 'normal', t: '', te: '' };
+      } catch (e) { console.warn(`odpt ${op} failed:`, e.message); }
+    }
     for (const it of info) {
       if (!globalThis.__odptDumped) { globalThis.__odptDumped = 1; console.log('ODPT item keys:', Object.keys(it).join(',')); }
       const l = LINES.find(x => x.odpt && x.odpt === it['odpt:railway']) || (it['odpt:operator'] === 'odpt.Operator:TWR' ? LINES.find(x => x.id === 'rinkai') : null);

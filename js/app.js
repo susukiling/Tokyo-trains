@@ -380,7 +380,7 @@ function settingsView() {
   <div class="groupbox"><div class="gl col"><span>駅表示の言語(下段・上段は常に日本語)</span><small>オンの言語が順番に切り替わります。▲▼で順番を変更</small></div>${langRows()}</div>
   ${AI.aiAvailable ? `<div class="groupbox"><div class="gl"><span>AI翻訳で原因文を補う<br><small>辞書にない案内文だけを、下段の言語へAIが翻訳(誤訳の可能性あり・「AI」と表示)</small></span><button class="switch${S.aiText ? ' on' : ''}" role="switch" aria-checked="${S.aiText}" data-aitext="1"><i></i></button></div>
   <div class="gl col"><span>好きな言語を追加(AI)</span><div class="addlang"><input id="aiLangName" placeholder="例: Español / Français / हिन्दी / Tagalog" aria-label="言語名"><button class="btn tonal" data-addlang="1">追加</button></div><small>${esc(S.aiMsg || '固定文言をAIがまとめて翻訳し、この端末に保存します')}</small></div></div>` : '<div class="groupbox"><div class="gl col"><span>AI翻訳(Firebase AI Logic)</span><small>Firebaseを設定すると、好きな言語の追加と、案内文のAI翻訳が使えます</small></div></div>'}
-  <p class="credit">地震情報: P2P地震情報 / 天気: 気象庁</p>`;
+  <p class="credit">運行情報: 公共交通オープンデータセンター(東京都交通局・横浜市交通局・首都圏新都市鉄道・東京メトロ・JR東日本ほか) / 地震情報: P2P地震情報 / 天気: 気象庁</p>`;
 }
 function langRows() {
   return `<ul class="langlist">${S.blangs.map((x, i) => `<li><span class="ln">${esc(LANG_LABEL[x.id] || x.id)}${(x.id in EXTRA && EXTRA[x.id].mt !== false) || ['ko', 'mn', 'az'].includes(x.id) || x.id.startsWith('ai:') ? '<small>機械翻訳</small>' : ''}</span>

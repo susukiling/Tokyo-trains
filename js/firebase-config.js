@@ -9,4 +9,4 @@ export const firebaseConfig = {
 };
 
 // Firebase AI Logic(Gemini Developer API)で使うモデル。使えなくなった場合は新しいモデル名に変えてください。
-export const aiModel = 'gemini-2.5-flash';
+export const aiModel = 'gemini-3.8-flash';
