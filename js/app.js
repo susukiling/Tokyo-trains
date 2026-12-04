@@ -89,7 +89,8 @@ const SEV = { suspended: 0, delay: 1, resumed: 2, other: 3, normal: 4, unknown: 
 function statusOf(id) {
   const l = LINE_BY_ID[id], d = S.data?.lines?.[id];
   if (d) return (d.u && !S.showUnann && d.s === 'delay') ? 'normal' : d.s;
-  if (!S.data?.ok || !l?.cov) return 'unknown';
+  // データに項目が無い路線は「情報なし」。(項目なし=平常とみなすのは、有志の遅延JSONが生きているときだけ)
+  if (!S.data?.ok || !l?.cov || !S.data.sources?.includes('rti-giken')) return 'unknown';
   return 'normal';
 }
 const noteOf = (id, lang) => { const d = S.data?.lines?.[id]; if (!d) return ''; return lang === 'en' ? (d.te || causeText(d.t, 'en') || d.t || '') : (d.t || ''); };
@@ -223,10 +224,27 @@ function rowHtml(id) {
   const l = LINE_BY_ID[id], s = statusOf(id), n = noteOf(id, S.lang);
   return `<li class="row s-${s}${S.sel === id ? ' sel' : ''}" data-pick="${id}" style="--c:${l.color}"><span class="bar"></span><div class="rb"><div class="rt"><small>${esc(coName(l))}</small><strong>${esc(lname(l))}</strong></div>${n ? `<p>${esc(n)}</p>` : ''}</div>${pill(s)}${heart(id)}</li>`;
 }
+// 公式の情報へ(取得できない路線向け)。JR東日本の公式ページへのリンクと、京成電鉄公式Xの埋め込み(X公式の埋め込み機能)
+function officialHtml(id) {
+  const l = LINE_BY_ID[id]; if (!l) return '';
+  const noData = !S.data?.lines?.[id];
+  if (l.co === 'jre') return `<div class="official"><h4>公式の運行情報</h4>${noData ? '<p class="note">この路線は、このアプリでは情報を取得できていません。公式でご確認ください。</p>' : ''}<a class="btn tonal" href="https://www.jreast.co.jp/t_i/" target="_blank" rel="noopener noreferrer">JR東日本 運行情報(公式サイト)</a></div>`;
+  if (l.co === 'keisei') return `<div class="official"><h4>京成電鉄の運行情報</h4><p class="note">京成電鉄は、ODPTに運行情報データがありません。公式Xの投稿を表示します(X公式の埋め込み。表示するとXのスクリプトを読み込みます)。</p>
+    <div class="xrow"><button class="btn tonal" data-xembed="keiseirailway">${S.xopen ? '投稿を閉じる' : '公式Xの投稿を表示'}</button><a class="btn" href="https://x.com/keiseirailway" target="_blank" rel="noopener noreferrer">Xで開く</a></div><div id="xbox" class="xbox"></div></div>`;
+  return '';
+}
+function mountX() {
+  const box = $('#xbox'); if (!box) return;
+  if (!S.xopen) { box.innerHTML = ''; return; }
+  box.innerHTML = '<a class="twitter-timeline" data-height="460" data-lang="ja" data-dnt="true" href="https://twitter.com/keiseirailway?ref_src=twsrc%5Etfw">京成電鉄 公式(X)</a>';
+  const run = () => window.twttr?.widgets?.load(box);
+  if (window.twttr?.widgets) return run();
+  if (!document.getElementById('xjs')) { const sc = document.createElement('script'); sc.id = 'xjs'; sc.async = true; sc.src = 'https://platform.twitter.com/widgets.js'; sc.onload = run; document.head.appendChild(sc); }
+}
 function detailHtml(id) {
   if (!id) return `<p class="hint">${esc(t('pickLine'))}</p>`;
   const l = LINE_BY_ID[id], s = statusOf(id), n = noteOf(id, S.lang);
-  return `<div class="dh" style="--c:${l.color}"><span class="bar"></span><div><small>${esc(coName(l))}</small><h3>${esc(lname(l))}</h3></div>${heart(id)}</div>${pill(s)}<h4>${esc(t('reason'))}</h4><p>${esc(n || t('noReason'))}</p>${unann(id) ? `<p class="note">${esc(S.lang === 'en' ? 'Cause: not announced by JR yet (delay estimated from train positions).' : '原因:JR未発表(列車の位置情報から遅れを判定しています)')}</p>` : ''}`;
+  return `<div class="dh" style="--c:${l.color}"><span class="bar"></span><div><small>${esc(coName(l))}</small><h3>${esc(lname(l))}</h3></div>${heart(id)}</div>${pill(s)}<h4>${esc(t('reason'))}</h4><p>${esc(n || t('noReason'))}</p>${unann(id) ? `<p class="note">${esc(S.lang === 'en' ? 'Cause: not announced by JR yet (delay estimated from train positions).' : '原因:JR未発表(列車の位置情報から遅れを判定しています)')}</p>` : ''}${officialHtml(id)}`;
 }
 
 function paintStatus() {
@@ -234,7 +252,7 @@ function paintStatus() {
     const ids = visibleIds();
     list.innerHTML = ids.map(rowHtml).join('') || `<li class="empty">${esc(t('allNormal'))}</li>`;
   }
-  const dt = $('#detail'); if (dt) { dt.innerHTML = detailHtml(S.sel); dt.classList.toggle('show', !!S.sel); }
+  const dt = $('#detail'); if (dt) { const h = detailHtml(S.sel); if (dt.dataset.sig !== h) { dt.dataset.sig = h; dt.innerHTML = h; mountX(); } dt.classList.toggle('show', !!S.sel); }
 }
 // ---------- 自動巡回(駅表示) ----------
 function boardItems() {
@@ -404,7 +422,7 @@ function segHtml(s) {
   const l = LINE_BY_ID[s.line], st = statusOf(s.line);
   return `<li style="--c:${l.color}"><span class="rtl"><span class="psym">${symbolSvg(s.line) || ''}</span>${esc(lname(l))}</span><span class="rtr">${esc(s.from)} → ${esc(s.to)}(${s.stops}駅)</span>${pill(st)}</li>`;
 }
-const routeCard = (r, title, cls = '') => `<div class="rt ${cls}"><h3>${esc(title)}</h3><p class="rts">${r.stops}駅 ・ 乗換え${r.transfers}回</p><ol class="rtsegs">${r.segs.map(segHtml).join('')}</ol></div>`;
+const routeCard = (r, title, cls = '') => `<div class="rcard ${cls}"><h3>${esc(title)}</h3><p class="rts">${r.stops}駅 ・ 乗換え${r.transfers}回</p><ol class="rtsegs">${r.segs.map(segHtml).join('')}</ol></div>`;
 function renderRtOut() {
   const el = $('#rtOut'); if (!el) return;
   const { from, to } = S.rt; if (!from || !to) { el.innerHTML = ''; return; }
@@ -425,7 +443,7 @@ function renderRtOut() {
 function renderMy() {
   const el = $('#myList'); if (el) {
     el.innerHTML = S.myroutes.length ? S.myroutes.map((m, i) => { const w = worst(m.lines);
-      return `<div class="rt"><h3>${esc(m.name)} ${pill(w)}</h3>${m.from ? `<p class="rts">${esc(m.from)} → ${esc(m.to)}</p>` : ''}<ul class="rtchips">${m.lines.map(id => `<li style="--c:${LINE_BY_ID[id]?.color}">${esc(lname(LINE_BY_ID[id] || { ja: id, en: id }))} ${pill(statusOf(id))}</li>`).join('')}</ul>
+      return `<div class="rcard"><h3>${esc(m.name)} ${pill(w)}</h3>${m.from ? `<p class="rts">${esc(m.from)} → ${esc(m.to)}</p>` : ''}<ul class="rtchips">${m.lines.map(id => `<li style="--c:${LINE_BY_ID[id]?.color}">${esc(lname(LINE_BY_ID[id] || { ja: id, en: id }))} ${pill(statusOf(id))}</li>`).join('')}</ul>
       <div class="rtact">${m.from ? `<button class="btn tonal" data-rload="${i}">この区間を検索</button>` : ''}<button class="ib" data-rdel="${i}" aria-label="削除">✕</button></div></div>`; }).join('')
       : '<p class="rtnote">まだありません。「駅から駅」の結果から保存するか、下で路線を選んで作れます。</p>';
   }
@@ -490,6 +508,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-myadd]'))) { const id = $('#myAdd').value; if (id && !S.draft.includes(id)) S.draft.push(id); return renderMy(); }
   if ((x = g('[data-mydel]'))) { S.draft.splice(+x.dataset.mydel, 1); return renderMy(); }
   if ((x = g('[data-mysave]'))) { if (!S.draft.length) return; S.myroutes.push({ name: $('#myName').value.trim() || 'マイルート', lines: [...S.draft] }); S.draft = []; saveMy(); return mount(); }
+  if ((x = g('[data-xembed]'))) { S.xopen = !S.xopen; const dt = $('#detail'); if (dt) dt.dataset.sig = ''; return paintStatus(); }
   if ((x = g('[data-unann]'))) { S.showUnann = !S.showUnann; savePrefs(); return mount(); }
   if ((x = g('[data-ltoggle]'))) { const i = +x.dataset.ltoggle; if (S.blangs[i].on && plow().length <= 1) return; S.blangs[i].on = !S.blangs[i].on; S.boardLang = 0; savePrefs(); return mount(); }
   if ((x = g('[data-lmove]'))) { const [i, d] = x.dataset.lmove.split(':').map(Number), j = i + d; if (j < 0 || j >= S.blangs.length) return; [S.blangs[i], S.blangs[j]] = [S.blangs[j], S.blangs[i]]; savePrefs(); return mount(); }
