@@ -4,6 +4,7 @@
 // どちらも非公式/外部サービスです。利用規約を確認のうえ、負荷をかけないよう5分以上の間隔で使ってください。
 import { readFile, writeFile } from 'node:fs/promises';
 import { LINES, COMPANIES } from '../js/lines.js';
+import { JR_MAP, INFO_MAP } from './maps.mjs';
 
 const OUT = new URL('../data/delay.json', import.meta.url);
 const RTI_URL = 'https://tetsudo.rti-giken.jp/free/delay.json';
@@ -111,13 +112,6 @@ if (process.env.ODPT_TOKEN) {
 }
 
 // JR東日本: ODPTチャレンジ枠の列車ロケーション(odpt:Train)。列車ごとの遅れ秒数から路線の遅延を判定する
-const JR_MAP = {
-  Yamanote: 'jr-yamanote', KeihinTohokuNegishi: 'jr-keihin-tohoku', SaikyoKawagoe: 'jr-saikyo', Kawagoe: 'jr-saikyo',
-  ChuoRapid: 'jr-chuo-rapid', ChuoSobuLocal: 'jr-chuo-sobu', SobuRapid: 'jr-sobu-rapid', JobanRapid: 'jr-joban-rapid',
-  JobanLocal: 'jr-joban-local', ShonanShinjuku: 'jr-shonan-shinjuku', Takasaki: 'jr-takasaki', Utsunomiya: 'jr-utsunomiya',
-  Tokaido: 'jr-tokaido', Yokosuka: 'jr-yokosuka', Nambu: 'jr-nambu', Yokohama: 'jr-yokohama', Keiyo: 'jr-keiyo',
-  Musashino: 'jr-musashino', Ome: 'jr-ome', Itsukaichi: 'jr-itsukaichi', Hachiko: 'jr-hachiko', Tsurumi: 'jr-tsurumi', Sagami: 'jr-sagami',
-};
 const jrKey = process.env.ODPT_CHALLENGE_TOKEN;
 const jrStat = {};   // 路線ごとの 運転中本数/遅れ本数/最大遅れ分
 if (jrKey) {
@@ -147,14 +141,6 @@ if (jrKey) {
 }
 
 // チャレンジ枠の運行情報(odpt:TrainInformation): JR東日本・東急・京急・京王・東武・西武など。原因/区間/状態の項目あり
-const INFO_MAP = {
-  Kameido: 'tobu-kameido', Isesaki: 'tobu-isesaki', TobuSkytree: 'tobu-isesaki', Sano: 'tobu-sano', Daishi: 'tobu-daishi', Utsunomiya: 'tobu-utsunomiya',
-  Koizumi: 'tobu-koizumi', KoizumiBranch: 'tobu-koizumi', Nikko: 'tobu-nikko', Tojo: 'tobu-tojo', TobuUrbanPark: 'tobu-noda', Kiryu: 'tobu-kiryu',
-  Ogose: 'tobu-ogose', Kinugawa: 'tobu-kinugawa',
-  Toyoko: 'tokyu-toyoko', Meguro: 'tokyu-meguro', TokyuShinYokohama: 'tokyu-shinyokohama', DenEnToshi: 'tokyu-denentoshi', Oimachi: 'tokyu-oimachi',
-  Ikegami: 'tokyu-ikegami', TokyuTamagawa: 'tokyu-tamagawa', Setagaya: 'tokyu-setagaya', Kodomonokuni: 'tokyu-kodomonokuni',
-  Keio: 'keio-main', KeioNew: 'keio-new', Inokashira: 'keio-inokashira', Sagamihara: 'keio-sagamihara', Keibajo: 'keio-keibajo', Dobutsuen: 'keio-dobutsuen', Takao: 'keio-takao',
-};
 const jrId = suf => JR_MAP[suf];
 const planned = t => /\d{1,2}月\d{1,2}日/.test(t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248))) && !/\d{1,2}時\d{1,2}分頃/.test(t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)));
 if (jrKey) {

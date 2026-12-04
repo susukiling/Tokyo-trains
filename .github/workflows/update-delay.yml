@@ -19,13 +19,14 @@ jobs:
       - name: fetch and publish every minute
         env: { ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}', ODPT_CHALLENGE_TOKEN: '${{ secrets.ODPT_CHALLENGE_TOKEN }}' }
         run: |
+          node scripts/build-network.mjs || true
           end=$((SECONDS + 3000))
           while [ $SECONDS -lt $end ]; do
             t0=$SECONDS
             node scripts/fetch-delay.mjs || true
-            rm -rf /tmp/out && mkdir /tmp/out && cp data/delay.json /tmp/out/delay.json && (
+            rm -rf /tmp/out && mkdir /tmp/out && cp data/delay.json /tmp/out/delay.json && { cp data/network.json /tmp/out/ 2>/dev/null || true; } && (
               cd /tmp/out && git init -q -b data && git config user.name "delay-bot" && git config user.email "bot@users.noreply.github.com"
-              git add delay.json && git commit -q -m "update delay data"
+              git add -A . && git commit -q -m "update delay data"
               git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data ) || true
             d=$((SECONDS - t0)); [ $d -lt 60 ] && sleep $((60 - d))
           done
