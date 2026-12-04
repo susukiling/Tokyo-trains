@@ -87,6 +87,7 @@ if (process.env.ODPT_TOKEN) {
         for (const id of ids) if (!seen.has(id)) result.lines[id] = { s: 'normal', t: '', te: '' };
       } catch (e) { console.warn(`odpt ${op} failed:`, e.message); }
     }
+    console.log('ODPT railways:', [...new Set(info.map(i => i['odpt:railway']))].join(' '));
     for (const it of info) {
       if (!globalThis.__odptDumped) { globalThis.__odptDumped = 1; console.log('ODPT item keys:', Object.keys(it).join(',')); }
       const l = LINES.find(x => x.odpt && x.odpt === it['odpt:railway']) || (it['odpt:operator'] === 'odpt.Operator:TWR' ? LINES.find(x => x.id === 'rinkai') : null);
