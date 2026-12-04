@@ -21,3 +21,11 @@ export const EXTRA = {
     causes: { accident: 'kecelakaan yang melibatkan orang', signal: 'gangguan sinyal', vehicle: 'pemeriksaan kereta', crossing: 'pemeriksaan keselamatan perlintasan', connection: 'menunggu kereta penghubung', animal: 'tabrakan dengan hewan', obstacle: 'rintangan di rel', noise: 'pemeriksaan suara tidak normal', power: 'gangguan listrik atau kabel udara', weather: 'cuaca buruk atau bencana alam', sick: 'bantuan untuk penumpang sakit', passenger: 'penanganan penumpang', door: 'pemeriksaan pintu', construction: 'pekerjaan konstruksi', ripple: 'keterlambatan kereta sebelumnya', inspection: 'pemeriksaan' },
     SENT: { delay: ['{line} terlambat karena {cause}.', '{line} mengalami keterlambatan.'], suspended: ['Operasional {line} dihentikan karena {cause}.', 'Operasional {line} dihentikan.'], resumed: ['{line} beroperasi kembali setelah {cause}.', '{line} beroperasi kembali.'], other: ['Pemberitahuan untuk {line}: {cause}.', 'Pemberitahuan untuk {line}.'] } },
 };
+
+// やさしい日本語(ひらがな中心・短い文)。機械翻訳ではなく手書きです。路線名は日本語のまま。
+EXTRA['ja-easy'] = { label: 'やさしい日本語', html: 'ja', mt: false, all: 'ぜんせん', unann: 'JRは まだ おしらせして いません',
+  cnt: (n, m) => `おくれている でんしゃ: ${n}ほん(いちばん おそいもので やく ${m}ふん)`,
+  S: { normal: 'ふつうに うごいています', delay: 'おくれています', suspended: 'とまっています', resumed: 'また うごいています', other: 'おしらせ', unknown: 'わかりません' },
+  B: { status: 'じょうきょう', title: 'でんしゃの じょうほう', cause: 'りゆう', allNormal: 'いま、ぜんぶの でんしゃは ふつうに うごいています。', noCause: 'くわしくは えきの アナウンスを きいてください。' },
+  causes: { accident: 'ひとが けがを しました', signal: 'しんごうの こしょう', vehicle: 'でんしゃの てんけん', crossing: 'ふみきりの あんぜん かくにん', connection: 'ほかの でんしゃを まっています', animal: 'どうぶつと ぶつかりました', obstacle: 'せんろに ものが あります', noise: 'へんな おとの かくにん', power: 'でんきの もんだい', weather: 'あめや かぜなどの てんき', sick: 'びょうきの ひとの たすけ', passenger: 'おきゃくさんの たいおう', door: 'ドアの てんけん', construction: 'こうじ', ripple: 'まえの でんしゃが おくれています', inspection: 'てんけん' },
+  SENT: { delay: ['{line}は、{cause}で おくれています。', '{line}は、おくれています。'], suspended: ['{line}は、{cause}で とまっています。', '{line}は、とまっています。'], resumed: ['{line}は、また うごいています。', '{line}は、また うごいています。'], other: ['{line}の おしらせ: {cause}。', '{line}の おしらせ。'] } };

@@ -41,7 +41,7 @@ const BOARD_MS = 9000;
 const t = k => tr(S.lang, k);
 // 駅表示の下段に回す言語(順番・オン/オフは設定で変更)
 function loadBlangs() {
-  const BL_DEFAULT_ON = ['ko', 'zh', 'zh-tw', 'mn', 'az'];
+  const BL_DEFAULT_ON = ['ja-easy', 'ko', 'zh', 'zh-tw', 'mn', 'az'];
   const all = BOARD_LANGS.filter(l => l !== 'ja'), saved = store.get('blangs', null);
   const order = saved ? [...saved.filter(x => all.includes(x.id)), ...all.filter(l => !saved.some(x => x.id === l)).map(id => ({ id, on: false }))]
     : [...BL_DEFAULT_ON, ...all.filter(l => !BL_DEFAULT_ON.includes(l))].map(id => ({ id, on: BL_DEFAULT_ON.includes(id) }));
@@ -70,6 +70,7 @@ const sectionOf = id => {
 };
 const sectionIn = (id, lang) => {
   const sec = sectionOf(id);
+  if (lang === 'ja-easy') return sec === '全線' ? EXTRA['ja-easy'].all : sec;
   if (lang === 'ja' || lang === 'ja-kobun') return sec;
   if (sec === '全線') return { en: 'All lines', zh: '全线', 'zh-tw': '全線', ko: '전선', mn: 'Бүх шугам', az: 'Bütün xətt', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.all])) }[lang] || '';
   const part = sec.split('〜').map(n => n.trim());
@@ -345,7 +346,7 @@ function settingsView() {
   <p class="credit">地震情報: P2P地震情報 / 天気: 気象庁</p>`;
 }
 function langRows() {
-  return `<ul class="langlist">${S.blangs.map((x, i) => `<li><span class="ln">${esc(LANG_LABEL[x.id] || x.id)}${x.id in EXTRA || ['ko', 'mn', 'az'].includes(x.id) ? '<small>機械翻訳</small>' : ''}</span>
+  return `<ul class="langlist">${S.blangs.map((x, i) => `<li><span class="ln">${esc(LANG_LABEL[x.id] || x.id)}${(x.id in EXTRA && EXTRA[x.id].mt !== false) || ['ko', 'mn', 'az'].includes(x.id) || x.id.startsWith('ai:') ? '<small>機械翻訳</small>' : ''}</span>
     <button class="ib" data-lmove="${i}:-1" aria-label="上へ"${i === 0 ? ' disabled' : ''}>▲</button><button class="ib" data-lmove="${i}:1" aria-label="下へ"${i === S.blangs.length - 1 ? ' disabled' : ''}>▼</button>
     <button class="switch${x.on ? ' on' : ''}" role="switch" aria-checked="${x.on}" aria-label="${esc(LANG_LABEL[x.id] || x.id)}" data-ltoggle="${i}"><i></i></button></li>`).join('')}</ul>`;
 }

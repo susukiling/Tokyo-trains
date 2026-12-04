@@ -134,7 +134,7 @@ function fromEn(en, lang) {
 const MT = ['ko', 'mn', 'az'];   // ローマ字から機械変換する言語。それ以外のラテン文字言語は英語表記のまま
 export function lineName(l, lang) {
   switch (lang) {
-    case 'ja': case 'ja-kobun': return l.ja;
+    case 'ja': case 'ja-kobun': case 'ja-easy': return l.ja;
     case 'en': return l.en;
     case 'zh': return zhConv(l.ja);
     case 'zh-tw': return s2t(zhConv(l.ja));
@@ -144,7 +144,7 @@ export function lineName(l, lang) {
 export function companyLabel(co, lang) {
   if (typeof co === 'string') co = COMPANIES[co];
   switch (lang) {
-    case 'ja': case 'ja-kobun': return co.ja;
+    case 'ja': case 'ja-kobun': case 'ja-easy': return co.ja;
     case 'en': return co.en;
     case 'zh': return zhConv(co.ja);
     case 'zh-tw': return s2t(zhConv(co.ja));
@@ -154,7 +154,7 @@ export function companyLabel(co, lang) {
 const ST_OVR = { koshigayaLake:1 };
 export function stationName(st, lang) {
   switch (lang) {
-    case 'ja': case 'ja-kobun': return st.ja;
+    case 'ja': case 'ja-kobun': case 'ja-easy': return st.ja;
     case 'en': return st.en;
     case 'zh': return zhConv(st.ja);
     case 'zh-tw': return s2t(zhConv(st.ja));
