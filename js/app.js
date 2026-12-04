@@ -7,6 +7,7 @@ import { symbolSvg } from './symbols.js';
 import { s2t } from './zhtw.js';
 import { EXTRA } from './langs.js';
 import * as AI from './ai.js';
+import { indexNet, search as routeSearch, norm as stNorm } from './route.js';
 import { registerLang } from './i18n.js';
 import { registerCauses, CAUSES } from './causes.js';
 import { zhConv, lineName, companyLabel } from './names.js';
@@ -16,7 +17,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 const IC = {
-  menu:'M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z', close:'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
+  route:'M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z', menu:'M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z', close:'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
   home:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
   train:'M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
   board:'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z',
@@ -34,7 +35,7 @@ const S = {
   lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: store.get('group', 'jr'),
   tab: 'list', only: false, q: '', sel: null,
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
-  demo: store.get('demo', 'off'), showUnann: store.get('showUnann', true), aiText: store.get('aiText', false), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null,
+  demo: store.get('demo', 'off'), rtab: 'search', rt: { from: '', to: '' }, net: null, myroutes: store.get('myroutes', []), draft: [], showUnann: store.get('showUnann', true), aiText: store.get('aiText', false), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null,
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
@@ -137,7 +138,7 @@ async function toggleFav(id) {
   paint();
 }
 // ---------- 画面骨格 ----------
-const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
+const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
 function navHtml() {
   return `<nav class="nav ${S.desktop ? 'rail' : 'bar glass'}" aria-label="main">${NAV().map(([v, ic, lb]) =>
     `<button class="navitem${S.view === v ? ' on' : ''}" data-view="${v}"><span class="pillind">${icon(ic)}</span><span class="lb">${esc(lb)}</span></button>`).join('')}</nav>`;
@@ -155,7 +156,7 @@ function mount() {
   document.documentElement.lang = HTML_LANG[S.lang] || 'ja';
   document.title = t('appTitle');
   document.body.dataset.page = S.view; document.body.dataset.layout = S.desktop ? 'desktop' : 'mobile';
-  const v = { home: homeView, status: statusView, board: boardView, settings: settingsView }[S.view];
+  const v = { home: homeView, status: statusView, route: routeView, board: boardView, settings: settingsView }[S.view];
   $('#app').innerHTML = `<div class="shell ${S.desktop ? 'is-desktop' : 'is-mobile'}">${navHtml()}<main class="main v-${S.view}">${v()}</main></div>`;
   afterMount();
   paint();
@@ -371,6 +372,67 @@ function startBoardTimer() {
 }
 
 // ---------- 設定 ----------
+
+// ---------- ルート検索 ----------
+const NET_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/network.json';
+async function loadNet() {
+  if (S.net || S.netLoading) return; S.netLoading = true;
+  try {
+    let r = await fetch(`${NET_URL}?t=${Math.floor(Date.now() / 3600000)}`).catch(() => null);
+    if (!r || !r.ok) r = await fetch('data/network.json').catch(() => null);
+    if (r && r.ok) S.net = indexNet(await r.json());
+  } catch (e) { console.warn('network.json load failed', e); }
+  S.netLoading = false; if (S.view === 'route') mount();
+}
+function routeView() {
+  const tabs = [['search', '駅から駅'], ['my', 'マイルート']].map(([k, n]) => `<button class="fchip${S.rtab === k ? ' on' : ''}" data-rtab="${k}">${n}</button>`).join('');
+  const body = S.rtab === 'search' ? `
+    ${S.net ? '' : `<p class="rtnote">${S.netLoading ? '駅のデータを読み込み中…' : '駅のデータがまだありません(取得後に使えます)。'}</p>`}
+    <div class="rtform"><input id="rtFrom" list="stlist" placeholder="出発駅" value="${esc(S.rt.from)}" aria-label="出発駅" autocomplete="off"><button class="ib" data-rswap="1" aria-label="入れ替え">⇅</button>
+    <input id="rtTo" list="stlist" placeholder="到着駅" value="${esc(S.rt.to)}" aria-label="到着駅" autocomplete="off"><button class="btn tonal" data-rgo="1">検索</button></div>
+    <datalist id="stlist">${(S.net?.names || []).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div id="rtOut"></div>
+    <p class="rtnote">乗換え回数と駅数が少ない経路を探します。時刻表は使わないため、所要時間は出ません。同じ名前の駅は乗換えできるとみなします。急行・直通は考慮していません。</p>`
+    : `<div id="myList"></div><div class="groupbox"><div class="gl col"><span>マイルートを作る(路線を選ぶ)</span>
+    <input id="myName" placeholder="名前(例: 通勤)" aria-label="名前">
+    <div class="addlang"><select id="myAdd" aria-label="路線">${LINES.map(l => `<option value="${l.id}">${esc(l.ja)}</option>`).join('')}</select><button class="btn tonal" data-myadd="1">路線を追加</button></div>
+    <div id="myDraft"></div><button class="btn" data-mysave="1">保存</button></div></div>`;
+  return `${topbar('ルート検索')}<div class="chips rttabs">${tabs}</div>${body}`;
+}
+const worst = ids => ids.reduce((w, id) => (SEV[statusOf(id)] < SEV[w] ? statusOf(id) : w), 'unknown');
+function segHtml(s) {
+  const l = LINE_BY_ID[s.line], st = statusOf(s.line);
+  return `<li style="--c:${l.color}"><span class="rtl"><span class="psym">${symbolSvg(s.line) || ''}</span>${esc(lname(l))}</span><span class="rtr">${esc(s.from)} → ${esc(s.to)}(${s.stops}駅)</span>${pill(st)}</li>`;
+}
+const routeCard = (r, title, cls = '') => `<div class="rt ${cls}"><h3>${esc(title)}</h3><p class="rts">${r.stops}駅 ・ 乗換え${r.transfers}回</p><ol class="rtsegs">${r.segs.map(segHtml).join('')}</ol></div>`;
+function renderRtOut() {
+  const el = $('#rtOut'); if (!el) return;
+  const { from, to } = S.rt; if (!from || !to) { el.innerHTML = ''; return; }
+  if (!S.net) { el.innerHTML = ''; return; }
+  const r = routeSearch(S.net, from, to);
+  if (!r) { el.innerHTML = `<p class="rtnote">経路が見つかりませんでした。駅名を候補から選んでください(${S.net.st.has(stNorm(from)) ? '' : `「${esc(from)}」`}${S.net.st.has(stNorm(to)) ? '' : `「${esc(to)}」`}はデータにありません)。</p>`; return; }
+  const ids = r.segs.map(s => s.line), bad = ids.filter(id => ['suspended', 'delay'].includes(statusOf(id)));
+  let html = routeCard(r, bad.length ? '最短ルート(影響あり)' : '最短ルート');
+  if (bad.length) {
+    const sus = ids.filter(id => statusOf(id) === 'suspended');
+    html = `<p class="rtwarn s-${sus.length ? 'suspended' : 'delay'}">${sus.length ? '運転見合わせ' : '遅れ'}: ${[...new Set(bad)].map(id => esc(lname(LINE_BY_ID[id]))).join('、')}</p>` + html;
+    const avoid = new Set(bad.filter((id, i, a) => a.indexOf(id) === i)), alt = routeSearch(S.net, from, to, { avoid });
+    html += alt ? routeCard(alt, '迂回ルート(影響のある路線を避ける)', 'alt') : '<p class="rtnote">影響のある路線を避けた迂回ルートは見つかりませんでした。</p>';
+  }
+  html += `<button class="btn tonal" data-rsave="1">マイルートに保存</button>`;
+  el.innerHTML = html;
+}
+function renderMy() {
+  const el = $('#myList'); if (el) {
+    el.innerHTML = S.myroutes.length ? S.myroutes.map((m, i) => { const w = worst(m.lines);
+      return `<div class="rt"><h3>${esc(m.name)} ${pill(w)}</h3>${m.from ? `<p class="rts">${esc(m.from)} → ${esc(m.to)}</p>` : ''}<ul class="rtchips">${m.lines.map(id => `<li style="--c:${LINE_BY_ID[id]?.color}">${esc(lname(LINE_BY_ID[id] || { ja: id, en: id }))} ${pill(statusOf(id))}</li>`).join('')}</ul>
+      <div class="rtact">${m.from ? `<button class="btn tonal" data-rload="${i}">この区間を検索</button>` : ''}<button class="ib" data-rdel="${i}" aria-label="削除">✕</button></div></div>`; }).join('')
+      : '<p class="rtnote">まだありません。「駅から駅」の結果から保存するか、下で路線を選んで作れます。</p>';
+  }
+  const d = $('#myDraft'); if (d) d.innerHTML = S.draft.length ? `<ul class="rtchips">${S.draft.map((id, i) => `<li style="--c:${LINE_BY_ID[id].color}">${esc(lname(LINE_BY_ID[id]))} <button class="ib" data-mydel="${i}" aria-label="外す">✕</button></li>`).join('')}</ul>` : '';
+}
+const saveMy = () => { store.set('myroutes', S.myroutes); if (S.user) savePrefs(); };
+
 function settingsView() {
   return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div id="setLogin" class="groupbox"></div>
   <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
@@ -389,7 +451,7 @@ function langRows() {
 }
 function savePrefs() {
   store.set('blangs', S.blangs); store.set('showUnann', S.showUnann);
-  if (S.user) FB.savePrefs(S.user.uid, { blangs: S.blangs, showUnann: S.showUnann }).catch(e => console.warn(e));
+  if (S.user) FB.savePrefs(S.user.uid, { blangs: S.blangs, showUnann: S.showUnann, myroutes: S.myroutes }).catch(e => console.warn(e));
 }
 function paintSettings() {
   const sl = $('#setLogin'); if (sl) sl.innerHTML = loginCard();
@@ -402,9 +464,10 @@ function paint() {
   if (S.view === 'home') paintHome();
   else if (S.view === 'status') paintStatus();
   else if (S.view === 'board') paintBoard();
+  else if (S.view === 'route') { renderRtOut(); renderMy(); }
   else paintSettings();
 }
-function afterMount() { if (S.view === 'board') startBoardTimer(); }
+function afterMount() { if (S.view === 'board') startBoardTimer(); if (S.view === 'route') loadNet(); }
 
 // ---------- イベント ----------
 document.addEventListener('click', async e => {
@@ -418,6 +481,15 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-aitext]'))) { S.aiText = !S.aiText; store.set('aiText', S.aiText); return mount(); }
   if ((x = g('[data-addlang]'))) { return addAiLang($('#aiLangName')?.value || ''); }
   if ((x = g('[data-ldel]'))) { return delAiLang(x.dataset.ldel); }
+  if ((x = g('[data-rtab]'))) { S.rtab = x.dataset.rtab; return mount(); }
+  if ((x = g('[data-rswap]'))) { const a = $('#rtFrom').value; $('#rtFrom').value = $('#rtTo').value; $('#rtTo').value = a; S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; return renderRtOut(); }
+  if ((x = g('[data-rgo]'))) { S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; return renderRtOut(); }
+  if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, S.rt.from, S.rt.to); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.rtab = 'my'; mount(); } return; }
+  if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.rtab = 'search'; return mount(); }
+  if ((x = g('[data-rdel]'))) { S.myroutes.splice(+x.dataset.rdel, 1); saveMy(); return renderMy(); }
+  if ((x = g('[data-myadd]'))) { const id = $('#myAdd').value; if (id && !S.draft.includes(id)) S.draft.push(id); return renderMy(); }
+  if ((x = g('[data-mydel]'))) { S.draft.splice(+x.dataset.mydel, 1); return renderMy(); }
+  if ((x = g('[data-mysave]'))) { if (!S.draft.length) return; S.myroutes.push({ name: $('#myName').value.trim() || 'マイルート', lines: [...S.draft] }); S.draft = []; saveMy(); return mount(); }
   if ((x = g('[data-unann]'))) { S.showUnann = !S.showUnann; savePrefs(); return mount(); }
   if ((x = g('[data-ltoggle]'))) { const i = +x.dataset.ltoggle; if (S.blangs[i].on && plow().length <= 1) return; S.blangs[i].on = !S.blangs[i].on; S.boardLang = 0; savePrefs(); return mount(); }
   if ((x = g('[data-lmove]'))) { const [i, d] = x.dataset.lmove.split(':').map(Number), j = i + d; if (j < 0 || j >= S.blangs.length) return; [S.blangs[i], S.blangs[j]] = [S.blangs[j], S.blangs[i]]; savePrefs(); return mount(); }
@@ -462,6 +534,7 @@ FB.watchAuth(async u => {
       await FB.saveFavs(u.uid, [...S.favs]);   // 端末内と統合して保存
       const pf = await FB.loadPrefs(u.uid);
       if (pf?.blangs) { S.blangs = loadBlangsFrom(pf.blangs); store.set('blangs', S.blangs); }
+      if (Array.isArray(pf?.myroutes) && pf.myroutes.length) { S.myroutes = pf.myroutes; store.set('myroutes', S.myroutes); }
       if (typeof pf?.showUnann === 'boolean') { S.showUnann = pf.showUnann; store.set('showUnann', S.showUnann); }
       if (!pf) await FB.savePrefs(u.uid, { blangs: S.blangs, showUnann: S.showUnann });
     } catch (e) { console.warn(e); }
@@ -492,7 +565,7 @@ refreshWeather(); setInterval(refreshWeather, 30 * 60_000);
 // ---------- ハンバーガーメニュー(ホーム) ----------
 function openMenu() {
   closeMenu();
-  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
+  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
     .map(([v, ic, n]) => `<button class="mi${S.view === v ? ' on' : ''}" data-view="${v}" data-mclose="1">${icon(ic)}<span>${esc(n)}</span></button>`).join('');
   const d = document.createElement('div'); d.id = 'menu'; d.className = 'menu';
   d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="メニュー"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="閉じる">${icon('close')}</button></div>${items}<div class="mlang">${langSeg()}</div></nav>`;
@@ -503,3 +576,5 @@ function closeMenu() { $('#menu')?.remove(); document.querySelector('.menubtn')?
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 
 AI.onTranslated(() => { if (S.view === 'board') paintBoard(); });
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'rtFrom' || e.target.id === 'rtTo')) document.querySelector('[data-rgo]')?.click(); });
