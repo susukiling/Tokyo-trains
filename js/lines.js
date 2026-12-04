@@ -112,7 +112,7 @@ T('toei-mita','三田線','Mita Line','#0079c2','odpt.Railway:Toei.Mita');
 T('toei-shinjuku','新宿線','Shinjuku Line','#6cbb5a','odpt.Railway:Toei.Shinjuku');
 T('toei-oedo','大江戸線','Oedo Line','#b6007a','odpt.Railway:Toei.Oedo');
 L('toei-arakawa','toei','荒川線(東京さくらトラム)','Arakawa Line (Tokyo Sakura Tram)','#d4546a','private',{odpt:'odpt.Railway:Toei.Arakawa',alt:['都電荒川線','東京さくらトラム']});
-L('nippori-toneri','toei','日暮里・舎人ライナー','Nippori-Toneri Liner','#e8a000','private',{alt:['日暮里・舎人ライナー'],odpt:'odpt.Railway:Toei.NipporiToneriLiner'});
+L('nippori-toneri','toei','日暮里・舎人ライナー','Nippori-Toneri Liner','#e8a000','private',{alt:['日暮里・舎人ライナー'],odpt:'odpt.Railway:Toei.NipporiToneri'});
 L('yokosub-blue','yokosub','ブルーライン','Blue Line','#0079c2','metro');
 L('yokosub-green','yokosub','グリーンライン','Green Line','#6cbb5a','metro');
 L('srr','srr','埼玉高速鉄道線','Saitama Rapid Railway Line','#0079c2','metro',{alt:['埼玉高速鉄道']});

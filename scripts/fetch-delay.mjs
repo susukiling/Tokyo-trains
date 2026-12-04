@@ -87,14 +87,12 @@ if (process.env.ODPT_TOKEN) {
         for (const id of ids) if (!seen.has(id)) result.lines[id] = { s: 'normal', t: '', te: '' };
       } catch (e) { console.warn(`odpt ${op} failed:`, e.message); }
     }
-    // キー不要の公開エンドポイント(都営など)。標準APIに無い路線だけ補う
+    // 標準APIの無指定取得には日暮里・舎人ライナー等が含まれないため、都営はオペレーター指定でも取得して補う
     try {
-      const pub = await getJson('https://api-public.odpt.org/api/v4/odpt:TrainInformation.json');
       const have = new Set(info.map(i => i['odpt:railway']));
-      const add = pub.filter(i => i['odpt:railway'] && !have.has(i['odpt:railway']));
-      console.log(`ODPT public: ${pub.length} item(s), ${add.length} added:`, add.map(i => i['odpt:railway']).join(' '));
-      info.push(...add);
-    } catch (e) { console.warn('odpt public failed:', e.message); }
+      const toei = await getJson(`https://api.odpt.org/api/v4/odpt:TrainInformation?odpt:operator=odpt.Operator:Toei&acl:consumerKey=${process.env.ODPT_TOKEN}`);
+      info.push(...toei.filter(i => !have.has(i['odpt:railway'])));
+    } catch (e) { console.warn('toei failed:', e.message); }
     console.log('ODPT railways:', [...new Set(info.map(i => i['odpt:railway']))].join(' '));
     for (const it of info) {
       if (!globalThis.__odptDumped) { globalThis.__odptDumped = 1; console.log('ODPT item keys:', Object.keys(it).join(',')); }
