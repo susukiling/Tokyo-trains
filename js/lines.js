@@ -240,6 +240,15 @@ P('daiyuzan','izuhakone','大雄山線','Daiyuzan Line','#0067c0',{cov:false});
     }
   }
 }
+// 運行情報の区分は会社別
+{
+  const pref = ['jre', 'toei', 'tm', 'tobu', 'seibu', 'keio', 'odakyu', 'tokyu', 'keikyu', 'keisei', 'sotetsu'];
+  const seen = [...new Set(raw.map(l => l.co))];
+  const order = [...pref.filter(k => seen.includes(k)), ...seen.filter(k => !pref.includes(k))];
+  for (const l of raw) l.grp = l.co;
+  for (const k of Object.keys(GROUPS)) delete GROUPS[k];
+  for (const k of order) { const c = COMPANIES[k] || {}; GROUPS[k] = { ja: k === 'jre' ? 'JR東日本' : (c.ja || k), en: k === 'jre' ? 'JR East' : (c.en || k) }; }
+}
 export const LINES = raw;
 export const LINE_BY_ID = Object.fromEntries(raw.map(l => [l.id, l]));
 export const displayName = (l, lang = 'ja') => {

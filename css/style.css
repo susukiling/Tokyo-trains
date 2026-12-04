@@ -405,3 +405,5 @@ body[data-page="home"] { background: #060d18; }
 .mpanel .mi:active,.mpanel .mi.on{background:var(--p)!important;color:var(--on-p)!important}
 .mpanel .mi.on svg,.mpanel .mi:active svg{fill:var(--on-p)!important}
 .nav .navitem.on .pillind{background:transparent!important}
+.toolbar .chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.toolbar .chips .fchip{flex:0 0 auto;white-space:nowrap}

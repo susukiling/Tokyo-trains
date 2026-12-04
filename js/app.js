@@ -33,7 +33,7 @@ const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-h
 
 // ---------- 状態 ----------
 const S = {
-  lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: store.get('group', 'jr'),
+  lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: (g => GROUPS[g] ? g : 'jre')(store.get('group', 'jre')),
   tab: 'list', only: false, q: '', sel: null,
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
   demo: store.get('demo', 'off'), rtab: 'search', rt: { from: '', to: '' }, net: null, myroutes: store.get('myroutes', []), draft: [], showUnann: store.get('showUnann', true), aiText: store.get('aiText', false), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null,
