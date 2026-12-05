@@ -10,6 +10,7 @@ import * as AI from './ai.js';
 import { indexNet, search as routeSearch, norm as stNorm } from './route.js';
 import { registerLang } from './i18n.js';
 import { FARE_URL } from './config.js';
+import { officialUrl } from './officialurls.js';
 import { indexFare, fare } from './jrfare.js';
 import { registerCauses, CAUSES } from './causes.js';
 import { zhConv, lineName, companyLabel } from './names.js';
@@ -231,10 +232,11 @@ function rowHtml(id) {
 function officialHtml(id) {
   const l = LINE_BY_ID[id]; if (!l) return '';
   const noData = !S.data?.lines?.[id];
-  if (l.co === 'jre') return `<div class="official"><h4>公式の運行情報</h4>${noData ? '<p class="note">この路線は、このアプリでは情報を取得できていません。公式でご確認ください。</p>' : ''}<a class="btn tonal" href="https://www.jreast.co.jp/t_i/" target="_blank" rel="noopener noreferrer">JR東日本 運行情報(公式サイト)</a></div>`;
+  if (l.co === 'jre') return `<div class="official"><h4>公式の運行情報</h4>${noData ? '<p class="note">この路線は、このアプリでは情報を取得できていません。公式でご確認ください。</p>' : ''}<a class="btn tonal" href="${officialUrl(l)}" target="_blank" rel="noopener noreferrer">この路線の公式運行情報(JR東日本)</a> <a class="btn" href="https://www.jreast.co.jp/t_i/" target="_blank" rel="noopener noreferrer">JR東日本 運行情報一覧</a></div>`;
   if (l.co === 'keisei') return `<div class="official"><h4>京成電鉄の運行情報</h4><p class="note">京成電鉄は、ODPTに運行情報データがありません。公式Xの投稿を表示します(X公式の埋め込み。表示するとXのスクリプトを読み込みます)。</p>
-    <div class="xrow"><button class="btn tonal" data-xembed="keiseirailway">${S.xopen ? '投稿を閉じる' : '公式Xの投稿を表示'}</button><a class="btn" href="https://x.com/keiseirailway" target="_blank" rel="noopener noreferrer">Xで開く</a></div><div id="xbox" class="xbox"></div></div>`;
-  return '';
+    <div class="xrow"><button class="btn tonal" data-xembed="keiseirailway">${S.xopen ? '投稿を閉じる' : '公式Xの投稿を表示'}</button><a class="btn" href="https://x.com/keiseirailway" target="_blank" rel="noopener noreferrer">Xで開く</a></div><p><a class="btn tonal" href="${officialUrl(l)}" target="_blank" rel="noopener noreferrer">京成電鉄 公式の運行情報</a></p><div id="xbox" class="xbox"></div></div>`;
+  const u = officialUrl(l);
+  return u ? `<div class="official"><h4>公式の運行情報</h4><a class="btn tonal" href="${u}" target="_blank" rel="noopener noreferrer">${esc(coName(l))} 公式の運行情報</a></div>` : '';
 }
 function mountX() {
   const box = $('#xbox'); if (!box) return;
