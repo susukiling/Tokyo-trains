@@ -1,2 +1,2 @@
-// JR運賃表(Googleスプレッドシート+GAS)のURL。docs/FARE_SHEET.md の手順で作ったウェブアプリのURLを入れる。空なら運賃は「未対応」表示
-export const FARE_URL = '';
+// JR運賃用の営業キロデータ(jr-km.json)のURL。作り方は docs/FARE_DATA.md。空なら運賃は未設定表示
+export const FARE_URL = location.hostname === 'localhost' ? '/data-private/jr-km.json' : '';

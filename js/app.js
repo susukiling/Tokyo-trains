@@ -10,6 +10,7 @@ import * as AI from './ai.js';
 import { indexNet, search as routeSearch, norm as stNorm } from './route.js';
 import { registerLang } from './i18n.js';
 import { FARE_URL } from './config.js';
+import { indexFare, fare } from './jrfare.js';
 import { registerCauses, CAUSES } from './causes.js';
 import { zhConv, lineName, companyLabel } from './names.js';
 
@@ -413,7 +414,7 @@ function routeView(tab) {
     <div class="rtdep"><label>出発時刻 <input type="time" id="rtDep" value="${esc(S.rtDep || '')}"></label><small>空欄なら所要時間のみ</small></div>
     <datalist id="stlist">${(S.net?.names || []).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div id="rtOut"></div>
-    <p class="rtnote">乗換え回数と駅数が少ない経路を探します。時刻表は使わないため、所要時間は出ません。同じ名前の駅は乗換えできるとみなします。急行・直通は考慮していません。</p>`
+    <p class="rtnote">乗換え回数と駅数が少ない経路を探します。所要時間は駅数からの目安です。同じ名前の駅は乗換えできるとみなします。急行・直通は考慮していません。</p>`
     : `<div id="myList"></div><div class="groupbox"><div class="gl col"><span>マイルートを作る(路線を選ぶ)</span>
     <input id="myName" placeholder="名前(例: 通勤)" aria-label="名前">
     <div class="addlang"><select id="myAdd" aria-label="路線">${LINES.map(l => `<option value="${l.id}">${esc(l.ja)}</option>`).join('')}</select><button class="btn tonal" data-myadd="1">路線を追加</button></div>
@@ -454,18 +455,16 @@ function renderRtOut() {
 let jrFare = null;
 async function loadFare() {
   if (jrFare || !FARE_URL) return;
-  try {
-    const rows = await (await fetch(FARE_URL)).json(); jrFare = new Map();
-    for (const r of rows) { const v = { y: r.y, ic: r.ic ?? r.y }; jrFare.set(`${stNorm(r.f)}|${stNorm(r.t)}`, v); jrFare.set(`${stNorm(r.t)}|${stNorm(r.f)}`, v); }
-    if (S.view === 'route') renderRtOut();
-  } catch (e) { jrFare = null; console.warn('fare load failed', e); }
+  try { jrFare = indexFare(await (await fetch(FARE_URL)).json()); if (S.view === 'route') renderRtOut(); }
+  catch (e) { jrFare = null; console.warn('fare load failed', e); }
 }
 function fareHtml(r) {
   const jr = r.segs.every(s => LINE_BY_ID[s.line].co === 'jre');
   if (!jr) return '<p class="rtsmall">運賃: この区間は未対応です。</p>';
-  if (!jrFare) return '<p class="rtsmall">運賃: JR運賃表が未設定です。</p>';
-  const v = jrFare.get(`${stNorm(r.segs[0].from)}|${stNorm(r.segs[r.segs.length - 1].to)}`);
-  return v ? `<p class="rts">運賃(JR・大人): きっぷ ${v.y}円 / IC ${v.ic}円</p>` : '<p class="rtsmall">運賃: この区間は運賃表にありません。</p>';
+  if (!jrFare) return '<p class="rtsmall">運賃: JRの運賃データが未設定です。</p>';
+  const v = fare(jrFare, r.segs.flatMap(z => z.stations || []));
+  if (!v) return '<p class="rtsmall">運賃: この区間は未対応です(101km以上など)。</p>';
+  return `<p class="rts">運賃(JR東日本・大人・2026/3改定後): きっぷ ${v.ticket}円${v.ic != null ? ` / IC ${v.ic}円` : ''}${v.special ? '(特定運賃)' : ''}</p>`;
 }
 let leafP;
 const loadLeaflet = () => leafP || (leafP = new Promise((ok, ng) => {
