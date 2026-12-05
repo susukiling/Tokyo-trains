@@ -1,0 +1,408 @@
+{
+ "ok": true,
+ "updatedAt": "2026-12-05T13:03:09.380Z",
+ "sources": [
+  "odpt",
+  "odpt-challenge",
+  "odpt-info"
+ ],
+ "lines": {
+  "tx": {
+   "s": "normal",
+   "t": "現在、平常通り運転しています。",
+   "te": "Service On Schedule"
+  },
+  "yokosub-blue": {
+   "s": "normal",
+   "t": "平常運行",
+   "te": "Normal service"
+  },
+  "yokosub-green": {
+   "s": "normal",
+   "t": "平常運行",
+   "te": "Normal service"
+  },
+  "tama-mono": {
+   "s": "normal",
+   "t": "平常通り運転しております。",
+   "te": ""
+  },
+  "tm-ginza": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-marunouchi": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-hibiya": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-tozai": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-chiyoda": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-yurakucho": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-hanzomon": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-namboku": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-fukutoshin": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "toei-asakusa": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-mita": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-shinjuku": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-oedo": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-arakawa": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "nippori-toneri": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "rinkai": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": ""
+  },
+  "jr-yamanote": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-keihin-tohoku": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-saikyo": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-chuo-rapid": {
+   "s": "delay",
+   "t": "2本の列車に遅れが出ています(最大約14分)。",
+   "te": "2 trains are delayed (up to about 14 min).",
+   "u": 1,
+   "n": 2,
+   "run": 30,
+   "mx": 14
+  },
+  "jr-chuo-sobu": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-sobu-rapid": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-joban-rapid": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-joban-local": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-shonan-shinjuku": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-takasaki": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-utsunomiya": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-tokaido": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-yokosuka": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-nambu": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-yokohama": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-keiyo": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-musashino": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-ome": {
+   "s": "delay",
+   "t": "青梅線は、宮ノ平〜青梅駅間でのシカと衝突の影響で、青梅〜奥多摩駅間の下り線の一部列車に遅れがでています。",
+   "te": "",
+   "c": "シカと衝突",
+   "r": "青梅〜奥多摩駅間",
+   "n": 2,
+   "run": 7,
+   "mx": 8
+  },
+  "jr-itsukaichi": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-sagami": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-tsurumi": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-hachiko": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "keikyu-main": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-airport": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-daishi": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-zushi": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-kurihama": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keio-main": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-new": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-inokashira": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-sagamihara": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-keibajo": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-dobutsuen": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-takao": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "seibu-ikebukuro": {
+   "s": "delay",
+   "t": "池袋線・西武秩父線は20時57分頃、東飯能～高麗駅間での鹿と接触の影響により、一部列車に遅れがでています。",
+   "te": "Some trains are delayed on the Ikebukuro Line and Seibu-Chichibu Line due to animal hit by train that occurred at 20:57 between Higashi-Hannō Station and Koma Station on the Ikebukuro Line.",
+   "c": "鹿と接触"
+  },
+  "seibu-chichibu": {
+   "s": "delay",
+   "t": "池袋線・西武秩父線は20時57分頃、東飯能～高麗駅間での鹿と接触の影響により、一部列車に遅れがでています。",
+   "te": "Some trains are delayed on the Ikebukuro Line and Seibu-Chichibu Line due to animal hit by train that occurred at 20:57 between Higashi-Hannō Station and Koma Station on the Ikebukuro Line.",
+   "c": "鹿と接触"
+  },
+  "tobu-kameido": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-isesaki": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-sano": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-daishi": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-utsunomiya": {
+   "s": "suspended",
+   "t": "20時05分頃、藤岡～静和駅間で発生した人身事故の影響により、南栗橋～新大平下駅間の上下線で運転を見合わせていましたが、21時59分に運転を再開しました。このため一部列車に運休および遅れがでています。 なお、振替輸送を実施しておりますが、終了している路線もございますので、ご注意ください。 振替輸送は、下記の区間で実施しています。 【振替区間】 ■東武線全線（運転見合わせ区間をのぞく） ■JR（山手線　全線／埼京線　大崎～赤羽／宇都宮線　上野～宇都宮／両毛線　伊勢崎～小山／日光線　全線） ■東京メトロ　全線 ■都営線　全線",
+   "te": ""
+  },
+  "tobu-koizumi": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-nikko": {
+   "s": "suspended",
+   "t": "20時05分頃、藤岡～静和駅間で発生した人身事故の影響により、一部列車に遅れがでています。 20時05分頃、藤岡～静和駅間で発生した人身事故の影響により、南栗橋～新大平下駅間の上下線で運転を見合わせていましたが、21時59分に運転を再開しました。このため一部列車に運休および遅れがでています。 なお、振替輸送を実施しておりますが、終了している路線もございますので、ご注意ください。 振替輸送は、下記の区間で実施しています。 【振替区間】 ■東武線全線（運転見合わせ区間をのぞく） ■JR（山手線　全線／埼京線　大崎～赤羽／宇都宮線　上野～宇都宮／両毛線　伊勢崎～小山／日光線　全線） ■東京メトロ　全線 ■都営線　全線",
+   "te": ""
+  },
+  "tobu-tojo": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-noda": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-kiryu": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-ogose": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-kinugawa": {
+   "s": "suspended",
+   "t": "20時05分頃、藤岡～静和駅間で発生した人身事故の影響により、南栗橋～新大平下駅間の上下線で運転を見合わせていましたが、21時59分に運転を再開しました。このため一部列車に運休および遅れがでています。 なお、振替輸送を実施しておりますが、終了している路線もございますので、ご注意ください。 振替輸送は、下記の区間で実施しています。 【振替区間】 ■東武線全線（運転見合わせ区間をのぞく） ■JR（山手線　全線／埼京線　大崎～赤羽／宇都宮線　上野～宇都宮／両毛線　伊勢崎～小山／日光線　全線） ■東京メトロ　全線 ■都営線　全線",
+   "te": ""
+  },
+  "tokyu-toyoko": {
+   "s": "normal",
+   "t": "東横線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-meguro": {
+   "s": "normal",
+   "t": "目黒線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-shinyokohama": {
+   "s": "normal",
+   "t": "東急新横浜線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-denentoshi": {
+   "s": "normal",
+   "t": "田園都市線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-oimachi": {
+   "s": "normal",
+   "t": "大井町線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-ikegami": {
+   "s": "normal",
+   "t": "池上線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-tamagawa": {
+   "s": "normal",
+   "t": "東急多摩川線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-setagaya": {
+   "s": "normal",
+   "t": "世田谷線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-kodomonokuni": {
+   "s": "normal",
+   "t": "こどもの国線は、平常通り運転しています。",
+   "te": ""
+  }
+ },
+ "unmatched": []
+}
