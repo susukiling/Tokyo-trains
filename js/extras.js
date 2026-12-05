@@ -79,13 +79,38 @@ export const CITIES = [
   { n: '水戸', c: '080000', lat: 36.34, lon: 140.45, side: 'r' }, { n: '宇都宮', c: '090000', lat: 36.57, lon: 139.88, side: 'r' },
   { n: '前橋', c: '100000', lat: 36.39, lon: 139.06, side: 'l' },
 ];
+const jd = t => String(t).slice(0, 10);   // 日付(JST)
+const jh = t => +String(t).slice(11, 13);
+const flat = s => (s || '').replace(/[\s\u3000]+/g, ' ');
+// 気象庁の予報JSONから、今日・明日・週間を取り出す(最高/最低気温、降水確率つき)
+export function parseForecast(j) {
+  const sh = j[0].timeSeries, wk = j[1]?.timeSeries || [];
+  const dates = sh[0].timeDefines.map(jd), A = sh[0].areas[0];
+  const popBy = {}; const P = sh[1]?.areas?.[0];
+  (P?.pops || []).forEach((v, i) => { const d = jd(sh[1].timeDefines[i]); if (v !== '') popBy[d] = Math.max(popBy[d] ?? 0, +v); });
+  const tmin = {}, tmax = {}; const T = sh[2]?.areas?.[0];
+  (T?.temps || []).forEach((v, i) => { const t = sh[2].timeDefines[i], d = jd(t); if (v === '') return; (jh(t) < 9 ? tmin : tmax)[d] = v; });
+  const days = dates.map((d, i) => ({ d, code: A.weatherCodes[i], text: flat(A.weathers[i]), pop: popBy[d] ?? null, min: tmin[d] ?? null, max: tmax[d] ?? null }));
+  const week = [];
+  if (wk[0]) {
+    const w0 = wk[0], w1 = wk[1], wa = w0.areas[0], ta = w1?.areas?.[0];
+    w0.timeDefines.forEach((t, i) => {
+      const d = jd(t), ex = days.find(x => x.d === d);
+      const mn = ta?.tempsMin?.[i], mx = ta?.tempsMax?.[i];
+      week.push({ d, code: ex?.code || wa.weatherCodes[i], pop: ex?.pop ?? (wa.pops?.[i] !== '' && wa.pops?.[i] != null ? +wa.pops[i] : null), min: (mn !== '' && mn != null) ? mn : ex?.min ?? null, max: (mx !== '' && mx != null) ? mx : ex?.max ?? null });
+    });
+  }
+  const today = days[0]; if (today && !week.some(x => x.d === today.d)) week.unshift({ d: today.d, code: today.code, pop: today.pop, min: today.min, max: today.max });
+  return { days, week };
+}
 export async function loadCities() {
   return Promise.all(CITIES.map(async c => {
     try {
       const j = await (await fetch(`https://www.jma.go.jp/bosai/forecast/data/forecast/${c.c}.json`)).json();
       const ts = j[0].timeSeries, a = ts[0].areas[0], temps = (ts[2]?.areas?.[0]?.temps) || [];
-      return { ...c, text: (a.weathers[0] || '').replace(/[\s\u3000]+/g, ' '), code: a.weatherCodes[0], max: temps[1] || temps[0] || null };
-    } catch { return { ...c, text: '', code: null, max: null }; }
+      let f = null; try { f = parseForecast(j); } catch (e) { console.warn('forecast parse', e); }
+      return { ...c, text: flat(a.weathers[0] || ''), code: a.weatherCodes[0], max: temps[1] || temps[0] || null, f };
+    } catch { return { ...c, text: '', code: null, max: null, f: null }; }
   }));
 }
 // 関東の簡略図(正確な地図ではありません)

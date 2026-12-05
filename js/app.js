@@ -45,7 +45,7 @@ const S = {
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
-const loadKinds = () => { try { return { delay: true, ad: true, weather: true, ...JSON.parse(localStorage.getItem('bkinds') || '{}') }; } catch { return { delay: true, ad: true, weather: true }; } };
+const loadKinds = () => { try { return { delay: true, ad: true, weather: true, radar: true, ...JSON.parse(localStorage.getItem('bkinds') || '{}') }; } catch { return { delay: true, ad: true, weather: true, radar: true }; } };
 S.kinds = loadKinds(); S.ads = [];
 const DATA_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/delay.json';
 const BOARD_MS = 9000;
@@ -272,7 +272,8 @@ function boardPages() {
   if (S.kinds.delay) { for (let i = 0; i < ids.length; i += 4) pages.push({ k: 'delay', ids: ids.slice(i, i + 4) }); if (!ids.length) pages.push({ k: 'delay', ids: [] }); }
   if (S.kinds.ad) S.ads.forEach(a => pages.push({ k: 'ad', d: a.d }));
   const wxInDelay = S.kinds.delay && (ids.length === 0 || ids.length % 4 !== 0);
-  if (S.kinds.weather && !wxInDelay) pages.push({ k: 'wx' });
+  if (S.kinds.weather) { if (!wxInDelay || S.cities?.some(c => c.f)) { pages.push({ k: 'wx' }); if (S.cities?.some(c => c.f?.week?.length)) pages.push({ k: 'wxw' }); } }
+  if (S.kinds.radar) pages.push({ k: 'radar' });
   if (!pages.length) pages.push({ k: 'delay', ids });
   return pages;
 }
@@ -329,6 +330,38 @@ function weatherMap(big) {
   return `<ul class="wlist${big ? ' big' : ''}">${cs.map(c => `<li><svg viewBox="0 0 48 48" class="wi">${WX_ICON[String(c.code)[0]] || WX_ICON[2]}</svg><b>${esc(c.n)}</b><span class="wt">${c.max ? esc(c.max) + '℃' : '–'}</span></li>`).join('')}</ul>`;
 }
 const tokyoText = () => { const c = S.cities?.find(x => x.n === '東京'); return c?.text ? `東京 ${c.text}${c.max ? `　最高${c.max}℃` : ''}` : ''; };
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+const md = d => { const x = new Date(d + 'T00:00:00+09:00'); return `${x.getMonth() + 1}/${x.getDate()}(${WD[x.getDay()]})`; };
+const wxIc = code => `<svg viewBox="0 0 48 48" class="wi">${WX_ICON[String(code)[0]] || WX_ICON[2]}</svg>`;
+const tp = v => v == null || v === '' ? '–' : `${esc(v)}`;
+function wxDetail() {
+  const rows = (S.cities || []).filter(c => c.f).map(c => { const [t, n] = c.f.days;
+    return `<tr><th>${esc(c.n)}</th><td class="wc">${wxIc(t?.code)}</td><td class="wp">${t?.pop != null ? t.pop + '%' : '–'}</td><td><span class="lo">${tp(t?.min)}</span>/<span class="hi">${tp(t?.max)}</span>℃</td>
+      <td class="wc">${wxIc(n?.code)}</td><td class="wp">${n?.pop != null ? n.pop + '%' : '–'}</td><td><span class="lo">${tp(n?.min)}</span>/<span class="hi">${tp(n?.max)}</span>℃</td></tr>`; }).join('');
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">関東の天気 ・ 今日と明日</small><table class="wxtbl"><thead><tr><th></th><th colspan="3">今日</th><th colspan="3">明日</th></tr><tr class="sub"><th></th><th></th><th>降水確率</th><th>最低/最高</th><th></th><th>降水確率</th><th>最低/最高</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function wxWeek() {
+  const c = (S.cities || []).find(x => x.n === '東京' && x.f?.week?.length) || (S.cities || []).find(x => x.f?.week?.length); if (!c) return '';
+  const cols = c.f.week.slice(0, 7).map(w => `<li><b>${md(w.d)}</b>${wxIc(w.code)}<span class="hi">${tp(w.max)}℃</span><span class="lo">${tp(w.min)}℃</span><small>${w.pop != null ? '降水 ' + w.pop + '%' : ''}</small></li>`).join('');
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">${esc(c.n)}の週間天気</small><ul class="wkl">${cols}</ul></div></div>`;
+}
+// 雨雲レーダー: 気象庁の高解像度降水ナウキャスト(直近約1時間)を地理院地図に重ねて動かす
+let radarT = 0, radarMap = null;
+function stopRadar() { clearInterval(radarT); radarT = 0; try { radarMap?.remove(); } catch {} radarMap = null; }
+async function mountRadar() {
+  const el = $('#radar'); if (!el) return;
+  try {
+    const [L, times] = await Promise.all([loadLeaflet(), fetch('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N1.json').then(r => r.json())]);
+    if ($('#radar') !== el) return;   // もう別のページ
+    const fr = times.slice(0, 13).reverse();  // 古い順
+    const map = radarMap = L.map(el, { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, keyboard: false }).setView([35.75, 139.75], 9);
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { maxZoom: 14, attribution: '地理院タイル / 気象庁' }).addTo(map);
+    const layers = fr.map(f => L.tileLayer(`https://www.jma.go.jp/bosai/jmatile/data/nowc/${f.basetime}/none/${f.validtime}/surf/hrpns/{z}/{x}/{y}.png`, { opacity: 0, maxNativeZoom: 10, maxZoom: 14, zIndex: 5 }).addTo(map));
+    const lab = f => { const v = f.validtime; return `${+v.slice(8, 10)}:${v.slice(10, 12)}`; };
+    let i = fr.length - 1; const show = k => { layers.forEach((l, j) => l.setOpacity(j === k ? .8 : 0)); const t = $('#radt'); if (t) t.textContent = `${lab(fr[k])} 現在までの雨雲${k < fr.length - 1 ? '(過去)' : ''}`; };
+    show(i); radarT = setInterval(() => { i = (i + 1) % fr.length; show(i); }, 700);
+  } catch (e) { console.warn('radar failed', e); if ($('#radar')) $('#radar').innerHTML = '<p class="rtsmall" style="padding:20px;color:#fff">雨雲レーダーを読み込めませんでした。</p>'; }
+}
 function weatherPanel() {
   const m = weatherMap(false); if (!m) return '';
   return `<div class="pnl wx"><div class="pbody"><small class="psec">関東の天気</small>${m}<div class="wxt">${esc(tokyoText())}</div></div></div>`;
@@ -357,6 +390,7 @@ const CNT = {
 };
 const trainCount = (id, lang) => { const d = S.data?.lines?.[id]; if (LINE_BY_ID[id]?.co !== 'jre' || !d?.n) return ''; return `<div class="pcnt">${esc((CNT[lang] || EXTRA[lang]?.cnt || CNT.ja)(d.n, d.mx || 0))}</div>`; };
 function paintPanels() {
+  stopRadar();
   const items = boardItems(), el = $('#board'), foot = $('#bfoot');
   el.className = 'board panels' + (document.fullscreenElement ? ' fs' : '');
   const PL = plow(), lang = PL[S.boardLang % PL.length]; el.dataset.lang = lang;
@@ -365,7 +399,10 @@ function paintPanels() {
   S.pageInfo = `${pg + 1}/${pages.length}`;
   const tickAll = () => setFoot(foot, items.length ? items.map(tickerText).join('      ') : boardText('ja', 'allNormal'));
   if (P.k === 'ad') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid adpage"><img class="adimg" src="${P.d}" alt=""></div>`; tickAll(); return; }
-  if (P.k === 'wx') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${weatherPanel()}</div>`; tickAll(); return; }
+  stopRadar();
+  if (P.k === 'wx') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${wxDetail()}</div>`; tickAll(); return; }
+  if (P.k === 'wxw') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${wxWeek()}</div>`; tickAll(); return; }
+  if (P.k === 'radar') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid radarpage"><div id="radar"></div><div class="radhud"><b>雨雲レーダー</b><span id="radt"></span><i class="radlg"></i></div></div>`; tickAll(); mountRadar(); return; }
   if (!cur.length) {
     $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody pok"><div class="pok-l"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p>${normalCompanies()}</div>${S.kinds.weather ? weatherHtml() : ''}</div></div></div>`;
     setFoot(foot, boardText('ja', 'allNormal')); return;
@@ -413,10 +450,15 @@ function boardFoot(text) {
   setTimeout(fixTickSpeed, 0);
   return `<span class="tick"><span>${esc(text)}</span></span><span class="bprog${S.boardPlay ? ' run' : ''}"></span>`;
 }
+let stepT = 0;
 function boardStep(d = 1) {
   const n = boardPages().length || 1;
   S.boardIdx = (S.boardIdx + d + n) % n; S.boardLang = (S.boardLang + 1) % plow().length; S.boardTick++;
-  paintBoard();
+  const cur = $('#bleft');
+  if (!cur || matchMedia('(prefers-reduced-motion: reduce)').matches) return paintBoard();
+  // ページの切り替えはすべてフェード(消えてから次が出る)
+  clearTimeout(stepT); cur.classList.add('pgout');
+  stepT = setTimeout(() => { paintBoard(); $('#bleft')?.classList.add('pgin'); }, 350);
 }
 function startBoardTimer() {
   clearInterval(boardTimer);

@@ -421,3 +421,18 @@ body[data-page="home"] { background: #060d18; }
 .rbox h3{margin:14px 0 6px}.rbox .rx{position:absolute;top:8px;right:8px}
 .rcode{font-size:44px;font-weight:800;letter-spacing:.2em;text-align:center;margin:8px 0}.rqr{width:200px;margin:8px auto;background:#fff;padding:6px;border-radius:12px}.rqr svg{width:100%;height:auto;display:block}
 .radlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:8px 0}.rad{position:relative;background:#000;border-radius:8px;overflow:hidden}.rad img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}.rad button{position:absolute;top:2px;right:2px;font-size:12px;padding:2px 8px;border:0;border-radius:6px;background:rgba(0,0,0,.7);color:#fff}
+/* ページ切り替えのフェード */
+.pgrid{transition:opacity .35s ease}.pgrid.pgout{opacity:0}.pgrid.pgin{animation:pgin .55s ease both}@keyframes pgin{from{opacity:0}to{opacity:1}}
+/* 天気の詳細 */
+.pnl.wxd{grid-column:1/-1;grid-row:1/-1}.pnl.wxd .pbody{justify-content:flex-start;gap:6px}
+.wxtbl{width:100%;border-collapse:collapse;font-size:min(3.6cqh,2.2cqw,28px)}.wxtbl th,.wxtbl td{padding:.15em .3em;text-align:center;white-space:nowrap}.wxtbl tbody th{text-align:left;font-weight:700}
+.wxtbl thead tr.sub th{font-size:.6em;font-weight:500;opacity:.7}.wxtbl tbody tr{border-top:1px solid rgba(0,0,0,.1)}.wxtbl .wi{width:1.7em;height:1.7em;vertical-align:middle}
+.hi{color:#c2410c;font-weight:800}.lo{color:#1d4ed8;font-weight:800}.wp{opacity:.85}
+.wkl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;flex:1}
+.wkl li{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:rgba(0,0,0,.04);border-radius:14px;padding:6px 2px;font-size:min(5cqh,2.6cqw,30px)}
+.wkl .wi{width:2.1em;height:2.1em}.wkl small{font-size:.6em;opacity:.8}
+/* レーダー */
+.pgrid.radarpage{grid-template-columns:1fr;grid-template-rows:1fr;position:relative;background:#cfd8dc}#radar{width:100%;height:100%;min-height:0}
+.radhud{position:absolute;left:10px;top:10px;z-index:500;background:rgba(0,0,0,.72);color:#fff;border-radius:12px;padding:8px 14px;display:flex;flex-direction:column;gap:2px;font-size:clamp(14px,1.8vw,24px)}.radhud span{font-size:.8em;opacity:.9}
+.radlg{display:block;height:8px;border-radius:4px;margin-top:4px;background:linear-gradient(90deg,#b3d9ff,#2a7de1,#00a850,#ffd400,#ff7a00,#e60012,#a000a0)}
+.wxtbl{font-size:clamp(16px,2.1vw,32px)!important;flex:1}.wxtbl thead tr.sub th{font-size:.55em}.wxtbl tbody td,.wxtbl tbody th{padding:.3em}
