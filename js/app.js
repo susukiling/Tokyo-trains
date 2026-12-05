@@ -2,7 +2,7 @@ import { LINES, LINE_BY_ID, COMPANIES, GROUPS, companyName } from './lines.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
 import { causeText } from './causes.js';
-import { startQuake, quakeHtml, demoQuake, demoData, loadCities } from './extras.js';
+import { startQuake, quakeHtml, demoQuake, demoData, loadCities, loadWarnings } from './extras.js';
 import { symbolSvg } from './symbols.js';
 import { s2t } from './zhtw.js';
 import { EXTRA } from './langs.js';
@@ -45,7 +45,7 @@ const S = {
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
-const loadKinds = () => { try { return { delay: true, ad: true, weather: true, ...JSON.parse(localStorage.getItem('bkinds') || '{}') }; } catch { return { delay: true, ad: true, weather: true }; } };
+const loadKinds = () => { try { return { delay: true, ad: true, weather: true, news: true, ...JSON.parse(localStorage.getItem('bkinds') || '{}') }; } catch { return { delay: true, ad: true, weather: true, news: true }; } };
 S.kinds = loadKinds(); S.ads = [];
 const DATA_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/delay.json';
 const BOARD_MS = 9000;
@@ -267,9 +267,23 @@ function paintStatus() {
 function boardItems() {
   return delayedIds().filter(id => S.boardGroup === 'all' || LINE_BY_ID[id].grp === S.boardGroup);
 }
+// お知らせ: 運転見合わせ中の路線 + 気象庁の警報・注意報の見出し
+function newsItems() {
+  const out = [];
+  for (const l of LINES) if (statusOf(l.id) === 'suspended' && (S.boardGroup === 'all' || l.grp === S.boardGroup)) out.push({ tag: '運転見合わせ', text: `${l.ja}は運転を見合わせています。`, cls: 'bad' });
+  for (const w of S.warn || []) if (w.text) out.push({ tag: `気象情報 ${w.n}`, text: w.text, cls: 'warn' });
+  return out;
+}
+const newsTick = () => newsItems().map(n => `＜${n.tag}＞ ${n.text}`);
+const footText = items => { const a = [...items.map(tickerText), ...newsTick()]; return a.length ? a.join('      ') : boardText('ja', 'allNormal'); };
+function newsPage() {
+  const it = newsItems().slice(0, 7);
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">お知らせ ・ 運転見合わせと気象情報</small><ul class="newsl">${it.map(n => `<li class="${n.cls}"><b>${esc(n.tag)}</b><span>${esc(n.text)}</span></li>`).join('')}</ul><small class="src">出典: 気象庁</small></div></div>`;
+}
 function boardPages() {
   const ids = boardItems(), pages = [];
   if (S.kinds.delay) { for (let i = 0; i < ids.length; i += 4) pages.push({ k: 'delay', ids: ids.slice(i, i + 4) }); if (!ids.length) pages.push({ k: 'delay', ids: [] }); }
+  if (S.kinds.news && newsItems().length) pages.push({ k: 'news' });
   if (S.kinds.ad) S.ads.forEach(a => pages.push({ k: 'ad', d: a.d }));
   const wxInDelay = S.kinds.delay && (ids.length === 0 || ids.length % 4 !== 0);
   if (S.kinds.weather) { if (!wxInDelay || S.cities?.some(c => c.f)) { pages.push({ k: 'wx' }); if (S.cities?.some(c => c.f?.week?.length)) pages.push({ k: 'wxw' }); } }
@@ -378,13 +392,14 @@ function paintPanels() {
   const $l = $('#bleft'), $r = $('#bright'); $l.innerHTML = ''; $r.innerHTML = '';
   const per = 4, pages = boardPages(), pg = S.boardIdx % pages.length, P = pages[pg], cur = P.ids || [];
   S.pageInfo = `${pg + 1}/${pages.length}`;
-  const tickAll = () => setFoot(foot, items.length ? items.map(tickerText).join('      ') : boardText('ja', 'allNormal'));
+  const tickAll = () => setFoot(foot, footText(items));
   if (P.k === 'ad') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid adpage"><img class="adimg" src="${P.d}" alt=""></div>`; tickAll(); return; }
+  if (P.k === 'news') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${newsPage()}</div>`; tickAll(); return; }
   if (P.k === 'wx') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${wxDetail()}</div>`; tickAll(); return; }
   if (P.k === 'wxw') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${wxWeek()}</div>`; tickAll(); return; }
   if (!cur.length) {
     $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody pok"><div class="pok-l"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p>${normalCompanies()}</div>${S.kinds.weather ? weatherHtml() : ''}</div></div></div>`;
-    setFoot(foot, boardText('ja', 'allNormal')); return;
+    setFoot(foot, footText(items)); return;
   }
   const cards = cur.map(id => {
     const l = LINE_BY_ID[id], st = statusOf(id), cj = causeIn(id, 'ja'), cl = causeIn(id, lang);
@@ -395,7 +410,7 @@ function paintPanels() {
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div>${trainCount(id, lang)}</div></div></div>`;
   }).join('');
   const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per && S.kinds.weather ? weatherPanel() : ''}</div>`;
-  setFoot(foot, items.map(tickerText).join('      '));
+  setFoot(foot, footText(items));
 }
 function paintBoard() { if ($('#board')) { paintPanels(); hostPush(); } }
 // 下の流れる文章: 文字数や遅延の数に関わらず一定の速さ(px/秒)で流す
@@ -776,6 +791,8 @@ startQuake(showQuake);
 window.__demoQuake = () => showQuake(demoQuake());   // 確認用: コンソールから呼べる
 const refreshWeather = () => loadCities().then(c => { S.cities = c; if (S.view === 'board') paintBoard(); }).catch(() => {});
 refreshWeather(); setInterval(refreshWeather, 30 * 60_000);
+const refreshWarn = () => loadWarnings().then(w => { S.warn = w; if (S.view === 'board') paintBoard(); }).catch(() => {});
+refreshWarn(); setInterval(refreshWarn, 5 * 60_000);
 
 // ---------- ハンバーガーメニュー(ホーム) ----------
 function openMenu() {

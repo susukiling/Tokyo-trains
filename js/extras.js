@@ -103,6 +103,15 @@ export function parseForecast(j) {
   const today = days[0]; if (today && !week.some(x => x.d === today.d)) week.unshift({ d: today.d, code: today.code, pop: today.pop, min: today.min, max: today.max });
   return { days, week };
 }
+// 気象庁の警報・注意報の見出し(都県ごと)。発表がなければ空
+const PREF = [['東京都', '130000'], ['神奈川県', '140000'], ['埼玉県', '110000'], ['千葉県', '120000'], ['茨城県', '080000'], ['栃木県', '090000'], ['群馬県', '100000']];
+export async function loadWarnings() {
+  const r = await Promise.all(PREF.map(async ([n, c]) => {
+    try { const j = await (await fetch(`https://www.jma.go.jp/bosai/warning/data/warning/${c}.json`)).json(); return { n, text: flat(j.headlineText || ''), at: j.reportDatetime }; }
+    catch { return { n, text: '', at: null, ng: true }; }
+  }));
+  return r;
+}
 export async function loadCities() {
   return Promise.all(CITIES.map(async c => {
     try {
