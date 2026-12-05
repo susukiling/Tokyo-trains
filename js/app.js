@@ -397,7 +397,7 @@ function startBoardTimer() {
 // ---------- ルート検索 ----------
 const NET_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/network.json';
 async function loadNet() {
-  loadFare();
+  loadFare(); loadExtra();
   if (S.net || S.netLoading || S.netTried) return; S.netLoading = true; S.netTried = true;
   try {
     let r = await fetch(`${NET_URL}?t=${Math.floor(Date.now() / 3600000)}`).catch(() => null);
@@ -434,7 +434,7 @@ function delayNote(r) {
   return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : 'delay'}">${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? '運転見合わせ' : (x.d?.mx ? `最大約${x.d.mx}分の遅れ` : '遅れあり(遅れ時間は未公表)')}`).join('<br>')}</p>`;
 }
 const routeCard = (r, title, cls = '') => { const m = estMin(r), dm = r.segs.reduce((a, s) => a + (statusOf(s.line) === 'delay' ? (S.data?.lines?.[s.line]?.mx || 0) : 0), 0), dep = S.rtDep || ''; const t0 = dep ? +dep.slice(0, 2) * 60 + +dep.slice(3, 5) : null;
-  return `<div class="rcard ${cls}"><h3>${esc(title)}</h3><p class="rts">所要 約${m}分${dm ? `(遅れ込み 約${m + dm}分)` : ''} ・ ${r.stops}駅 ・ 乗換え${r.transfers}回${t0 != null ? `<br>${dep}発 → ${hm(t0 + m + dm)}着(目安)` : ''}</p>${delayNote(r)}${fareHtml(r)}<div class="rmap" data-segs='${esc(JSON.stringify(r.segs.map(z => ({ l: z.line, s: z.stations || [] }))))}'></div><p class="rtsmall">所要時間は駅数からの目安です(時刻表は未対応)。</p><ol class="rtsegs">${r.segs.map(segHtml).join('')}</ol></div>`; };
+  return `<div class="rcard ${cls}"><h3>${esc(title)}</h3><p class="rts">所要 約${m}分${dm ? `(遅れ込み 約${m + dm}分)` : ''} ・ ${r.stops}駅 ・ 乗換え${r.transfers}回${t0 != null ? `<br>${dep}発 → ${hm(t0 + m + dm)}着(目安)` : ''}</p>${delayNote(r)}${fareHtml(r)}${nextTrains(r)}<div class="rmap" data-segs='${esc(JSON.stringify(r.segs.map(z => ({ l: z.line, s: z.stations || [] }))))}'></div><p class="rtsmall">所要時間は駅数からの目安です(時刻表は未対応)。</p><ol class="rtsegs">${r.segs.map(segHtml).join('')}</ol></div>`; };
 function renderRtOut() {
   const el = $('#rtOut'); if (!el) return;
   const { from, to } = S.rt; if (!from || !to) { el.innerHTML = ''; return; }
@@ -452,6 +452,34 @@ function renderRtOut() {
   html += `<button class="btn tonal" data-rsave="1">マイルートに保存</button>`;
   el.innerHTML = html; mountMaps(el);
 }
+const DATA_BASE = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/';
+let odptFare = null, tt = null, extraTried = false;
+async function loadExtra() {
+  if (extraTried) return; extraTried = true;
+  try {
+    const [f, t] = await Promise.all([fetch(DATA_BASE + 'fares.json').then(r => r.ok ? r.json() : null).catch(() => null), fetch(DATA_BASE + 'timetable.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
+    if (f) { odptFare = {}; for (const [co, m] of Object.entries(f.fares)) { odptFare[co] = new Map(Object.entries(m).map(([k, v]) => [k.split('|').map(stNorm).sort().join('|'), v])); } }
+    if (t) { tt = new Map(); for (const [k, v] of Object.entries(t.tt)) { const [co, n] = k.split('|'); tt.set(`${co}|${stNorm(n)}`, v); } }
+    if (S.view === 'route') renderRtOut();
+  } catch (e) { console.warn('extra load failed', e); }
+}
+function nextTrains(r) {
+  const sg = r.segs[0], co = LINE_BY_ID[sg.line]?.co; if (!tt || !sg.stations?.length > 1) return '';
+  const rows = tt.get(`${co}|${stNorm(sg.stations[0])}`); if (!rows) return '';
+  const order = (S.net?.lines?.[sg.line] || []).map(stNorm), i = order.indexOf(stNorm(sg.stations[0])), j = order.indexOf(stNorm(sg.stations[1]));
+  const loop = S.net?.loops?.includes(sg.line);
+  const now = new Date(), dow = now.getDay(), cal = (dow === 0 || dow === 6) ? 'h' : 'w';
+  const base = S.rtDep ? +S.rtDep.slice(0, 2) * 60 + +S.rtDep.slice(3, 5) : now.getHours() * 60 + now.getMinutes();
+  const out = [];
+  for (const [dn, c, enc] of rows) {
+    if (c !== cal) continue; const k = order.indexOf(stNorm(dn));
+    if (!loop) { if (k < 0 || i < 0 || j < 0) continue; if ((j > i) !== (k > i)) continue; }
+    let m = 0; for (const [n, d] of enc.split(',').map(Number).entries()) { m += d; if (m >= base) out.push([m, dn]); }
+  }
+  out.sort((a, b) => a[0] - b[0]);
+  if (!out.length) return '';
+  return `<p class="rts">次の電車(${esc(sg.stations[0])}発・${cal === 'w' ? '平日' : '土休日'}ダイヤ・祝日は未判定): ${out.slice(0, 3).map(([m, d]) => `${hm(m)} ${esc(d)}行`).join(' / ')}</p>`;
+}
 let jrFare = null;
 async function loadFare() {
   if (jrFare || !FARE_URL) return;
@@ -460,7 +488,15 @@ async function loadFare() {
 }
 function fareHtml(r) {
   const jr = r.segs.every(s => LINE_BY_ID[s.line].co === 'jre');
-  if (!jr) return '<p class="rtsmall">運賃: この区間は未対応です。</p>';
+  const cos = new Set(r.segs.map(z => LINE_BY_ID[z.line].co));
+  if (!jr && cos.size === 1) {
+    const co = [...cos][0], m = odptFare?.[co];
+    if (!m) return '<p class="rtsmall">運賃: 取得中、または未対応です。</p>';
+    const a = r.segs[0].stations?.[0], b = r.segs[r.segs.length - 1].stations?.slice(-1)[0];
+    const v = a && b ? m.get([a, b].map(stNorm).sort().join('|')) : null;
+    return v ? `<p class="rts">運賃(大人): きっぷ ${v[0]}円 / IC ${v[1]}円</p>` : '<p class="rtsmall">運賃: この区間は未対応です。</p>';
+  }
+  if (!jr) return '<p class="rtsmall">運賃: 会社をまたぐ経路は未対応です。</p>';
   if (!jrFare) return '<p class="rtsmall">運賃: JRの運賃データが未設定です。</p>';
   const v = fare(jrFare, r.segs.flatMap(z => z.stations || []));
   if (!v) return '<p class="rtsmall">運賃: この区間は未対応です(101km以上など)。</p>';
