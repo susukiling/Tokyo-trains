@@ -290,10 +290,11 @@ const causeIn = (id, lang) => {
 };
 function tickerText(id) {
   const l = LINE_BY_ID[id], s = statusOf(id), c = causeText(noteOf(id, 'ja'), 'ja');
-  if (s === 'suspended') return `●${l.ja}は、${c ? c + 'の影響で、' : ''}運転を見合わせています。`;
-  if (s === 'resumed') return `●${l.ja}は、運転を再開しました。一部列車に遅れが出ています。`;
-  if (s === 'other') return `●${l.ja}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
-  return `●${l.ja}は、${c ? c + 'の影響で、' : ''}一部列車に遅れが出ています。`;
+  const tag = n => `＜${l.ja}${n}＞ `;
+  if (s === 'suspended') return `${tag('運転見合わせ')}${l.ja}は、${c ? c + 'の影響で、' : ''}運転を見合わせています。`;
+  if (s === 'resumed') return `${tag('運転再開')}${l.ja}は、運転を再開しました。一部列車に遅れが出ています。`;
+  if (s === 'other') return `${tag('お知らせ')}${l.ja}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
+  return `${tag('遅延')}${l.ja}は、${c ? c + 'の影響で、' : ''}一部列車に遅れが出ています。`;
 }
 const logo = (co, id) => { const svg = symbolSvg(id); return svg ? `<span class="psym">${svg}</span>` : `<span class="plogo"><b>${esc((companyLabel(co, 'ja') || '?')[0])}</b></span>`; };
 const PIC = {
@@ -362,7 +363,7 @@ function paintPanels() {
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div>${trainCount(id, lang)}</div></div></div>`;
   }).join('');
   const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per ? weatherPanel() : ''}</div>`;
-  setFoot(foot, cur.map(tickerText).join('      '));
+  setFoot(foot, items.map(tickerText).join('      '));
 }
 function paintBoard() { if ($('#board')) paintPanels(); }
 // 下の流れる文章: 文字数や遅延の数に関わらず一定の速さ(px/秒)で流す
@@ -372,10 +373,22 @@ function fixTickSpeed() {
   const w = sp.offsetWidth;   // 移動距離(先頭の余白100%を含む幅)
   sp.style.animationDuration = Math.max(6, w / TICK_SPEED) + 's';
 }
-// 言語が切り替わっても同じ文章なら流れを最初に戻さない(進行バーだけ作り直す)
+// 下の流れる文章は、ページ(4路線ごと)・言語・広告・天気が切り替わっても消さず、全路線ぶんを通して流す。
+// 内容が変わったときは、いま流れている1周が終わってから差し替える(途中で最初に戻さない)
+let footPending = null;
 function setFoot(foot, text) {
-  if (foot.dataset.t === text && foot.querySelector('.tick span')) {
-    const old = foot.querySelector('.bprog'); if (old) { const n = old.cloneNode(); old.replaceWith(n); }
+  const old = foot.querySelector('.bprog'); if (old) { const n = old.cloneNode(); old.replaceWith(n); }
+  const sp = foot.querySelector('.tick span');
+  if (sp && foot.dataset.t) {
+    if (foot.dataset.t === text) { footPending = null; return; }
+    footPending = text;
+    if (!sp.dataset.bound) {
+      sp.dataset.bound = '1';
+      sp.addEventListener('animationiteration', () => {
+        if (footPending == null) return;
+        sp.textContent = footPending; foot.dataset.t = footPending; footPending = null; fixTickSpeed();
+      });
+    }
     return;
   }
   foot.dataset.t = text; foot.innerHTML = boardFoot(text);
