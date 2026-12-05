@@ -411,3 +411,5 @@ body[data-page="home"] { background: #060d18; }
 .rtsmall{font-size:11.5px;opacity:.8;margin:2px 0 8px}
 .rtdep{display:flex;align-items:center;gap:10px;margin:8px 2px;flex-wrap:wrap}
 .rtdep input{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--pc)}
+/* iOSの全画面で左上に出る×ボタンと重ならないよう、上に余白 */
+.board.fs, .board:fullscreen, .board:-webkit-full-screen { box-sizing: border-box; padding-top: max(env(safe-area-inset-top, 0px), 48px); }
