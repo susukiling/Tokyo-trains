@@ -4,5 +4,14 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // 駅表示のリモコン: 表示端末のコード(6けた)を知っている端末だけが操作する想定。匿名ログイン必須
+    match /boards/{code} {
+      allow read, write: if request.auth != null && code.matches('[0-9]{6}');
+      match /ads/{id} {
+        allow read: if request.auth != null && code.matches('[0-9]{6}');
+        allow write: if request.auth != null && code.matches('[0-9]{6}')
+          && (request.method == 'delete' || (request.resource.data.d is string && request.resource.data.d.size() < 700000));
+      }
+    }
   }
 }

@@ -11,6 +11,7 @@ import { indexNet, search as routeSearch, norm as stNorm } from './route.js';
 import { registerLang } from './i18n.js';
 import { FARE_URL } from './config.js';
 import { officialUrl } from './officialurls.js';
+import * as RM from './remote.js';
 import { indexFare, fare } from './jrfare.js';
 import { registerCauses, CAUSES } from './causes.js';
 import { zhConv, lineName, companyLabel } from './names.js';
@@ -29,6 +30,7 @@ const IC = {
   heart:'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
   search:'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
   play:'M8 5v14l11-7z', pause:'M6 19h4V5H6v14zm8-14v14h4V5h-4z', next:'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z', prev:'M6 6h2v12H6zm3.5 6l8.5 6V6z',
+  cast:'M21 3H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11z',
   full:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
   google:'M21.35 11.1H12v2.9h5.35c-.5 2.4-2.5 3.7-5.35 3.7a5.9 5.9 0 110-11.8c1.5 0 2.8.55 3.8 1.45l2.1-2.1A9 9 0 1012 21c5.2 0 8.6-3.65 8.6-8.8 0-.4-.05-.8-.15-1.1z',
 };
@@ -43,6 +45,8 @@ const S = {
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
+const loadKinds = () => { try { return { delay: true, ad: true, weather: true, ...JSON.parse(localStorage.getItem('bkinds') || '{}') }; } catch { return { delay: true, ad: true, weather: true }; } };
+S.kinds = loadKinds(); S.ads = [];
 const DATA_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/delay.json';
 const BOARD_MS = 9000;
 
@@ -263,10 +267,19 @@ function paintStatus() {
 function boardItems() {
   return delayedIds().filter(id => S.boardGroup === 'all' || LINE_BY_ID[id].grp === S.boardGroup);
 }
+function boardPages() {
+  const ids = boardItems(), pages = [];
+  if (S.kinds.delay) { for (let i = 0; i < ids.length; i += 4) pages.push({ k: 'delay', ids: ids.slice(i, i + 4) }); if (!ids.length) pages.push({ k: 'delay', ids: [] }); }
+  if (S.kinds.ad) S.ads.forEach(a => pages.push({ k: 'ad', d: a.d }));
+  const wxInDelay = S.kinds.delay && (ids.length === 0 || ids.length % 4 !== 0);
+  if (S.kinds.weather && !wxInDelay) pages.push({ k: 'wx' });
+  if (!pages.length) pages.push({ k: 'delay', ids });
+  return pages;
+}
 function boardView() {
   const gs = ['all', ...Object.keys(GROUPS)].map(g => `<button class="fchip${S.boardGroup === g ? ' on' : ''}" data-bgroup="${g}">${esc(g === 'all' ? t('all') : GROUPS[g][S.lang === 'en' ? 'en' : 'ja'])}</button>`).join('');
   return `${topbar(t('board'))}<div class="boardctl"><div class="chips">${gs}</div><div class="bbtns">
-    <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button></div></div>
+    <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button><button class="icon" data-b="remote" aria-label="remote" title="リモコン・広告">${icon('cast')}</button></div></div>
     <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright" hidden></div><div id="bfoot" class="bfoot"></div></div>`;
 }
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
@@ -348,10 +361,13 @@ function paintPanels() {
   el.className = 'board panels' + (document.fullscreenElement ? ' fs' : '');
   const PL = plow(), lang = PL[S.boardLang % PL.length]; el.dataset.lang = lang;
   const $l = $('#bleft'), $r = $('#bright'); $l.innerHTML = ''; $r.innerHTML = '';
-  const per = 4, pages = Math.max(1, Math.ceil(items.length / per)), pg = S.boardIdx % pages;
-  const cur = items.slice(pg * per, pg * per + per);
+  const per = 4, pages = boardPages(), pg = S.boardIdx % pages.length, P = pages[pg], cur = P.ids || [];
+  S.pageInfo = `${pg + 1}/${pages.length}`;
+  const tickAll = () => setFoot(foot, items.length ? items.map(tickerText).join('      ') : boardText('ja', 'allNormal'));
+  if (P.k === 'ad') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid adpage"><img class="adimg" src="${P.d}" alt=""></div>`; tickAll(); return; }
+  if (P.k === 'wx') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${weatherPanel()}</div>`; tickAll(); return; }
   if (!cur.length) {
-    $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody pok"><div class="pok-l"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p>${normalCompanies()}</div>${weatherHtml()}</div></div></div>`;
+    $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody pok"><div class="pok-l"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p>${normalCompanies()}</div>${S.kinds.weather ? weatherHtml() : ''}</div></div></div>`;
     setFoot(foot, boardText('ja', 'allNormal')); return;
   }
   const cards = cur.map(id => {
@@ -362,10 +378,10 @@ function paintPanels() {
       <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>${sectionIn(id, lang) ? `<small class="psec">${esc(sectionIn(id, lang))}</small>` : ''}
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div>${trainCount(id, lang)}</div></div></div>`;
   }).join('');
-  const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per ? weatherPanel() : ''}</div>`;
+  const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per && S.kinds.weather ? weatherPanel() : ''}</div>`;
   setFoot(foot, items.map(tickerText).join('      '));
 }
-function paintBoard() { if ($('#board')) paintPanels(); }
+function paintBoard() { if ($('#board')) { paintPanels(); hostPush(); } }
 // 下の流れる文章: 文字数や遅延の数に関わらず一定の速さ(px/秒)で流す
 const TICK_SPEED = 140;
 function fixTickSpeed() {
@@ -398,13 +414,71 @@ function boardFoot(text) {
   return `<span class="tick"><span>${esc(text)}</span></span><span class="bprog${S.boardPlay ? ' run' : ''}"></span>`;
 }
 function boardStep(d = 1) {
-  const n = boardItems().length || 1;
+  const n = boardPages().length || 1;
   S.boardIdx = (S.boardIdx + d + n) % n; S.boardLang = (S.boardLang + 1) % plow().length; S.boardTick++;
   paintBoard();
 }
 function startBoardTimer() {
   clearInterval(boardTimer);
   if (S.view === 'board' && S.boardPlay) boardTimer = setInterval(() => boardStep(1), BOARD_MS);
+}
+
+// ---------- リモコン(Firestore) ----------
+let hostCode = '', hostOn = false, lastCmd = null, firstSnap = true, hostT = 0;
+const bcode = () => { let c = ''; try { c = localStorage.getItem('bcode') || ''; } catch {} if (!RM.validCode(c)) { c = RM.newCode(); try { localStorage.setItem('bcode', c); } catch {} } return c; };
+function hostState() {
+  return { page: S.pageInfo || '', playing: !!S.boardPlay, kinds: S.kinds, group: S.boardGroup, lang: S.boardLang % plow().length,
+    langs: plow().map(l => LANG_LABEL[l] || l), groups: [{ id: 'all', n: 'すべて' }, ...Object.keys(GROUPS).map(k => ({ id: k, n: GROUPS[k].ja }))] };
+}
+function hostPush() { if (hostOn) RM.pushState(hostCode, hostState()).catch(() => {}); }
+async function startHost() {
+  if (hostOn || !RM.configured) return;
+  hostCode = bcode(); hostOn = true;
+  try {
+    await RM.watchBoard(hostCode, async d => {
+      if (firstSnap) { firstSnap = false; lastCmd = d?.cmd?.id || null; return; }
+      const c = d?.cmd; if (!c || c.id === lastCmd) return; lastCmd = c.id;
+      if (c.type === 'next') { boardStep(1); startBoardTimer(); }
+      else if (c.type === 'prev') { boardStep(-1); startBoardTimer(); }
+      else if (c.type === 'toggle') { S.boardPlay = !S.boardPlay; if (S.view === 'board') mount(); }
+      else if (c.type === 'refresh') { await loadData(); paintBoard(); }
+      else if (c.type === 'group') { S.boardGroup = c.val; S.boardIdx = 0; if (S.view === 'board') mount(); }
+      else if (c.type === 'lang') { S.boardLang = +c.val || 0; paintBoard(); }
+      else if (c.type === 'kind') { S.kinds[c.val.k] = !!c.val.on; try { localStorage.setItem('bkinds', JSON.stringify(S.kinds)); } catch {} S.boardIdx = 0; paintBoard(); }
+      hostPush();
+    });
+    await RM.watchAds(hostCode, list => { if (list) { S.ads = list; if (S.view === 'board') paintBoard(); } });
+    hostPush(); clearInterval(hostT); hostT = setInterval(hostPush, 30000);
+  } catch (e) { console.warn('remote host failed', e); hostOn = false; }
+}
+async function openRemote() {
+  if (!RM.configured) return alert('Firebaseが未設定です。');
+  startHost();
+  const code = hostCode || bcode(), url = new URL(`remote.html?c=${code}`, location.href).href;
+  const m = document.createElement('div'); m.className = 'rmodal';
+  m.innerHTML = `<div class="rbox"><button class="ib rx" aria-label="閉じる">✕</button><h3>リモコン</h3>
+    <p>別の端末で下のQRを読み取るか、リモコンのページでコードを入力します。</p>
+    <div class="rcode">${code}</div><div class="rqr"></div><p><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>
+    <button class="btn tonal" data-rnew>新しいコードにする</button>
+    <h3>広告画像</h3><p class="note">全画面の表示に、遅延・天気と一緒に切り替えて出ます。画像は自動で縮小します。</p>
+    <div class="radlist"></div><input type="file" accept="image/*" multiple hidden class="rfile"><button class="btn tonal" data-radd>画像を追加</button><p class="err rerr"></p></div>`;
+  document.body.appendChild(m);
+  RM.qrSvg(url).then(v => { m.querySelector('.rqr').innerHTML = v; }).catch(() => { m.querySelector('.rqr').textContent = '(QRを作れませんでした。URLかコードを使ってください)'; });
+  const paintAds = () => { m.querySelector('.radlist').innerHTML = S.ads.map(a => `<span class="rad"><img src="${a.d}" alt=""><button data-rdel="${esc(a.id)}">削除</button></span>`).join('') || '<small>まだありません</small>'; };
+  paintAds();
+  let un = null; const close = () => { un && un(); m.remove(); };
+  RM.watchAds(hostCode, list => { if (list) { S.ads = list; paintAds(); } }).then(u => { un = u; }).catch(() => { m.querySelector('.rerr').textContent = 'Firebaseに接続できません。'; });
+  m.addEventListener('click', async e => {
+    if (e.target === m || e.target.closest('.rx')) return close();
+    if (e.target.closest('[data-rnew]')) { if (confirm('今のコードは使えなくなります。よろしいですか?')) { try { localStorage.setItem('bcode', RM.newCode()); } catch {} close(); alert('ページを再読み込みしてから、もう一度開いてください。'); location.reload(); } return; }
+    if (e.target.closest('[data-radd]')) return m.querySelector('.rfile').click();
+    const d = e.target.closest('[data-rdel]'); if (d) RM.delAd(hostCode, d.dataset.rdel);
+  });
+  m.querySelector('.rfile').addEventListener('change', async e => {
+    m.querySelector('.rerr').textContent = '';
+    for (const f of e.target.files) { try { await RM.addAd(hostCode, await RM.fileToAd(f)); } catch (x) { m.querySelector('.rerr').textContent = x.message; } }
+    e.target.value = '';
+  });
 }
 
 // ---------- 設定 ----------
@@ -559,6 +633,7 @@ function settingsView() {
   <div class="groupbox"><div class="gl col"><span>駅表示の言語(下段・上段は常に日本語)</span><small>オンの言語が順番に切り替わります。▲▼で順番を変更</small></div>${langRows()}</div>
   ${AI.aiAvailable ? `<div class="groupbox"><div class="gl"><span>AI翻訳で原因文を補う<br><small>辞書にない案内文だけを、下段の言語へAIが翻訳(誤訳の可能性あり・「AI」と表示)</small></span><button class="switch${S.aiText ? ' on' : ''}" role="switch" aria-checked="${S.aiText}" data-aitext="1"><i></i></button></div>
   <div class="gl col"><span>好きな言語を追加(AI)</span><div class="addlang"><input id="aiLangName" placeholder="例: Español / Français / हिन्दी / Tagalog" aria-label="言語名"><button class="btn tonal" data-addlang="1">追加</button></div><small>${esc(S.aiMsg || '固定文言をAIがまとめて翻訳し、この端末に保存します')}</small></div></div>` : '<div class="groupbox"><div class="gl col"><span>AI翻訳(Firebase AI Logic)</span><small>Firebaseを設定すると、好きな言語の追加と、案内文のAI翻訳が使えます</small></div></div>'}
+  <div class="groupbox"><div class="gl"><span>駅表示のリモコンと広告画像<br><small>別の端末から操作するコード・QR、全画面に出す広告画像の追加と削除</small></span><button class="btn tonal" data-b="remote">開く</button></div></div>
   <p class="credit">運行情報: 公共交通オープンデータセンター(東京都交通局・横浜市交通局・首都圏新都市鉄道・東京メトロ・JR東日本ほか) / 地震情報: P2P地震情報 / 天気: 気象庁 / 営業キロ・駅名データ: <a href="https://kippu-navi.com/" target="_blank" rel="noopener">きっぷナビ</a>(JR時刻表を参照) / 地図: © OpenStreetMap contributors</p>`;
 }
 function langRows() {
@@ -584,7 +659,7 @@ function paint() {
   else if (S.view === 'route' || S.view === 'myroute') { renderRtOut(); renderMy(); }
   else paintSettings();
 }
-function afterMount() { if (S.view === 'board') startBoardTimer(); if (S.view === 'route') loadNet(); }
+function afterMount() { if (S.view === 'board') { startBoardTimer(); startHost(); } if (S.view === 'route') loadNet(); }
 
 // ---------- イベント ----------
 document.addEventListener('click', async e => {
@@ -628,6 +703,7 @@ document.addEventListener('click', async e => {
     if (b === 'next') { boardStep(1); startBoardTimer(); }
     else if (b === 'prev') { boardStep(-1); startBoardTimer(); }
     else if (b === 'play') { S.boardPlay = !S.boardPlay; mount(); }
+    else if (b === 'remote') openRemote();
     else if (b === 'full') { const el = $('#board'); (document.fullscreenElement ? document.exitFullscreen() : el?.requestFullscreen?.()); }
     return;
   }
