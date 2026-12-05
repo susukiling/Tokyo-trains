@@ -431,8 +431,4 @@ body[data-page="home"] { background: #060d18; }
 .wkl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;flex:1}
 .wkl li{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:rgba(0,0,0,.04);border-radius:14px;padding:6px 2px;font-size:min(5cqh,2.6cqw,30px)}
 .wkl .wi{width:2.1em;height:2.1em}.wkl small{font-size:.6em;opacity:.8}
-/* レーダー */
-.pgrid.radarpage{grid-template-columns:1fr;grid-template-rows:1fr;position:relative;background:#cfd8dc}#radar{width:100%;height:100%;min-height:0}
-.radhud{position:absolute;left:10px;top:10px;z-index:500;background:rgba(0,0,0,.72);color:#fff;border-radius:12px;padding:8px 14px;display:flex;flex-direction:column;gap:2px;font-size:clamp(14px,1.8vw,24px)}.radhud span{font-size:.8em;opacity:.9}
-.radlg{display:block;height:8px;border-radius:4px;margin-top:4px;background:linear-gradient(90deg,#b3d9ff,#2a7de1,#00a850,#ffd400,#ff7a00,#e60012,#a000a0)}
 .wxtbl{font-size:clamp(16px,2.1vw,32px)!important;flex:1}.wxtbl thead tr.sub th{font-size:.55em}.wxtbl tbody td,.wxtbl tbody th{padding:.3em}
