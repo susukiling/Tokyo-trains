@@ -1,0 +1,28 @@
+name: update-fares
+on:
+  workflow_dispatch:
+  schedule: [{ cron: '30 18 * * *' }]
+permissions: { contents: write }
+concurrency: { group: update-fares, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: build
+        env:
+          ODPT_TOKEN: ${{ secrets.ODPT_TOKEN }}
+          ODPT_CHALLENGE_TOKEN: ${{ secrets.ODPT_CHALLENGE_TOKEN }}
+        run: node scripts/build-fares.mjs
+      - name: publish to data branch
+        run: |
+          git fetch -f origin +data:refs/remotes/origin/data || true
+          mkdir -p /tmp/out && cd /tmp/out && git init -q -b data && git config user.name "delay-bot" && git config user.email "bot@users.noreply.github.com"
+          git -C "$GITHUB_WORKSPACE" show origin/data:delay.json > delay.json 2>/dev/null || true
+          git -C "$GITHUB_WORKSPACE" show origin/data:network.json > network.json 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE"/data/fares.json "$GITHUB_WORKSPACE"/data/timetable.json .
+          git add -A . && git commit -q -m "update fares/timetable"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
