@@ -272,13 +272,15 @@ function newsItems() {
   const out = [];
   for (const l of LINES) if (statusOf(l.id) === 'suspended' && (S.boardGroup === 'all' || l.grp === S.boardGroup)) out.push({ tag: '運転見合わせ', text: `${l.ja}は運転を見合わせています。`, cls: 'bad' });
   for (const w of S.warn || []) if (w.text) out.push({ tag: `気象情報 ${w.n}`, text: w.text, cls: 'warn' });
+  const ok = new Set(S.newsOk || []);
+  for (const n of S.aiNews?.items || []) if (ok.has(n.id)) out.push({ tag: 'AI要約', text: `${n.title}: ${n.summary}`, cls: 'ai', ai: true });
   return out;
 }
-const newsTick = () => newsItems().map(n => `＜${n.tag}＞ ${n.text}`);
+const newsTick = () => newsItems().filter(n => !n.ai).map(n => `＜${n.tag}＞ ${n.text}`);
 const footText = items => { const a = [...items.map(tickerText), ...newsTick()]; return a.length ? a.join('      ') : boardText('ja', 'allNormal'); };
 function newsPage() {
-  const it = newsItems().slice(0, 7);
-  return `<div class="pnl wxd"><div class="pbody"><small class="psec">お知らせ ・ 運転見合わせと気象情報</small><ul class="newsl">${it.map(n => `<li class="${n.cls}"><b>${esc(n.tag)}</b><span>${esc(n.text)}</span></li>`).join('')}</ul><small class="src">出典: 気象庁</small></div></div>`;
+  const it = newsItems().slice(0, 6);
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">お知らせ ・ 運転見合わせと気象情報</small><ul class="newsl">${it.map(n => `<li class="${n.cls}"><b>${esc(n.tag)}</b><span>${esc(n.text)}</span></li>`).join('')}</ul>${it.some(n => n.ai) ? `<small class="src">AI要約(誤りを含む場合があります)。出典: ${esc((S.aiNews?.sources || []).slice(0, 4).map(x => x.t).filter(Boolean).join(' / '))}</small>${S.aiNews?.entry ? `<iframe class="gse" sandbox srcdoc="${esc(S.aiNews.entry)}" title="Google検索"></iframe>` : ''}` : ''}<small class="src">出典: 気象庁${it.some(n => n.ai) ? '、Google検索' : ''}</small></div></div>`;
 }
 function boardPages() {
   const ids = boardItems(), pages = [];
@@ -472,6 +474,7 @@ async function startHost() {
   hostCode = bcode(); hostOn = true;
   try {
     await RM.watchBoard(hostCode, async d => {
+      const ok0 = JSON.stringify(S.newsOk || []); S.newsOk = d?.newsOk || []; if (ok0 !== JSON.stringify(S.newsOk) && S.view === 'board') paintBoard();
       if (firstSnap) { firstSnap = false; lastCmd = d?.cmd?.id || null; return; }
       const c = d?.cmd; if (!c || c.id === lastCmd) return; lastCmd = c.id;
       if (c.type === 'next') { boardStep(1); startBoardTimer(); }
@@ -480,6 +483,7 @@ async function startHost() {
       else if (c.type === 'refresh') { await loadData(); paintBoard(); }
       else if (c.type === 'group') { S.boardGroup = c.val; S.boardIdx = 0; if (S.view === 'board') mount(); }
       else if (c.type === 'lang') { S.boardLang = +c.val || 0; paintBoard(); }
+      else if (c.type === 'news') { const set = new Set(S.newsOk || []); c.val.on ? set.add(c.val.id) : set.delete(c.val.id); S.newsOk = [...set]; RM.setNewsOk(hostCode, S.newsOk).catch(() => {}); paintBoard(); }
       else if (c.type === 'kind') { S.kinds[c.val.k] = !!c.val.on; try { localStorage.setItem('bkinds', JSON.stringify(S.kinds)); } catch {} S.boardIdx = 0; paintBoard(); }
       hostPush();
     });
@@ -791,6 +795,8 @@ startQuake(showQuake);
 window.__demoQuake = () => showQuake(demoQuake());   // 確認用: コンソールから呼べる
 const refreshWeather = () => loadCities().then(c => { S.cities = c; if (S.view === 'board') paintBoard(); }).catch(() => {});
 refreshWeather(); setInterval(refreshWeather, 30 * 60_000);
+const refreshAiNews = () => fetch(`${DATA_BASE}news.json?t=${Math.floor(Date.now() / 300000)}`).then(r => r.ok ? r.json() : null).then(j => { if (j) { S.aiNews = j; if (S.view === 'board') paintBoard(); } }).catch(() => {});
+refreshAiNews(); setInterval(refreshAiNews, 10 * 60_000);
 const refreshWarn = () => loadWarnings().then(w => { S.warn = w; if (S.view === 'board') paintBoard(); }).catch(() => {});
 refreshWarn(); setInterval(refreshWarn, 5 * 60_000);
 

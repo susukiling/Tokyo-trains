@@ -63,6 +63,7 @@ nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;al
   <div class="card"><h2>何を表示する?</h2><div id="kinds"></div></div>
   <div class="card"><h2>どの会社の情報?</h2><div class="chips scrollx" id="groups"></div></div>
   <div class="card"><h2>下の段の言語</h2><div class="chips" id="langs"></div></div>
+  <div class="card"><h2>AIが見つけたニュース候補</h2><p class="msg" style="text-align:left">AIがGoogle検索で調べた要約です。誤りを含むことがあります。出典を確認して、表示してよいものだけオンにしてください。</p><div id="news"></div><div id="nsrc" class="msg" style="text-align:left"></div></div>
  </section>
  <section data-tab="ads" hidden>
   <div class="card"><h2>広告画像(<span id="adn">0</span>枚)</h2><div class="ads" id="ads"></div><p class="msg err" id="aerr"></p><input id="file" type="file" accept="image/*" multiple hidden>
@@ -94,7 +95,7 @@ async function connect(c) {
     unsub.push(await watchBoard(code, (d, e) => {
       clearTimeout(timer);
       if (e) { view(false); return msg('接続を拒否されました(Firebaseのルールと匿名ログインを確認)', true); }
-      view(true); S = d?.state || null; window.__at = d?.stateAt; render(d?.stateAt);
+      view(true); NOK = d?.newsOk || []; renderNews(); S = d?.state || null; window.__at = d?.stateAt; render(d?.stateAt);
     }));
     unsub.push(await watchAds(code, renderAds));
     try { localStorage.setItem('rcode', code); } catch {}
@@ -111,6 +112,16 @@ function render(at) {
   $('#groups').innerHTML = (S.groups || []).map(g => `<button class="chip${S.group === g.id ? ' on' : ''}" data-g="${esc(g.id)}">${esc(g.n)}</button>`).join('');
   $('#langs').innerHTML = (S.langs || []).map((l, i) => `<button class="chip${S.lang === i ? ' on' : ''}" data-l="${i}">${esc(l)}</button>`).join('');
 }
+let AIN = null, NOK = [];
+const DATA = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/news.json';
+async function loadNews() { try { const r = await fetch(DATA + '?t=' + Math.floor(Date.now() / 120000)); AIN = r.ok ? await r.json() : null; } catch { AIN = null; } renderNews(); }
+function renderNews() {
+  const el = $('#news'); if (!el) return;
+  if (!AIN?.items?.length) { el.innerHTML = '<p class="msg" style="text-align:left">いまは候補がありません。</p>'; $('#nsrc').innerHTML = ''; return; }
+  el.innerHTML = AIN.items.map(n => `<button class="sw${NOK.includes(n.id) ? ' on' : ''}" data-n="${esc(n.id)}"><b>${esc(n.title)}<small>${esc(n.summary)}</small></b><i class="tg"></i></button>`).join('');
+  $('#nsrc').innerHTML = '出典: ' + (AIN.sources || []).slice(0, 6).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.t || s.u)}</a>`).join(' / ') + `<br>更新 ${esc((AIN.updatedAt || '').slice(0, 16).replace('T', ' '))}(UTC)`;
+}
+loadNews(); setInterval(loadNews, 120000);
 function renderAds(list) {
   $('#adn').textContent = (list || []).length;
   $('#ads').innerHTML = (list || []).map(a => `<div class="ad"><img src="${a.d}" alt=""><button data-del="${esc(a.id)}" aria-label="削除"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>`).join('') + '<button class="add" id="addad"><b>＋</b>画像を追加</button>';
@@ -124,6 +135,7 @@ document.addEventListener('click', async e => {
   if (b.dataset.c === 'refresh') { const r = $('#rs'); r.style.animation = 'sp 1s linear infinite'; setTimeout(() => r.style.animation = 'none', 1500); return cmd('refresh', null, '更新しました'); }
   if (b.dataset.c) return cmd(b.dataset.c, null, b.dataset.c === 'toggle' ? (S?.playing ? '静止しました' : '再開しました') : '');
   if (b.dataset.k) { const on = !S?.kinds?.[b.dataset.k]; if (S) { S.kinds = { ...S.kinds, [b.dataset.k]: on }; render(Date.now()); } return cmd('kind', { k: b.dataset.k, on }, on ? '表示します' : '表示をやめました'); }
+  if (b.dataset.n) { const on = !NOK.includes(b.dataset.n); NOK = on ? [...NOK, b.dataset.n] : NOK.filter(x => x !== b.dataset.n); renderNews(); return cmd('news', { id: b.dataset.n, on }, on ? '表示します' : '表示をやめました'); }
   if (b.dataset.g) { if (S) { S.group = b.dataset.g; render(Date.now()); } return cmd('group', b.dataset.g, '切り替えました'); }
   if (b.dataset.l) { if (S) { S.lang = +b.dataset.l; render(Date.now()); } return cmd('lang', +b.dataset.l, '切り替えました'); }
   if (b.dataset.del && confirm('この広告画像を削除しますか?')) { buzz(); delAd(code, b.dataset.del).then(() => toast('削除しました')); }

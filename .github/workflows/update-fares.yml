@@ -24,6 +24,7 @@ jobs:
             rm -rf /tmp/out && mkdir -p /tmp/out && cd /tmp/out && git init -q -b data && git config user.name "delay-bot" && git config user.email "bot@users.noreply.github.com"
             git -C "$GITHUB_WORKSPACE" show origin/data:delay.json > delay.json 2>/dev/null || true
             git -C "$GITHUB_WORKSPACE" show origin/data:network.json > network.json 2>/dev/null || true
+            git -C "$GITHUB_WORKSPACE" show origin/data:news.json > news.json 2>/dev/null || rm -f news.json
             cp "$GITHUB_WORKSPACE"/data/fares.json "$GITHUB_WORKSPACE"/data/timetable.json .
             git add -A . && git commit -q -m "update fares/timetable"
             git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data && break

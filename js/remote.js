@@ -52,3 +52,4 @@ export function qrSvg(text) {
     const s = document.createElement('script'); s.src = QR_SRC; s.onload = run; s.onerror = ng; document.head.appendChild(s);
   });
 }
+export async function setNewsOk(code, ids) { const f = await load(); await f.fs.setDoc(bdoc(f, code), { newsOk: ids }, { merge: true }); }
