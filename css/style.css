@@ -461,3 +461,6 @@ body[data-page="home"] { background: #060d18; }
 .tick em.tk-warn { color: #ff9500; }
 @keyframes tkblink { 50% { opacity: .15; } }
 @media (prefers-reduced-motion: reduce) { .tick em.tk-bad { animation: none; } }
+/* 全画面: ページ上部の見出し(お知らせ・天気など)を大きく */
+.board.fs .wxd > .pbody > .psec, .board.fs .wxpage .pbody > .psec { font-size: clamp(28px, 3vw, 52px); font-weight: 700; color: #1a1a1a; margin-bottom: 8px; }
+.board.fs .pnl:not(.wxd) .psec { font-size: clamp(20px, 2.2vw, 36px); }
