@@ -843,7 +843,7 @@ function pushBox() {
     <small class="err" id="pushMsg">${esc(S.pushMsg || '')}</small></div></div>`;
 }
 function settingsView() {
-  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>画面の明るさ</span><div class="seg" role="group" aria-label="画面の明るさ">${[['auto', '自動'], ['light', 'ライト'], ['dark', 'ダーク']].map(([k, n]) => `<button data-theme="${k}" class="${THEME() === k ? 'on' : ''}">${n}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
+  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>画面の明るさ</span><div class="seg" role="group" aria-label="画面の明るさ">${[['auto', '自動'], ['light', 'ライト'], ['dark', 'ダーク']].map(([k, n]) => `<button data-themeset="${k}" class="${THEME() === k ? 'on' : ''}">${n}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
   <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
   <div class="groupbox"><div class="gl col"><span>デモモード(ダミーデータで表示を確認)</span><div class="chips">${[['off', '実データ'], ['delay', '遅延'], ['suspend', '運転見合わせ'], ['normal', '全線平常'], ['quake', '地震']].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${n}</button>`).join('')}</div></div>
   <div class="gl"><span>地震情報の自動表示(関東・震度3以上)</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${S.quakeOn ? 'オン' : 'オフ'}</button></div></div>
@@ -902,7 +902,7 @@ document.addEventListener('click', async e => {
   }
   if ((x = g('[data-pushopt]'))) { const p = PUSH.loadPrefs(); p[x.dataset.pushopt] = !p[x.dataset.pushopt]; PUSH.sync(p).catch(() => {}); return mount(); }
   if ((x = g('[data-pushdel]'))) { const p = PUSH.loadPrefs(); p.lines = p.lines.filter(i => i !== x.dataset.pushdel); PUSH.sync(p).catch(() => {}); return mount(); }
-  if ((x = g('[data-theme]'))) { applyTheme(x.dataset.theme); return mount(); }
+  if ((x = g('[data-themeset]'))) { applyTheme(x.dataset.themeset); return mount(); }
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
   if ((x = g('[data-demo]'))) { S.demo = x.dataset.demo; store.set('demo', S.demo); await loadData(); if (S.demo === 'quake') showQuake(demoQuake()); return mount(); }
