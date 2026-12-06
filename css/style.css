@@ -190,10 +190,10 @@ body[data-page="home"] { background: #060d18; }
 .bright .zoomctl { display: none; }
 .bigband { margin: auto; text-align: center; padding: 40px; color: #111; } .bigband span { display: block; font-size: 52px; font-weight: 700; border-left: 16px solid var(--c); padding-left: 20px; text-align: left; } .bigband em { display: block; margin-top: 12px; opacity: .7; font-style: normal; font-size: 22px; }
 .bfoot { grid-column: 1 / -1; position: relative; display: flex; align-items: center; background: #0a0a0a; color: #fff; overflow: hidden; }
-.tick { display: block; width: 100%; white-space: nowrap; overflow: hidden; } .tick span { display: inline-block; padding-left: 100%; font-size: 40px; font-weight: 500; animation: marquee 12s linear infinite; }
+.tick { display: block; width: 100%; white-space: nowrap; overflow: hidden; } .tick > span { display: inline-block; padding-left: 100%; font-size: 40px; font-weight: 500; animation: marquee 12s linear infinite; }
 @keyframes marquee { to { transform: translateX(-100%); } }
 .bprog { position: absolute; left: 0; top: 0; height: 3px; background: #3ddc84; width: 0; } .bprog.run { animation: prog 9s linear forwards; } @keyframes prog { to { width: 100%; } }
-.board.fs { border: 0; border-radius: 0; width: 100vw; height: 100vh; grid-template-rows: 1fr 96px; } .board.fs .tick span { font-size: 56px; }
+.board.fs { border: 0; border-radius: 0; width: 100vw; height: 100vh; grid-template-rows: 1fr 96px; } .board.fs .tick > span { font-size: 56px; }
 
 /* ---- 模式図(JR): カプセル型の駅名 ---- */
 .map.pillmap .bg { fill: #f6f6f6; }
@@ -455,3 +455,9 @@ body[data-page="home"] { background: #060d18; }
 .wxview .wxtbl{min-width:0;font-size:clamp(11px,3.1vw,20px)!important}.wxview .wxtbl .wi{width:1.5em;height:1.5em}.wxview .wxtbl th,.wxview .wxtbl td{padding:.25em .1em}
 
 .board.fs, .board:fullscreen, .board:-webkit-full-screen { padding-top: max(env(safe-area-inset-top, 0px), 68px) !important; }
+
+.tick em { font-style: normal; font-weight: 700; }
+.tick em.tk-bad { color: #ff3b30; animation: tkblink 1s steps(1, end) infinite; }
+.tick em.tk-warn { color: #ff9500; }
+@keyframes tkblink { 50% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .tick em.tk-bad { animation: none; } }

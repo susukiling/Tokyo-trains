@@ -277,8 +277,13 @@ function newsItems() {
   for (const n of S.aiNews?.items || []) if (ok.has(n.id)) out.push({ tag: 'AI要約', text: `${n.title}: ${n.summary}`, cls: 'ai', ai: true });
   return out;
 }
-const newsTick = () => newsItems().filter(n => !n.ai).map(n => `＜${n.tag}＞ ${n.text}`);
-const footText = items => { const a = [...items.map(tickerText), ...newsTick()]; return a.length ? a.join('      ') : boardText('ja', 'allNormal'); };
+const newsTick = () => newsItems().filter(n => !n.ai).map(n => ({ t: `＜${n.tag}＞ ${n.text}`, c: n.cls === 'bad' ? 'tk-bad' : '' }));
+// 下の流れる文章(HTML)。運転見合わせは赤の点滅、遅延は橙(点滅なし)
+const footText = items => {
+  const a = [...items.map(id => ({ t: tickerText(id), c: { suspended: 'tk-bad', resumed: 'tk-warn', other: '', }[statusOf(id)] ?? 'tk-warn' })), ...newsTick()];
+  if (!a.length) return esc(boardText('ja', 'allNormal'));
+  return a.map(x => x.c ? `<em class="${x.c}">${esc(x.t)}</em>` : esc(x.t)).join('      ');
+};
 function newsPage() {
   const it = newsItems().slice(0, 6);
   return `<div class="pnl wxd"><div class="pbody"><small class="psec">お知らせ ・ 運転見合わせと気象情報</small><ul class="newsl">${it.map(n => `<li class="${n.cls}"><b>${esc(n.tag)}</b><span>${esc(n.text)}</span></li>`).join('')}</ul>${it.some(n => n.ai) ? `<small class="src">AI要約(誤りを含む場合があります)。出典: ${esc((S.aiNews?.sources || []).slice(0, 4).map(x => x.t).filter(Boolean).join(' / '))}</small>${S.aiNews?.entry ? `<iframe class="gse" sandbox srcdoc="${esc(S.aiNews.entry)}" title="Google検索"></iframe>` : ''}` : ''}<small class="src">出典: 気象庁${it.some(n => n.ai) ? '、Google検索' : ''}</small></div></div>`;
@@ -450,7 +455,7 @@ function setFoot(foot, text) {
       sp.dataset.bound = '1';
       sp.addEventListener('animationiteration', () => {
         if (footPending == null) return;
-        sp.textContent = footPending; foot.dataset.t = footPending; footPending = null; fixTickSpeed();
+        sp.innerHTML = footPending; foot.dataset.t = footPending; footPending = null; fixTickSpeed();
       });
     }
     return;
@@ -459,7 +464,7 @@ function setFoot(foot, text) {
 }
 function boardFoot(text) {
   setTimeout(fixTickSpeed, 0);
-  return `<span class="tick"><span>${esc(text)}</span></span><span class="bprog${S.boardPlay ? ' run' : ''}"></span>`;
+  return `<span class="tick"><span>${text}</span></span><span class="bprog${S.boardPlay ? ' run' : ''}"></span>`;
 }
 let stepT = 0;
 function boardStep(d = 1) {
