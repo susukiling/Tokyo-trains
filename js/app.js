@@ -339,9 +339,10 @@ function boardView() {
     <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright" hidden></div><div id="bfoot" class="bfoot"></div></div>`;
 }
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
-const unann = id => !!S.data?.lines?.[id]?.u;   // 列車位置からの判定のみ(JR未発表)
+const unann = id => !!S.data?.lines?.[id]?.u;
+const coWord = (id, lang) => { const l = LINE_BY_ID[id]; return l.co === 'jre' ? 'JR' : companyName(l, lang === 'ja' ? 'ja' : 'en'); };   // 列車位置からの判定のみ(JR未発表)
 const causeIn = (id, lang) => {
-  if (unann(id)) return { ja: 'JR未発表', en: 'Not announced by JR yet', ko: 'JR 미발표', zh: 'JR尚未发布', 'zh-tw': 'JR尚未發布', mn: 'JR зарлаагүй', az: 'JR elan etməyib', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.unann])) }[lang] || '';
+  if (unann(id)) { const m = { ja: 'JR未発表', en: 'Not announced by JR yet', ko: 'JR 미발표', zh: 'JR尚未发布', 'zh-tw': 'JR尚未發布', mn: 'JR зарлаагүй', az: 'JR elan etməyib', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.unann])) }[lang] || ''; return LINE_BY_ID[id].co === 'jre' ? m : m.replace(/JR/g, coWord(id, lang)); }
   const ja = noteOf(id, 'ja');
   if (lang === 'ja') {
     if (!ja) return '';
@@ -831,7 +832,7 @@ function settingsView() {
   <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
   <div class="groupbox"><div class="gl col"><span>デモモード(ダミーデータで表示を確認)</span><div class="chips">${[['off', '実データ'], ['delay', '遅延'], ['suspend', '運転見合わせ'], ['normal', '全線平常'], ['quake', '地震']].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${n}</button>`).join('')}</div></div>
   <div class="gl"><span>地震情報の自動表示(関東・震度3以上)</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${S.quakeOn ? 'オン' : 'オフ'}</button></div></div>
-  <div class="groupbox"><div class="gl"><span>JRが発表していない遅延も表示<br><small>列車の位置データだけで判定した遅延(原因は「JR未発表」)</small></span><button class="switch${S.showUnann ? ' on' : ''}" role="switch" aria-checked="${S.showUnann}" data-unann="1"><i></i></button></div></div>
+  <div class="groupbox"><div class="gl"><span>鉄道会社が発表していない遅延も表示<br><small>列車の位置データだけで判定した遅延(原因は「〇〇未発表」。位置データを公開している会社のみ)</small></span><button class="switch${S.showUnann ? ' on' : ''}" role="switch" aria-checked="${S.showUnann}" data-unann="1"><i></i></button></div></div>
   <div class="groupbox"><div class="gl col"><span>駅表示の言語(下段・上段は常に日本語)</span><small>オンの言語が順番に切り替わります。▲▼で順番を変更</small></div>${langRows()}</div>
   ${AI.aiAvailable ? `<div class="groupbox"><div class="gl"><span>AI翻訳で原因文を補う<br><small>辞書にない案内文だけを、下段の言語へAIが翻訳(誤訳の可能性あり・「AI」と表示)</small></span><button class="switch${S.aiText ? ' on' : ''}" role="switch" aria-checked="${S.aiText}" data-aitext="1"><i></i></button></div>
   <div class="gl col"><span>好きな言語を追加(AI)</span><div class="addlang"><input id="aiLangName" placeholder="例: Español / Français / हिन्दी / Tagalog" aria-label="言語名"><button class="btn tonal" data-addlang="1">追加</button></div><small>${esc(S.aiMsg || '固定文言をAIがまとめて翻訳し、この端末に保存します')}</small></div></div>` : '<div class="groupbox"><div class="gl col"><span>AI翻訳(Firebase AI Logic)</span><small>Firebaseを設定すると、好きな言語の追加と、案内文のAI翻訳が使えます</small></div></div>'}

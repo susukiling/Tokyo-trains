@@ -140,6 +140,38 @@ if (jrKey) {
   } catch (e) { console.warn('odpt-challenge failed:', e.message); }
 }
 
+// JR以外: 各社の列車ロケーション(odpt:Train)の遅れ秒数から、会社が発表していない遅延も判定する。
+// どの会社が列車位置を公開しているかは実行ログ(「train-pos」行)に出す。公開していない会社・遅れ秒数がない会社は何もしない
+const TRAIN_OPS = ['TokyoMetro', 'Toei', 'Tokyu', 'Keikyu', 'Keio', 'Tobu', 'Seibu', 'Odakyu', 'Sotetsu', 'Keisei', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'TWR'];
+const lineByRailway = rw => { const suf = (rw || '').split('.').pop(); return LINES.find(l => l.odpt === rw)?.id || INFO_MAP[suf] || null; };
+const posUsed = new Set();
+for (const [key, base] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org'], [jrKey, 'https://api-challenge.odpt.org']]) {
+  if (!key) continue;
+  for (const op of TRAIN_OPS) {
+    try {
+      const trains = await getJson(`${base}/api/v4/odpt:Train?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${key}`);
+      const withDelay = trains.filter(x => typeof x['odpt:delay'] === 'number').length;
+      console.log(`train-pos ${base.includes('challenge') ? 'challenge' : 'standard'} ${op}: trains=${trains.length} withDelay=${withDelay}`);
+      if (trains.length < 3 || !withDelay || posUsed.has(op)) continue;
+      const by = {}, unmapped = new Set();
+      for (const x of trains) {
+        const rw = x['odpt:railway'] || '', id = lineByRailway(rw); if (!id) { unmapped.add(rw.split(':').pop()); continue; }
+        const o = (by[id] ||= { n: 0, late: 0, max: 0 }); o.n++;
+        const d = x['odpt:delay'] || 0; if (d >= 300) o.late++; o.max = Math.max(o.max, d);
+      }
+      if (unmapped.size) console.log(`train-pos ${op}: 路線に対応づけできない railway: ${[...unmapped].join(' ')}`);
+      for (const [id, o] of Object.entries(by)) {
+        if (result.lines[id] && result.lines[id].s !== 'normal') continue;
+        const late = o.late >= 2 || (o.late >= 1 && o.late / o.n >= 0.25), mins = Math.round(o.max / 60);
+        result.lines[id] = late
+          ? { s: 'delay', t: `${o.late}本の列車に遅れが出ています(最大約${mins}分)。`, te: `${o.late} trains are delayed (up to about ${mins} min).`, u: 1 }
+          : (result.lines[id] || { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.' });
+      }
+      posUsed.add(op); result.sources.push('odpt-train-' + op); result.ok = true;
+    } catch (e) { console.warn(`train-pos ${op} failed:`, e.message.slice(0, 120)); }
+  }
+}
+
 // チャレンジ枠の運行情報(odpt:TrainInformation): JR東日本・東急・京急・京王・東武・西武など。原因/区間/状態の項目あり
 const jrId = suf => JR_MAP[suf];
 const planned = t => /\d{1,2}月\d{1,2}日/.test(t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248))) && !/\d{1,2}時\d{1,2}分頃/.test(t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)));
