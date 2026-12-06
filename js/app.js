@@ -1,5 +1,6 @@
 import { LINES, LINE_BY_ID, COMPANIES, GROUPS, companyName } from './lines.js';
 import * as SND from './sound.js';
+import * as PUSH from './push.js';
 import * as LA from './localads.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
@@ -827,8 +828,22 @@ const saveMy = () => { store.set('myroutes', S.myroutes); if (S.user) savePrefs(
 const THEME = () => { try { return localStorage.getItem('theme') || 'auto'; } catch { return 'auto'; } };
 const applyTheme = v => { const r = document.documentElement; v === 'auto' ? r.removeAttribute('data-theme') : r.setAttribute('data-theme', v); try { localStorage.setItem('theme', v); } catch {} };
 applyTheme(THEME());
+function pushBox() {
+  const p = PUSH.loadPrefs(), on = p.on;
+  const sw = (k, n) => `<button class="fchip${p[k] ? ' on' : ''}" data-pushopt="${k}">${n}: ${p[k] ? 'オン' : 'オフ'}</button>`;
+  return `<div class="groupbox"><div class="gl col"><span>プッシュ通知(アプリを閉じていても届きます)</span>
+    <small>地震(関東・震度3以上)、気象警報・注意報(関東)、登録した路線の遅延・運転見合わせをお知らせします。iPhone・iPadは「ホーム画面に追加」したアプリから使えます。</small>
+    <div class="chips"><button class="btn ${on ? 'tonal' : 'filled'}" data-push="${on ? 'off' : 'on'}">${on ? '通知をオフにする' : '通知をオンにする'}</button></div>
+    ${on ? `<div class="chips">${sw('quake', '地震')}${sw('warn', '警報・注意報')}${sw('delay', '登録路線の遅延')}</div>
+    <small>通知を出す路線(ここで登録した路線だけ)</small>
+    <div class="chips">${p.lines.map(id => `<button class="fchip on" data-pushdel="${esc(id)}">${esc(LINE_BY_ID[id]?.ja || id)} ✕</button>`).join('') || '<small>まだ登録していません</small>'}</div>
+    <div class="addlang"><select id="pushSel" aria-label="路線">${LINES.map(l => `<option value="${l.id}">${esc(companyName(l) + ' ' + l.ja)}</option>`).join('')}</select><button class="btn tonal" data-push="add">路線を追加</button></div>
+    <div class="chips"><button class="btn tonal" data-push="tl">この端末で表示テスト</button><button class="btn tonal" data-push="ts">サーバーから送るテスト</button></div>
+    <small>サーバーからのテストは、最大1〜2分ほどで届きます。</small>` : ''}
+    <small class="err" id="pushMsg">${esc(S.pushMsg || '')}</small></div></div>`;
+}
 function settingsView() {
-  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>画面の明るさ</span><div class="seg" role="group" aria-label="画面の明るさ">${[['auto', '自動'], ['light', 'ライト'], ['dark', 'ダーク']].map(([k, n]) => `<button data-theme="${k}" class="${THEME() === k ? 'on' : ''}">${n}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div id="setLogin" class="groupbox"></div>
+  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>画面の明るさ</span><div class="seg" role="group" aria-label="画面の明るさ">${[['auto', '自動'], ['light', 'ライト'], ['dark', 'ダーク']].map(([k, n]) => `<button data-theme="${k}" class="${THEME() === k ? 'on' : ''}">${n}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
   <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
   <div class="groupbox"><div class="gl col"><span>デモモード(ダミーデータで表示を確認)</span><div class="chips">${[['off', '実データ'], ['delay', '遅延'], ['suspend', '運転見合わせ'], ['normal', '全線平常'], ['quake', '地震']].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${n}</button>`).join('')}</div></div>
   <div class="gl"><span>地震情報の自動表示(関東・震度3以上)</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${S.quakeOn ? 'オン' : 'オフ'}</button></div></div>
@@ -872,6 +887,21 @@ document.addEventListener('click', async e => {
   let x;
   if ((x = g('[data-fav]'))) { e.stopPropagation(); return toggleFav(x.dataset.fav); }
   if ((x = g('[data-view]'))) { S.view = x.dataset.view; closeMenu(); return mount(); }
+  if ((x = g('[data-push]'))) {
+    const a = x.dataset.push, say = m => { S.pushMsg = m; const e = $('#pushMsg'); if (e) e.textContent = m; };
+    (async () => {
+      try {
+        if (a === 'on') { await PUSH.enable(); say(''); mount(); }
+        else if (a === 'off') { await PUSH.disable(); say(''); mount(); }
+        else if (a === 'add') { const p = PUSH.loadPrefs(), id = $('#pushSel').value; if (!p.lines.includes(id)) p.lines.push(id); await PUSH.sync(p); mount(); }
+        else if (a === 'tl') { await PUSH.testLocal(); say('この端末に通知を出しました。表示されない場合は、端末の通知設定を確認してください。'); }
+        else if (a === 'ts') { await PUSH.testServer(); say('送信を依頼しました。1〜2分ほどで届きます。'); }
+      } catch (err) { say(err.message || String(err)); }
+    })();
+    return;
+  }
+  if ((x = g('[data-pushopt]'))) { const p = PUSH.loadPrefs(); p[x.dataset.pushopt] = !p[x.dataset.pushopt]; PUSH.sync(p).catch(() => {}); return mount(); }
+  if ((x = g('[data-pushdel]'))) { const p = PUSH.loadPrefs(); p.lines = p.lines.filter(i => i !== x.dataset.pushdel); PUSH.sync(p).catch(() => {}); return mount(); }
   if ((x = g('[data-theme]'))) { applyTheme(x.dataset.theme); return mount(); }
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }

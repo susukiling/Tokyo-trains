@@ -12,3 +12,6 @@ export const firebaseConfig = {
 
 // Firebase AI Logic(Gemini Developer API)で使うモデル。使えなくなった場合は新しいモデル名に変えてください。
 export const aiModel = 'gemini-3.8-flash';
+
+// ウェブプッシュ通知用の鍵(Firebaseコンソール > プロジェクトの設定 > Cloud Messaging > ウェブプッシュ証明書 > 鍵ペアを生成)。空のあいだは通知の設定は使えません。
+export const vapidKey = '';

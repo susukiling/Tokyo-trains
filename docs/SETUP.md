@@ -47,3 +47,15 @@ Settings > Pages > Source: `Deploy from a branch` / `main` / `/ (root)`。
 
 ## 5. 今後(第2弾以降)
 私鉄の路線図、駅単位の表示、遅延原因の多言語化。
+
+## 3d. プッシュ通知(地震・警報・登録路線の遅延)
+
+アプリを閉じていても届きます。通知の送信は GitHub Actions(`scripts/notify.mjs`、遅延データの更新と同じ1分ごと)が行います。次の4つの準備が必要です。
+
+1. **Firestoreルールを公開**: `firestore.rules` の内容をコンソールの Firestore > ルール に貼り付けて公開(`push` の項目が追加されています)。
+2. **ウェブプッシュの鍵**: Firebaseコンソール > プロジェクトの設定 > Cloud Messaging > ウェブプッシュ証明書 > 「鍵ペアを生成」。出てきた公開鍵を `js/firebase-config.js` の `vapidKey` に貼る。
+3. **サービスアカウント**: プロジェクトの設定 > サービスアカウント > 「新しい秘密鍵を生成」でJSONをダウンロードし、中身を GitHub の Settings > Secrets に `FIREBASE_SERVICE_ACCOUNT` として登録。コンソールの Cloud Messaging API(v1)が有効になっていること。
+4. **iPhone・iPad**: Safariの共有ボタン > 「ホーム画面に追加」して、そのアイコンから開く(iOS 16.4以上)。ふつうのタブでは通知は使えません。
+
+使い方: 設定 > プッシュ通知 > 通知をオンにする。登録した路線だけ、遅延・運転見合わせが通知されます。「この端末で表示テスト」はサーバーを通さず端末だけ、「サーバーから送るテスト」は GitHub Actions 経由の確認です。
+初回の実行は、いまの状況を記録するだけで通知しません(過去分の一斉送信を避けるため)。
