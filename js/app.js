@@ -32,6 +32,7 @@ const IC = {
   play:'M8 5v14l11-7z', pause:'M6 19h4V5H6v14zm8-14v14h4V5h-4z', next:'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z', prev:'M6 6h2v12H6zm3.5 6l8.5 6V6z',
   sun:'M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.79 1.8 1.41-1.41-1.79-1.79-1.41 1.4z',
   cast:'M21 3H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11z',
+  pip:'M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z',
   full:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
   google:'M21.35 11.1H12v2.9h5.35c-.5 2.4-2.5 3.7-5.35 3.7a5.9 5.9 0 110-11.8c1.5 0 2.8.55 3.8 1.45l2.1-2.1A9 9 0 1012 21c5.2 0 8.6-3.65 8.6-8.8 0-.4-.05-.8-.15-1.1z',
 };
@@ -328,7 +329,7 @@ function boardPages() {
 function boardView() {
   const gs = ['all', ...Object.keys(GROUPS)].map(g => `<button class="fchip${S.boardGroup === g ? ' on' : ''}" data-bgroup="${g}">${esc(g === 'all' ? t('all') : GROUPS[g][S.lang === 'en' ? 'en' : 'ja'])}</button>`).join('');
   return `${topbar(t('board'))}<div class="boardctl"><div class="chips">${gs}</div><div class="bbtns">
-    <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button><button class="icon" data-b="remote" aria-label="remote" title="リモコン・広告">${icon('cast')}</button></div></div>
+    <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button><button class="icon" data-b="pip" aria-label="ピクチャーインピクチャー" title="小窓で表示">${icon('pip')}</button><button class="icon" data-b="remote" aria-label="remote" title="リモコン・広告">${icon('cast')}</button></div></div>
     <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright" hidden></div><div id="bfoot" class="bfoot"></div></div>`;
 }
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
@@ -493,6 +494,49 @@ function setFoot(foot, text) {
 function boardFoot(text) {
   setTimeout(fixTickSpeed, 0);
   return `<span class="tick"><span>${text}</span></span><span class="bprog${S.boardPlay ? ' run' : ''}"></span>`;
+}
+// ---------- ピクチャーインピクチャー(小窓) ----------
+// 画面を動画に描き直して、ブラウザの小窓(PiP)で出す。Safari(iPad)でも使える。見るだけで、タップ操作はできない
+let pipRaf = 0, pipVideo = null;
+function drawPip(cv) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, now = Date.now();
+  g.fillStyle = '#e8eaf6'; g.fillRect(0, 0, W, H);
+  const ids = boardItems(), pageN = Math.max(1, Math.ceil(ids.length / 4)), pg = Math.floor(now / 8000) % pageN, cur = ids.slice(pg * 4, pg * 4 + 4);
+  const F = 'system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif';
+  const COL = { suspended: '#e60012', resumed: '#ff7a00', other: '#ff7a00' };
+  if (!cur.length) {
+    g.fillStyle = '#1a7f45'; g.font = `700 64px ${F}`; g.textBaseline = 'middle'; g.fillText('○ ' + boardText('ja', 'allNormal'), 40, (H - 90) / 2);
+  }
+  cur.forEach((id, i) => {
+    const l = LINE_BY_ID[id], st = statusOf(id), x = (i % 2) * (W / 2), y = Math.floor(i / 2) * ((H - 90) / 2), w = W / 2 - 4, h = (H - 90) / 2 - 4;
+    g.fillStyle = '#fff'; g.fillRect(x + 2, y + 2, w, h);
+    g.fillStyle = l.color || '#888'; g.fillRect(x + 2, y + 2, 14, h);
+    g.textBaseline = 'top'; g.fillStyle = '#111'; g.font = `700 44px ${F}`; g.fillText(l.ja, x + 34, y + 16, w - 50);
+    g.fillStyle = COL[st] || '#ff7a00'; g.font = `700 38px ${F}`; g.fillText(statusLabel('ja', st), x + 34, y + 76, w - 50);
+    g.fillStyle = '#333'; g.font = `400 26px ${F}`; g.fillText(causeIn(id, 'ja') ? '原因: ' + causeIn(id, 'ja') : '', x + 34, y + 130, w - 50);
+  });
+  // 下の流れる文字
+  g.fillStyle = '#0a0a0a'; g.fillRect(0, H - 90, W, 90);
+  const tx = ($('#bfoot .tick > span') || { textContent: boardText('ja', 'allNormal') }).textContent.trim();
+  g.font = `500 48px ${F}`; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  const tw = g.measureText(tx).width + W, off = (now / 1000 * 140) % tw;
+  g.fillText(tx, W - off, H - 45);
+  if (tw - off < W * 0 + 0) g.fillText(tx, W - off + tw, H - 45);
+}
+async function startPip() {
+  if (pipVideo && document.pictureInPictureElement) { try { await document.exitPictureInPicture(); } catch {} return; }
+  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+  if (!cv.captureStream || !(document.pictureInPictureEnabled || document.createElement('video').webkitSetPresentationMode)) { alert('このブラウザは小窓表示(ピクチャーインピクチャー)に対応していません。'); return; }
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px';
+  document.body.appendChild(v); pipVideo = v;
+  drawPip(cv); v.srcObject = cv.captureStream(15);
+  const tick = () => { drawPip(cv); pipRaf = setTimeout(tick, 66); }; tick();
+  try {
+    await v.play();
+    if (v.requestPictureInPicture) await v.requestPictureInPicture(); else v.webkitSetPresentationMode('picture-in-picture');
+  } catch (e) { clearTimeout(pipRaf); v.remove(); pipVideo = null; alert('小窓を開けませんでした: ' + (e.message || e)); return; }
+  const end = () => { clearTimeout(pipRaf); v.srcObject = null; v.remove(); pipVideo = null; };
+  v.addEventListener('leavepictureinpicture', end, { once: true }); v.addEventListener('webkitpresentationmodechanged', () => { if (v.webkitPresentationMode !== 'picture-in-picture') end(); });
 }
 let stepT = 0;
 function boardStep(d = 1) {
@@ -800,6 +844,7 @@ document.addEventListener('click', async e => {
     else if (b === 'prev') { boardStep(-1); startBoardTimer(); }
     else if (b === 'play') { S.boardPlay = !S.boardPlay; mount(); }
     else if (b === 'remote') openRemote();
+    else if (b === 'pip') startPip();
     else if (b === 'full') { const el = $('#board'); (document.fullscreenElement ? document.exitFullscreen() : el?.requestFullscreen?.()); }
     return;
   }
