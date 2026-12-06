@@ -548,8 +548,9 @@ function drawPip(cv) {
 // ボタンを押した瞬間にPiPを要求しないと、ブラウザに拒否される(ユーザー操作の直後でないと不可)。
 // そのため動画は先に用意しておき、押されたら待たずに要求する
 let pipCv = null, pipT = 0, pipActive = false;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function pipPrep() {
-  if (pipVideo || !$('#board')) return;
+  if (pipVideo || !$('#board') || isIOS()) return;   // iOSでは使えないので、動画を用意しない(全画面などの邪魔をしない)
   const cv = pipCv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
   if (!cv.captureStream) return;
   const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.style.cssText = 'position:fixed;right:0;bottom:0;width:320px;height:180px;opacity:.01;pointer-events:none;z-index:-1';
