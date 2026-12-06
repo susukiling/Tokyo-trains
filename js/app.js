@@ -45,7 +45,7 @@ const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-h
 
 // ---------- 状態 ----------
 const S = {
-  lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: (g => GROUPS[g] ? g : 'jre')(store.get('group', 'jre')),
+  lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: (g => GROUPS[g] ? g : 'jr')(store.get('group', 'jr')),
   tab: 'list', only: false, q: '', sel: null,
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
   demo: store.get('demo', 'off'), rtab: 'search', rt: { from: '', to: '' }, net: null, myroutes: store.get('myroutes', []), draft: [], showUnann: store.get('showUnann', true), aiText: store.get('aiText', false), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null,
@@ -802,7 +802,7 @@ async function mountMaps(root) {
   for (const el of els) {
     let segs; try { segs = JSON.parse(el.dataset.segs); } catch { continue; }
     const map = L.map(el, { scrollWheelZoom: false }), all = [];
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>(国土地理院)' }).addTo(map);
     segs.forEach((sg, i) => {
       const pts = sg.s.map(n => cd.get(stNorm(n))).filter(Boolean); if (!pts.length) return; all.push(...pts);
       L.polyline(pts, { color: LINE_BY_ID[sg.l]?.color || '#1a73e8', weight: 6, opacity: .9 }).addTo(map);
@@ -823,8 +823,11 @@ function renderMy() {
 }
 const saveMy = () => { store.set('myroutes', S.myroutes); if (S.user) savePrefs(); };
 
+const THEME = () => { try { return localStorage.getItem('theme') || 'auto'; } catch { return 'auto'; } };
+const applyTheme = v => { const r = document.documentElement; v === 'auto' ? r.removeAttribute('data-theme') : r.setAttribute('data-theme', v); try { localStorage.setItem('theme', v); } catch {} };
+applyTheme(THEME());
 function settingsView() {
-  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div id="setLogin" class="groupbox"></div>
+  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>画面の明るさ</span><div class="seg" role="group" aria-label="画面の明るさ">${[['auto', '自動'], ['light', 'ライト'], ['dark', 'ダーク']].map(([k, n]) => `<button data-theme="${k}" class="${THEME() === k ? 'on' : ''}">${n}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div id="setLogin" class="groupbox"></div>
   <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
   <div class="groupbox"><div class="gl col"><span>デモモード(ダミーデータで表示を確認)</span><div class="chips">${[['off', '実データ'], ['delay', '遅延'], ['suspend', '運転見合わせ'], ['normal', '全線平常'], ['quake', '地震']].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${n}</button>`).join('')}</div></div>
   <div class="gl"><span>地震情報の自動表示(関東・震度3以上)</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${S.quakeOn ? 'オン' : 'オフ'}</button></div></div>
@@ -835,7 +838,7 @@ function settingsView() {
   <div class="groupbox"><div class="gl"><span>動画広告(この端末のみ)<br><small>音あり・30秒まで・表示期間を設定できます。他の端末とは同期されません</small></span><button class="btn tonal" data-b="vads">開く</button></div></div>
   <div class="groupbox"><div class="gl"><span>通知音<br><small>地震・警報・注意報・運転見合わせが出たときに鳴ります(画面を一度タップすると有効になります)</small></span><button class="btn tonal" data-b="sound">オン/オフ</button></div></div>
   <div class="groupbox"><div class="gl"><span>駅表示のリモコンと広告画像<br><small>別の端末から操作するコード・QR、全画面に出す広告画像の追加と削除</small></span><button class="btn tonal" data-b="remote">開く</button></div></div>
-  <p class="credit">運行情報: 公共交通オープンデータセンター(東京都交通局・横浜市交通局・首都圏新都市鉄道・東京メトロ・JR東日本ほか) / 地震情報: P2P地震情報 / 天気: 気象庁 / 営業キロ・駅名データ: <a href="https://kippu-navi.com/" target="_blank" rel="noopener">きっぷナビ</a>(JR時刻表を参照) / 地図: © OpenStreetMap contributors</p>`;
+  <p class="credit">運行情報: 公共交通オープンデータセンター(東京都交通局・横浜市交通局・首都圏新都市鉄道・東京メトロ・JR東日本ほか) / 地震情報: P2P地震情報 / 天気: 気象庁 / 営業キロ・駅名データ: <a href="https://kippu-navi.com/" target="_blank" rel="noopener">きっぷナビ</a>(JR時刻表を参照) / 地図: © 地理院タイル(国土地理院)</p>`;
 }
 function langRows() {
   return `<ul class="langlist">${S.blangs.map((x, i) => `<li><span class="ln">${esc(LANG_LABEL[x.id] || x.id)}${(x.id in EXTRA && EXTRA[x.id].mt !== false) || ['ko', 'mn', 'az'].includes(x.id) || x.id.startsWith('ai:') ? '<small>機械翻訳</small>' : ''}</span>
@@ -868,6 +871,7 @@ document.addEventListener('click', async e => {
   let x;
   if ((x = g('[data-fav]'))) { e.stopPropagation(); return toggleFav(x.dataset.fav); }
   if ((x = g('[data-view]'))) { S.view = x.dataset.view; closeMenu(); return mount(); }
+  if ((x = g('[data-theme]'))) { applyTheme(x.dataset.theme); return mount(); }
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
   if ((x = g('[data-demo]'))) { S.demo = x.dataset.demo; store.set('demo', S.demo); await loadData(); if (S.demo === 'quake') showQuake(demoQuake()); return mount(); }

@@ -240,14 +240,16 @@ P('daiyuzan','izuhakone','大雄山線','Daiyuzan Line','#0067c0',{cov:false});
     }
   }
 }
-// 運行情報の区分は会社別
+// 運行情報の区分: JR / JR情報なし / 都営 / 東京メトロ / 京急 / 京王 / 京成 / 小田急 / 西武 / 東武 / 相鉄 / 東急 / その他 / 情報なし
+// 「情報なし」= このアプリで運行情報を取得できない路線(JR以外)。JRのうち情報がないものは「JR情報なし」
 {
-  const pref = ['jre', 'toei', 'tm', 'tobu', 'seibu', 'keio', 'odakyu', 'tokyu', 'keikyu', 'keisei', 'sotetsu'];
-  const seen = [...new Set(raw.map(l => l.co))];
-  const order = [...pref.filter(k => seen.includes(k)), ...seen.filter(k => !pref.includes(k))];
-  for (const l of raw) l.grp = l.co;
+  const NAMED = { toei: '都営', tm: '東京メトロ', keikyu: '京急', keio: '京王', keisei: '京成', odakyu: '小田急', seibu: '西武', tobu: '東武', sotetsu: '相鉄', tokyu: '東急' };
+  const EN = { jr: 'JR', jrno: 'JR (no info)', toei: 'Toei', tm: 'Tokyo Metro', keikyu: 'Keikyu', keio: 'Keio', keisei: 'Keisei', odakyu: 'Odakyu', seibu: 'Seibu', tobu: 'Tobu', sotetsu: 'Sotetsu', tokyu: 'Tokyu', other: 'Others', none: 'No info' };
+  const JA = { jr: 'JR', jrno: 'JR情報なし', ...NAMED, other: 'その他', none: '情報なし' };
+  for (const l of raw) l.grp = l.co === 'jre' ? (l.cov ? 'jr' : 'jrno') : NAMED[l.co] ? l.co : (l.cov ? 'other' : 'none');
   for (const k of Object.keys(GROUPS)) delete GROUPS[k];
-  for (const k of order) { const c = COMPANIES[k] || {}; GROUPS[k] = { ja: k === 'jre' ? 'JR東日本' : (c.ja || k), en: k === 'jre' ? 'JR East' : (c.en || k) }; }
+  for (const k of ['jr', 'jrno', 'toei', 'tm', 'keikyu', 'keio', 'keisei', 'odakyu', 'seibu', 'tobu', 'sotetsu', 'tokyu', 'other', 'none'])
+    if (raw.some(l => l.grp === k)) GROUPS[k] = { ja: JA[k], en: EN[k] };
 }
 export const LINES = raw;
 export const LINE_BY_ID = Object.fromEntries(raw.map(l => [l.id, l]));

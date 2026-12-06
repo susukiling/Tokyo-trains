@@ -12,7 +12,7 @@
   --spring: cubic-bezier(.34,1.4,.5,1);
   --font: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Segoe UI', 'Malgun Gothic', 'Microsoft YaHei', system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark) { :root {
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --p:#4fd8da; --on-p:#003737; --pc:#004f50; --on-pc:#9cf1f2;
   --sc:#324b4b; --on-sc:#cce8e8;
   --s:#0e1415; --sc-low:#161d1d; --sc-mid:#1a2121; --sc-high:#252b2c;
@@ -20,6 +20,16 @@
   --err:#ffb4ab; --warn:#ffb95c; --ok:#6fdc8c; --info:#a9c7ff;
   --glass: rgba(30,40,42,.55); --glass-b: rgba(255,255,255,.14);
 }}
+:root[data-theme="dark"] {
+  --p:#4fd8da; --on-p:#003737; --pc:#004f50; --on-pc:#9cf1f2;
+  --sc:#324b4b; --on-sc:#cce8e8;
+  --s:#0e1415; --sc-low:#161d1d; --sc-mid:#1a2121; --sc-high:#252b2c;
+  --on-s:#dde4e4; --on-sv:#bec8c8; --ol:#899392; --olv:#3f4949;
+  --err:#ffb4ab; --warn:#ffb95c; --ok:#6fdc8c; --info:#a9c7ff;
+  --glass: rgba(30,40,42,.55); --glass-b: rgba(255,255,255,.14);
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
 body { font-family: var(--font); background: var(--s); color: var(--on-s); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
