@@ -1,4 +1,6 @@
 import { LINES, LINE_BY_ID, COMPANIES, GROUPS, companyName } from './lines.js';
+import * as SND from './sound.js';
+import * as LA from './localads.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
 import { causeText } from './causes.js';
@@ -32,6 +34,9 @@ const IC = {
   play:'M8 5v14l11-7z', pause:'M6 19h4V5H6v14zm8-14v14h4V5h-4z', next:'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z', prev:'M6 6h2v12H6zm3.5 6l8.5 6V6z',
   sun:'M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.79 1.8 1.41-1.41-1.79-1.79-1.41 1.4z',
   cast:'M21 3H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11z',
+  bell:'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+  bellx:'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zM3 3l18 18-1.4 1.4L1.6 4.4z',
+  film:'M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z',
   pip:'M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z',
   full:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
   google:'M21.35 11.1H12v2.9h5.35c-.5 2.4-2.5 3.7-5.35 3.7a5.9 5.9 0 110-11.8c1.5 0 2.8.55 3.8 1.45l2.1-2.1A9 9 0 1012 21c5.2 0 8.6-3.65 8.6-8.8 0-.4-.05-.8-.15-1.1z',
@@ -141,6 +146,7 @@ async function loadData() {
     if (!r.ok) throw new Error(r.status);
     S.data = await r.json(); S.fetchedOk = true;
   } catch (e) { console.warn('delay.json load failed', e); S.fetchedOk = false; }
+  if (S.fetchedOk) soundSuspend();
   paint();
 }
 const delayedIds = () => sorted(LINES.map(l => l.id).filter(id => ['delay', 'suspended', 'resumed', 'other'].includes(statusOf(id))));
@@ -320,7 +326,7 @@ function boardPages() {
   if (S.kinds.delay) { for (let i = 0; i < ids.length; i += 4) pages.push({ k: 'delay', ids: ids.slice(i, i + 4) }); if (!ids.length) pages.push({ k: 'delay', ids: [] }); }
   if (S.kinds.news && newsItems().length) pages.push({ k: 'news' });
   if (S.kinds.furi && furiItems().length) pages.push({ k: 'furi' });
-  if (S.kinds.ad) S.ads.forEach(a => pages.push({ k: 'ad', d: a.d }));
+  if (S.kinds.ad) { S.ads.forEach(a => pages.push({ k: 'ad', d: a.d })); (S.vads || []).filter(LA.active).forEach(v => pages.push({ k: 'vad', v })); }
   const wxInDelay = S.kinds.delay && (ids.length === 0 || ids.length % 4 !== 0);
   if (S.kinds.weather) { if (!wxInDelay || S.cities?.some(c => c.f)) { pages.push({ k: 'wx' }); if (S.cities?.some(c => c.f?.week?.length)) pages.push({ k: 'wxw' }); } }
   if (!pages.length) pages.push({ k: 'delay', ids });
@@ -329,7 +335,7 @@ function boardPages() {
 function boardView() {
   const gs = ['all', ...Object.keys(GROUPS)].map(g => `<button class="fchip${S.boardGroup === g ? ' on' : ''}" data-bgroup="${g}">${esc(g === 'all' ? t('all') : GROUPS[g][S.lang === 'en' ? 'en' : 'ja'])}</button>`).join('');
   return `${topbar(t('board'))}<div class="boardctl"><div class="chips">${gs}</div><div class="bbtns">
-    <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button>${`<button class="icon" data-b="pip" aria-label="ピクチャーインピクチャー" title="小窓で表示">${icon('pip')}</button>`}<button class="icon" data-b="remote" aria-label="remote" title="リモコン・広告">${icon('cast')}</button></div></div>
+    <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button>${`<button class="icon" data-b="sound" aria-label="通知音" title="通知音のオン・オフ">${icon(SND.isOn() ? 'bell' : 'bellx')}</button><button class="icon" data-b="vads" aria-label="動画広告" title="動画広告(この端末のみ)">${icon('film')}</button><button class="icon" data-b="pip" aria-label="ピクチャーインピクチャー" title="小窓で表示">${icon('pip')}</button>`}<button class="icon" data-b="remote" aria-label="remote" title="リモコン・広告">${icon('cast')}</button></div></div>
     <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright" hidden></div><div id="bfoot" class="bfoot"></div></div>`;
 }
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
@@ -442,7 +448,9 @@ function paintPanels() {
   const $l = $('#bleft'), $r = $('#bright'); $l.innerHTML = ''; $r.innerHTML = '';
   const per = 4, pages = boardPages(), pg = S.boardIdx % pages.length, P = pages[pg], cur = P.ids || [];
   S.pageInfo = `${pg + 1}/${pages.length}`;
+  S.vadHold = false;
   const tickAll = () => setFoot(foot, footText(items));
+  if (P.k === 'vad') { vadPage(P.v); tickAll(); return; }
   if (P.k === 'ad') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid adpage"><img class="adimg" src="${P.d}" alt=""></div>`; tickAll(); return; }
   if (P.k === 'furi') { $('#bleft').outerHTML = wxWrap(furiPage()); tickAll(); return; }
   if (P.k === 'news') { $('#bleft').outerHTML = wxWrap(newsPage()); tickAll(); return; }
@@ -462,6 +470,20 @@ function paintPanels() {
   }).join('');
   const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per && S.kinds.weather ? weatherPanel() : ''}${cur.length + (S.kinds.weather && cur.length < per ? 1 : 0) < per && adNow() ? `<div class="pnl adp"><img src="${adNow().d}" alt=""></div>` : ''}</div>`;
   setFoot(foot, footText(items));
+}
+// ---------- 動画広告(この端末のみ) ----------
+const vurl = {};
+async function loadVads() { S.vads = await LA.list(); }
+function vadPage(v) {
+  S.vadHold = true;
+  const url = vurl[v.id] || (vurl[v.id] = URL.createObjectURL(v.blob));
+  $('#bleft').outerHTML = `<div id="bleft" class="pgrid adpage"><video class="adimg" playsinline autoplay src="${url}"></video></div>`;
+  const el = $('#bleft video'); let done = false;
+  const next = () => { if (done) return; done = true; if (S.vadHold) { S.vadHold = false; boardStep(1); startBoardTimer(); } };
+  el.muted = !(SND.isOn() && SND.ready());
+  el.addEventListener('ended', next); el.addEventListener('error', next);
+  el.play().catch(() => { el.muted = true; el.play().catch(next); });
+  setTimeout(next, (v.dur + 4) * 1000);
 }
 function paintBoard() { if ($('#board')) { paintPanels(); hostPush(); pipPrep(); } }
 // 下の流れる文章: 文字数や遅延の数に関わらず一定の速さ(px/秒)で流す
@@ -563,7 +585,7 @@ function boardStep(d = 1) {
 }
 function startBoardTimer() {
   clearInterval(boardTimer);
-  if (S.view === 'board' && S.boardPlay) boardTimer = setInterval(() => boardStep(1), BOARD_MS);
+  if (S.view === 'board' && S.boardPlay) boardTimer = setInterval(() => { if (!S.vadHold) boardStep(1); }, BOARD_MS);
 }
 
 // ---------- リモコン(Firestore) ----------
@@ -603,6 +625,28 @@ async function startHost() {
     await RM.watchAds(hostCode, list => { if (list) { S.ads = list; if (S.view === 'board') paintBoard(); } });
     hostPush(); clearInterval(hostT); hostT = setInterval(hostPush, 30000);
   } catch (e) { console.warn('remote host failed', e); hostOn = false; }
+}
+async function openVideoAds() {
+  await loadVads();
+  const m = document.createElement('div'); m.className = 'rmodal';
+  m.innerHTML = `<div class="rbox"><button class="ib rx" aria-label="閉じる">✕</button><h3>動画広告</h3>
+    <p class="note"><b>この端末のブラウザにだけ保存されます。</b>他の端末やリモコンとは同期されません。ブラウザのデータを消すと無くなります。表示するのは、駅表示を開いたこの端末です。</p>
+    <p class="note">${LA.MAX_SEC}秒まで・${LA.MAX_MB}MBまで・mp4(H.264)がおすすめ。音ありで再生します(画面を一度タップしたあと)。</p>
+    <div class="vrow"><label>表示の期間(空欄なら常に表示)<br><input type="date" class="vfrom"> 〜 <input type="date" class="vto"></label></div>
+    <div class="radlist vlist"></div><input type="file" accept="video/*" hidden class="vfile"><button class="btn tonal" data-vadd>動画を追加</button><p class="err verr"></p></div>`;
+  document.body.appendChild(m);
+  const paint = () => { m.querySelector('.vlist').innerHTML = (S.vads || []).map(v => `<div class="vitem"><b>${esc(v.name)}</b><small>${Math.round(v.dur)}秒 ・ ${(v.size / 1048576).toFixed(1)}MB ・ ${v.from || v.to ? `${esc(v.from || '')}〜${esc(v.to || '')}` : '期間なし'}${LA.active(v) ? '' : ' (いまは期間外)'}</small><span class="vbadge">この端末のみ</span><button data-vdel="${esc(v.id)}">削除</button></div>`).join('') || '<small>まだありません</small>'; };
+  paint();
+  m.addEventListener('click', async e => {
+    if (e.target === m || e.target.closest('.rx')) return m.remove();
+    if (e.target.closest('[data-vadd]')) return m.querySelector('.vfile').click();
+    const d = e.target.closest('[data-vdel]'); if (d && confirm('この動画を削除しますか?')) { await LA.remove(d.dataset.vdel); URL.revokeObjectURL(vurl[d.dataset.vdel]); delete vurl[d.dataset.vdel]; await loadVads(); paint(); }
+  });
+  m.querySelector('.vfile').addEventListener('change', async e => {
+    const er = m.querySelector('.verr'); er.textContent = '';
+    for (const f of e.target.files) { try { er.textContent = '追加中…'; await LA.add(f, m.querySelector('.vfrom').value, m.querySelector('.vto').value); er.textContent = ''; await loadVads(); paint(); } catch (x) { er.textContent = x.message || String(x); } }
+    e.target.value = '';
+  });
 }
 async function openRemote() {
   if (!RM.configured) return alert('Firebaseが未設定です。');
@@ -786,6 +830,8 @@ function settingsView() {
   <div class="groupbox"><div class="gl col"><span>駅表示の言語(下段・上段は常に日本語)</span><small>オンの言語が順番に切り替わります。▲▼で順番を変更</small></div>${langRows()}</div>
   ${AI.aiAvailable ? `<div class="groupbox"><div class="gl"><span>AI翻訳で原因文を補う<br><small>辞書にない案内文だけを、下段の言語へAIが翻訳(誤訳の可能性あり・「AI」と表示)</small></span><button class="switch${S.aiText ? ' on' : ''}" role="switch" aria-checked="${S.aiText}" data-aitext="1"><i></i></button></div>
   <div class="gl col"><span>好きな言語を追加(AI)</span><div class="addlang"><input id="aiLangName" placeholder="例: Español / Français / हिन्दी / Tagalog" aria-label="言語名"><button class="btn tonal" data-addlang="1">追加</button></div><small>${esc(S.aiMsg || '固定文言をAIがまとめて翻訳し、この端末に保存します')}</small></div></div>` : '<div class="groupbox"><div class="gl col"><span>AI翻訳(Firebase AI Logic)</span><small>Firebaseを設定すると、好きな言語の追加と、案内文のAI翻訳が使えます</small></div></div>'}
+  <div class="groupbox"><div class="gl"><span>動画広告(この端末のみ)<br><small>音あり・30秒まで・表示期間を設定できます。他の端末とは同期されません</small></span><button class="btn tonal" data-b="vads">開く</button></div></div>
+  <div class="groupbox"><div class="gl"><span>通知音<br><small>地震・警報・注意報・運転見合わせが出たときに鳴ります(画面を一度タップすると有効になります)</small></span><button class="btn tonal" data-b="sound">オン/オフ</button></div></div>
   <div class="groupbox"><div class="gl"><span>駅表示のリモコンと広告画像<br><small>別の端末から操作するコード・QR、全画面に出す広告画像の追加と削除</small></span><button class="btn tonal" data-b="remote">開く</button></div></div>
   <p class="credit">運行情報: 公共交通オープンデータセンター(東京都交通局・横浜市交通局・首都圏新都市鉄道・東京メトロ・JR東日本ほか) / 地震情報: P2P地震情報 / 天気: 気象庁 / 営業キロ・駅名データ: <a href="https://kippu-navi.com/" target="_blank" rel="noopener">きっぷナビ</a>(JR時刻表を参照) / 地図: © OpenStreetMap contributors</p>`;
 }
@@ -858,6 +904,8 @@ document.addEventListener('click', async e => {
     else if (b === 'play') { S.boardPlay = !S.boardPlay; mount(); }
     else if (b === 'remote') openRemote();
     else if (b === 'pip') startPip();
+    else if (b === 'sound') { SND.setOn(!SND.isOn()); SND.unlock(); if (x.classList.contains('icon')) x.innerHTML = icon(SND.isOn() ? 'bell' : 'bellx'); if (SND.isOn()) { if (!SND.play('advisory')) alert('音を出せません。画面をもう一度タップしてから押してください。'); } }
+    else if (b === 'vads') openVideoAds();
     else if (b === 'full') { const el = $('#board'); (document.fullscreenElement ? document.exitFullscreen() : el?.requestFullscreen?.()); }
     return;
   }
@@ -899,6 +947,7 @@ let quakeTimer = 0;
 const placeQuake = d => (document.fullscreenElement || document.body).appendChild(d || $('#quake'));   // 全画面表示中は全画面の要素の中に入れる(でないと見えない)
 function showQuake(e) {
   if (!S.quakeOn && S.demo !== 'quake') return;
+  SND.play('quake');
   $('#quake')?.remove(); clearTimeout(quakeTimer);
   const d = document.createElement('div'); d.id = 'quake'; d.className = 'quake'; d.setAttribute('role', 'alert');
   d.innerHTML = `<div class="qk-box">${quakeHtml(e)}<button class="qk-x" data-qclose="1">閉じる</button></div>`;
@@ -912,7 +961,19 @@ const refreshWeather = () => loadCities().then(c => { S.cities = c; if (S.view =
 refreshWeather(); setInterval(refreshWeather, 30 * 60_000);
 const refreshAiNews = () => fetch(`${DATA_BASE}news.json?t=${Math.floor(Date.now() / 300000)}`).then(r => r.ok ? r.json() : null).then(j => { if (j) { S.aiNews = j; if (S.view === 'board') paintBoard(); } }).catch(() => {});
 refreshAiNews(); setInterval(refreshAiNews, 10 * 60_000);
-const refreshWarn = () => loadWarnings().then(w => { S.warn = w; if (S.view === 'board') paintBoard(); else if (S.view === 'weather') mount(); }).catch(() => {});
+function soundWarn(w) {
+  const prev = S.warnSeen; S.warnSeen = Object.fromEntries(w.map(x => [x.n, x.text || '']));
+  if (!prev) return;
+  const fresh = w.filter(x => x.text && x.text !== prev[x.n]);
+  if (!fresh.length) return;
+  SND.play(fresh.some(x => /警報/.test(x.text)) ? 'warn' : 'advisory');
+}
+function soundSuspend() {
+  const now = new Set(LINES.map(l => l.id).filter(id => statusOf(id) === 'suspended')), prev = S.suspSeen; S.suspSeen = now;
+  if (prev && [...now].some(id => !prev.has(id))) SND.play('suspend');
+}
+loadVads().then(() => { if (S.view === 'board') paintBoard(); }).catch(() => {});
+const refreshWarn = () => loadWarnings().then(w => { soundWarn(w); S.warn = w; if (S.view === 'board') paintBoard(); else if (S.view === 'weather') mount(); }).catch(() => {});
 refreshWarn(); setInterval(refreshWarn, 5 * 60_000);
 
 // ---------- ハンバーガーメニュー(ホーム) ----------

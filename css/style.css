@@ -478,3 +478,8 @@ body[data-page="home"] { background: #060d18; }
 .wkt td > .wi { width: 1.2em; height: 1.2em; }
 .wkt .tb span { line-height: 1.05; padding: 0 .4em; }
 .board.fs .adstrip { height: 17vh; }
+
+.vitem { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.1); }
+.vitem b { flex: 1 1 100%; word-break: break-all; } .vitem small { flex: 1; } .vbadge { background: #fff3cd; color: #7a5b00; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+.vrow { margin: 8px 0; } .vrow input { font: inherit; }
+.vlist { display: block !important; }
