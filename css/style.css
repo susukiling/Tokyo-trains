@@ -453,3 +453,5 @@ body[data-page="home"] { background: #060d18; }
 .wxview .wxtbl{font-size:clamp(14px,2.2vw,22px)!important;min-width:520px}.wxview .wkt{font-size:clamp(12px,1.9vw,20px)!important;min-width:560px}
 .wxw ul{margin:0;padding-left:1.2em}.wxw li{margin:2px 0}.wxview .pbody{display:block}
 .wxview .wxtbl{min-width:0;font-size:clamp(11px,3.1vw,20px)!important}.wxview .wxtbl .wi{width:1.5em;height:1.5em}.wxview .wxtbl th,.wxview .wxtbl td{padding:.25em .1em}
+
+.board.fs, .board:fullscreen, .board:-webkit-full-screen { padding-top: max(env(safe-area-inset-top, 0px), 68px) !important; }

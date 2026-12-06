@@ -107,7 +107,15 @@ export function parseForecast(j) {
 const PREF = [['東京都', '130000'], ['神奈川県', '140000'], ['埼玉県', '110000'], ['千葉県', '120000'], ['茨城県', '080000'], ['栃木県', '090000'], ['群馬県', '100000']];
 export async function loadWarnings() {
   const r = await Promise.all(PREF.map(async ([n, c]) => {
-    try { const j = await (await fetch(`https://www.jma.go.jp/bosai/warning/data/warning/${c}.json`)).json(); return { n, text: flat(j.headlineText || ''), at: j.reportDatetime }; }
+    try {
+      const j = await (await fetch(`https://www.jma.go.jp/bosai/warning/data/warning/${c}.json`, { cache: 'no-store' })).json();
+      // 発表中・継続中の警報/注意報が実際にある県だけ。「解除します」だけの見出しや、古い発表は出さない
+      const active = (j.areaTypes || []).some(t => (t.areas || []).some(a => (a.warnings || []).some(w => w.code && ['発表', '継続'].includes(w.status))));
+      const age = Date.now() - new Date(j.reportDatetime).getTime();
+      const text = flat(j.headlineText || '');
+      const ok = active && text && !/^[^。]*を解除します。?$/.test(text) && age < 36 * 3600e3;
+      return { n, text: ok ? text : '', at: j.reportDatetime };
+    }
     catch { return { n, text: '', at: null, ng: true }; }
   }));
   return r;

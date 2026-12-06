@@ -272,7 +272,7 @@ function boardItems() {
 function newsItems() {
   const out = [];
   for (const l of LINES) if (statusOf(l.id) === 'suspended' && (S.boardGroup === 'all' || l.grp === S.boardGroup)) out.push({ tag: '運転見合わせ', text: `${l.ja}は運転を見合わせています。`, cls: 'bad' });
-  for (const w of S.warn || []) if (w.text) out.push({ tag: `気象情報 ${w.n}`, text: w.text, cls: 'warn' });
+  for (const w of S.warn || []) if (w.text) out.push({ tag: `気象情報 ${w.n}`, text: `${w.text}(${new Date(w.at).getDate()}日${String(new Date(w.at).getHours()).padStart(2, '0')}:${String(new Date(w.at).getMinutes()).padStart(2, '0')}発表)`, cls: 'warn' });
   const ok = new Set(S.newsOk || []);
   for (const n of S.aiNews?.items || []) if (ok.has(n.id)) out.push({ tag: 'AI要約', text: `${n.title}: ${n.summary}`, cls: 'ai', ai: true });
   return out;
