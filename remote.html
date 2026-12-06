@@ -61,6 +61,7 @@ nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;al
  </section>
  <section data-tab="show" hidden>
   <div class="card"><h2>何を表示する?</h2><div id="kinds"></div></div>
+  <div class="card"><h2>通知音のテスト</h2><p class="msg" style="text-align:left" id="sndst"></p><div class="chips"><button class="chip" data-t2="quake">地震</button><button class="chip" data-t2="warn">警報</button><button class="chip" data-t2="advisory">注意報</button><button class="chip" data-t2="suspend">運転見合わせ</button></div></div>
   <div class="card"><h2>振替輸送中の路線</h2><p class="msg" style="text-align:left">運行情報に「振替輸送」と書かれた路線は自動で出ます。それ以外は、ここで追加してください。</p><div class="chips" id="furi"></div><div style="display:flex;gap:8px;margin-top:10px"><select id="fsel" style="flex:1;min-width:0;font:inherit;padding:10px"></select><button class="wide" data-fadd="1" style="width:auto;padding:0 18px">追加</button></div></div>
   <div class="card"><h2>どの会社の情報?</h2><div class="chips scrollx" id="groups"></div></div>
   <div class="card"><h2>下の段の言語</h2><div class="chips" id="langs"></div></div>
@@ -121,6 +122,7 @@ function render(at) {
   $('#sub').textContent = (S.groups || []).find(g => g.id === S.group)?.n + ' ・ ' + (S.langs?.[S.lang] || '');
   $('#pi').innerHTML = `<path d="${S.playing ? PAUSE : PLAY}"/>`; $('#pl').textContent = S.playing ? '静止する' : '再開する';
   $('#kinds').innerHTML = Object.entries(KIND).map(([k, [e, n, d]]) => `<button class="sw${S.kinds?.[k] ? ' on' : ''}" data-k="${k}"><span class="e">${e}</span><b>${n}<small>${d}</small></b><i class="tg"></i></button>`).join('');
+  $('#sndst').textContent = !S.snd ? '' : !S.snd.on ? '表示側の通知音がオフです(ベルのボタンでオン)' : S.snd.ready ? '表示側の音: 有効。押すと表示側で鳴ります' : '表示側の音: まだ無効。表示側の画面を一度タップしてください';
   $('#furi').innerHTML = (S.furi || []).map(id => `<button class="chip on" data-fdel="${esc(id)}">${esc((S.lines || []).find(x => x.id === id)?.n || id)} ✕</button>`).join('') || '<span class="msg">手動で追加した路線はありません</span>';
   const fs = $('#fsel'); if (fs && S.lines && fs.options.length !== S.lines.length) fs.innerHTML = S.lines.map(x => `<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('');
   $('#groups').innerHTML = (S.groups || []).map(g => `<button class="chip${S.group === g.id ? ' on' : ''}" data-g="${esc(g.id)}">${esc(g.n)}</button>`).join('');
@@ -149,6 +151,7 @@ document.addEventListener('click', async e => {
   if (b.dataset.c === 'refresh') { const r = $('#rs'); r.style.animation = 'sp 1s linear infinite'; setTimeout(() => r.style.animation = 'none', 1500); return cmd('refresh', null, '更新しました'); }
   if (b.dataset.c) return cmd(b.dataset.c, null, b.dataset.c === 'toggle' ? (S?.playing ? '静止しました' : '再開しました') : '');
   if (b.dataset.k) { const on = !S?.kinds?.[b.dataset.k]; pend['k:' + b.dataset.k] = { v: on, until: Date.now() + 4000 }; if (S) { S.kinds = { ...S.kinds, [b.dataset.k]: on }; render(Date.now()); } return cmd('kind', { k: b.dataset.k, on }, on ? '表示します' : '表示をやめました'); }
+  if (b.dataset.t2) return cmd('test', b.dataset.t2, S?.snd?.ready ? '表示側で鳴らしました' : '送りました(表示側の音が無効だと鳴りません)');
   if (b.dataset.fadd) { const id = $('#fsel').value; if (!id) return; S.furi = [...new Set([...(S.furi || []), id])]; render(Date.now()); return cmd('furi', { id, on: true }, '追加しました'); }
   if (b.dataset.fdel) { S.furi = (S.furi || []).filter(x => x !== b.dataset.fdel); render(Date.now()); return cmd('furi', { id: b.dataset.fdel, on: false }, '外しました'); }
   if (b.dataset.n) { const on = !NOK.includes(b.dataset.n); NOK = on ? [...NOK, b.dataset.n] : NOK.filter(x => x !== b.dataset.n); renderNews(); return cmd('news', { id: b.dataset.n, on }, on ? '表示します' : '表示をやめました'); }

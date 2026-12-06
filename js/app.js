@@ -600,7 +600,7 @@ let hostCode = '', hostOn = false, lastCmd = null, firstSnap = true, hostT = 0;
 const bcode = () => { let c = ''; try { c = localStorage.getItem('bcode') || ''; } catch {} if (!RM.validCode(c)) { c = RM.newCode(); try { localStorage.setItem('bcode', c); } catch {} } return c; };
 function hostState() {
   return { page: S.pageInfo || '', playing: !!S.boardPlay, kinds: S.kinds, group: S.boardGroup, lang: S.boardLang % plow().length,
-    langs: plow().map(l => LANG_LABEL[l] || l), furi: S.furi, lines: LINES.map(l => ({ id: l.id, n: l.ja })), groups: [{ id: 'all', n: 'すべて' }, ...Object.keys(GROUPS).map(k => ({ id: k, n: GROUPS[k].ja }))] };
+    langs: plow().map(l => LANG_LABEL[l] || l), furi: S.furi, snd: { on: SND.isOn(), ready: SND.ready() }, lines: LINES.map(l => ({ id: l.id, n: l.ja })), groups: [{ id: 'all', n: 'すべて' }, ...Object.keys(GROUPS).map(k => ({ id: k, n: GROUPS[k].ja }))] };
 }
 function hostPush() { if (hostOn) RM.pushState(hostCode, hostState()).catch(() => {}); }
 async function startHost() {
@@ -618,6 +618,7 @@ async function startHost() {
       else if (c.type === 'group') { S.boardGroup = c.val; S.boardIdx = 0; syncBoardCtl(); paintBoard(); }
       else if (c.type === 'lang') { S.boardLang = +c.val || 0; paintBoard(); }
       else if (c.type === 'news') { const set = new Set(S.newsOk || []); c.val.on ? set.add(c.val.id) : set.delete(c.val.id); S.newsOk = [...set]; RM.setNewsOk(hostCode, S.newsOk).catch(() => {}); paintBoard(); }
+      else if (c.type === 'test') { if (c.val === 'quake') { SND.play('quake'); } else SND.play(c.val); }
       else if (c.type === 'furi') { const set = new Set(S.furi); c.val.on ? set.add(c.val.id) : set.delete(c.val.id); S.furi = [...set]; try { localStorage.setItem('bfuri', JSON.stringify(S.furi)); } catch {} S.boardIdx = 0; paintBoard(); }
       else if (c.type === 'kind') { S.kinds[c.val.k] = !!c.val.on; try { localStorage.setItem('bkinds', JSON.stringify(S.kinds)); } catch {} S.boardIdx = 0; paintBoard(); }
       hostPush();
