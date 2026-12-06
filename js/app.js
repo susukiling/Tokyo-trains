@@ -306,6 +306,10 @@ const footText = items => {
   const a = [...items.map(tickerHtml), ...newsTick(), ...furiTick()];
   return a.length ? a.join('      ') : esc(boardText('ja', 'allNormal'));
 };
+// 広告画像(リモコンで登録したもの)を、余白に小さく出す。ページが切り替わるたびに次の画像へ
+const adNow = () => (S.kinds.ad && S.ads.length) ? S.ads[S.boardTick % S.ads.length] : null;
+const adStrip = () => { const a = adNow(); return a ? `<div class="adstrip"><img src="${a.d}" alt=""></div>` : ''; };
+const wxWrap = html => `<div id="bleft" class="pgrid wxpage${adNow() ? ' hasad' : ''}">${html}${adStrip()}</div>`;
 function newsPage() {
   const it = newsItems().slice(0, 6);
   return `<div class="pnl wxd"><div class="pbody"><small class="psec">お知らせ ・ 運転見合わせと気象情報</small><ul class="newsl">${it.map(n => `<li class="${n.cls}"><b>${esc(n.tag)}</b><span>${esc(n.text)}</span></li>`).join('')}</ul>${it.some(n => n.ai) ? `<small class="src">AI要約(誤りを含む場合があります)。出典: ${esc((S.aiNews?.sources || []).slice(0, 4).map(x => x.t).filter(Boolean).join(' / '))}</small>${S.aiNews?.entry ? `<iframe class="gse" sandbox srcdoc="${esc(S.aiNews.entry)}" title="Google検索"></iframe>` : ''}` : ''}<small class="src">出典: 気象庁${it.some(n => n.ai) ? '、Google検索' : ''}</small></div></div>`;
@@ -439,10 +443,10 @@ function paintPanels() {
   S.pageInfo = `${pg + 1}/${pages.length}`;
   const tickAll = () => setFoot(foot, footText(items));
   if (P.k === 'ad') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid adpage"><img class="adimg" src="${P.d}" alt=""></div>`; tickAll(); return; }
-  if (P.k === 'furi') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${furiPage()}</div>`; tickAll(); return; }
-  if (P.k === 'news') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${newsPage()}</div>`; tickAll(); return; }
-  if (P.k === 'wx') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${wxDetail()}</div>`; tickAll(); return; }
-  if (P.k === 'wxw') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${wxWeek()}</div>`; tickAll(); return; }
+  if (P.k === 'furi') { $('#bleft').outerHTML = wxWrap(furiPage()); tickAll(); return; }
+  if (P.k === 'news') { $('#bleft').outerHTML = wxWrap(newsPage()); tickAll(); return; }
+  if (P.k === 'wx') { $('#bleft').outerHTML = wxWrap(wxDetail()); tickAll(); return; }
+  if (P.k === 'wxw') { $('#bleft').outerHTML = wxWrap(wxWeek()); tickAll(); return; }
   if (!cur.length) {
     $l.outerHTML = `<div id="bleft" class="pgrid"><div class="pnl ok"><div class="pbody pok"><div class="pok-l"><b class="pst">○ ${esc(boardText('ja', 'allNormal'))}</b><p lang="${HTML_LANG[lang]}">${esc(boardText(lang, 'allNormal'))}</p>${normalCompanies()}</div>${S.kinds.weather ? weatherHtml() : ''}</div></div></div>`;
     setFoot(foot, footText(items)); return;
@@ -455,7 +459,7 @@ function paintPanels() {
       <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>${sectionIn(id, lang) ? `<small class="psec">${esc(sectionIn(id, lang))}</small>` : ''}
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div>${trainCount(id, lang)}</div></div></div>`;
   }).join('');
-  const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per && S.kinds.weather ? weatherPanel() : ''}</div>`;
+  const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per && S.kinds.weather ? weatherPanel() : ''}${cur.length + (S.kinds.weather && cur.length < per ? 1 : 0) < per && adNow() ? `<div class="pnl adp"><img src="${adNow().d}" alt=""></div>` : ''}</div>`;
   setFoot(foot, footText(items));
 }
 function paintBoard() { if ($('#board')) { paintPanels(); hostPush(); } }
@@ -845,6 +849,7 @@ function showQuake(e) {
 }
 startQuake(showQuake);
 window.__demoQuake = () => showQuake(demoQuake());   // 確認用: コンソールから呼べる
+window.__S = S;   // 確認用
 const refreshWeather = () => loadCities().then(c => { S.cities = c; if (S.view === 'board') paintBoard(); else if (S.view === 'weather') mount(); }).catch(() => {});
 refreshWeather(); setInterval(refreshWeather, 30 * 60_000);
 const refreshAiNews = () => fetch(`${DATA_BASE}news.json?t=${Math.floor(Date.now() / 300000)}`).then(r => r.ok ? r.json() : null).then(j => { if (j) { S.aiNews = j; if (S.view === 'board') paintBoard(); } }).catch(() => {});

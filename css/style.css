@@ -465,3 +465,16 @@ body[data-page="home"] { background: #060d18; }
 /* 全画面: ページ上部の見出し(お知らせ・天気など)を大きく */
 .board.fs .wxd > .pbody > .psec, .board.fs .wxpage .pbody > .psec { font-size: clamp(28px, 3vw, 52px); font-weight: 700; color: #1a1a1a; margin-bottom: 8px; }
 .board.fs .pnl:not(.wxd) .psec { font-size: clamp(20px, 2.2vw, 36px); }
+
+/* 余白の広告 */
+.pgrid.wxpage.hasad { grid-template-rows: 1fr auto; }
+.adstrip { background: #000; display: flex; justify-content: center; height: 15vh; min-height: 0; }
+.adstrip img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; }
+.pnl.adp { background: #000; padding: 0; display: flex; }
+.pnl.adp img { width: 100%; height: 100%; object-fit: contain; display: block; min-height: 0; }
+/* 週間天気: 行間を詰める */
+.wkt { font-size: clamp(11px, 1.3vw, 21px) !important; }
+.wkt td, .wkt th { padding-top: 0 !important; padding-bottom: 0 !important; }
+.wkt td > .wi { width: 1.2em; height: 1.2em; }
+.wkt .tb span { line-height: 1.05; padding: 0 .4em; }
+.board.fs .adstrip { height: 17vh; }
