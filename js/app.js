@@ -46,7 +46,7 @@ const S = {
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
-const loadKinds = () => { try { return { delay: true, ad: true, weather: true, news: true, ...JSON.parse(localStorage.getItem('bkinds') || '{}') }; } catch { return { delay: true, ad: true, weather: true, news: true }; } };
+const loadKinds = () => { try { return { delay: true, ad: true, weather: true, news: true, furi: true, ...JSON.parse(localStorage.getItem('bkinds') || '{}') }; } catch { return { delay: true, ad: true, weather: true, news: true }; } };
 S.kinds = loadKinds(); S.ads = [];
 const DATA_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/delay.json';
 const BOARD_MS = 9000;
@@ -281,12 +281,30 @@ function newsItems() {
   for (const n of S.aiNews?.items || []) if (ok.has(n.id)) out.push({ tag: 'AI要約', text: `${n.title}: ${n.summary}`, cls: 'ai', ai: true });
   return out;
 }
-const newsTick = () => newsItems().filter(n => !n.ai).map(n => ({ t: `＜${n.tag}＞ ${n.text}`, c: n.cls === 'bad' ? 'tk-bad' : '' }));
-// 下の流れる文章(HTML)。運転見合わせは赤の点滅、遅延は橙(点滅なし)
+// 振替輸送: 運行情報の文章に「振替輸送」とある路線(自動) + リモコンで手動指定した路線
+const FURI_RE = /振替輸送|振り替え輸送|振替乗車/;
+S.furi = (() => { try { return JSON.parse(localStorage.getItem('bfuri') || '[]'); } catch { return []; } })();
+function furiItems() {
+  const out = [];
+  for (const l of LINES) {
+    if (S.boardGroup !== 'all' && l.grp !== S.boardGroup) continue;
+    const t = noteOf(l.id, 'ja'), auto = FURI_RE.test(t || ''), man = S.furi.includes(l.id);
+    if (!auto && !man) continue;
+    const sent = (t || '').split(/(?<=。)/).find(x => FURI_RE.test(x));
+    out.push({ id: l.id, l, text: auto && sent ? sent.trim() : `${l.ja}では、振替輸送を実施しています。詳しくは各社の案内をご確認ください。`, man });
+  }
+  return out;
+}
+const furiTick = () => furiItems().map(f => `＜${esc(f.l.ja)}振替輸送＞ ${esc(f.text)}`);
+function furiPage() {
+  const it = furiItems().slice(0, 6);
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">振替輸送のお知らせ</small><ul class="newsl">${it.map(f => `<li class="warn"><b>${esc(f.l.ja)}</b><span>${esc(f.text)}</span></li>`).join('')}</ul><small class="src">出典: 各社の運行情報${it.some(f => f.man) ? '、駅係員の設定' : ''}</small></div></div>`;
+}
+const newsTick = () => newsItems().filter(n => !n.ai).map(n => n.cls === 'bad' ? `＜<em class="tk-bad">${esc(n.tag)}</em>＞ ${esc(n.text)}` : `＜${esc(n.tag)}＞ ${esc(n.text)}`);
+// 下の流れる文章(HTML)。＜＞の中の状態の文字だけを色付けする: 運転見合わせは赤の点滅、遅延は橙(点滅なし)
 const footText = items => {
-  const a = [...items.map(id => ({ t: tickerText(id), c: { suspended: 'tk-bad', resumed: 'tk-warn', other: '', }[statusOf(id)] ?? 'tk-warn' })), ...newsTick()];
-  if (!a.length) return esc(boardText('ja', 'allNormal'));
-  return a.map(x => x.c ? `<em class="${x.c}">${esc(x.t)}</em>` : esc(x.t)).join('      ');
+  const a = [...items.map(tickerHtml), ...newsTick(), ...furiTick()];
+  return a.length ? a.join('      ') : esc(boardText('ja', 'allNormal'));
 };
 function newsPage() {
   const it = newsItems().slice(0, 6);
@@ -296,6 +314,7 @@ function boardPages() {
   const ids = boardItems(), pages = [];
   if (S.kinds.delay) { for (let i = 0; i < ids.length; i += 4) pages.push({ k: 'delay', ids: ids.slice(i, i + 4) }); if (!ids.length) pages.push({ k: 'delay', ids: [] }); }
   if (S.kinds.news && newsItems().length) pages.push({ k: 'news' });
+  if (S.kinds.furi && furiItems().length) pages.push({ k: 'furi' });
   if (S.kinds.ad) S.ads.forEach(a => pages.push({ k: 'ad', d: a.d }));
   const wxInDelay = S.kinds.delay && (ids.length === 0 || ids.length % 4 !== 0);
   if (S.kinds.weather) { if (!wxInDelay || S.cities?.some(c => c.f)) { pages.push({ k: 'wx' }); if (S.cities?.some(c => c.f?.week?.length)) pages.push({ k: 'wxw' }); } }
@@ -327,13 +346,13 @@ const causeIn = (id, lang) => {
   if (hit) return hit;
   AI.request(src, lang, langEn(lang)); return '';
 };
-function tickerText(id) {
+function tickerHtml(id) {
   const l = LINE_BY_ID[id], s = statusOf(id), c = causeText(noteOf(id, 'ja'), 'ja');
-  const tag = n => `＜${l.ja}${n}＞ `;
-  if (s === 'suspended') return `${tag('運転見合わせ')}${l.ja}は、${c ? c + 'の影響で、' : ''}運転を見合わせています。`;
-  if (s === 'resumed') return `${tag('運転再開')}${l.ja}は、運転を再開しました。一部列車に遅れが出ています。`;
-  if (s === 'other') return `${tag('お知らせ')}${l.ja}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
-  return `${tag('遅延')}${l.ja}は、${c ? c + 'の影響で、' : ''}一部列車に遅れが出ています。`;
+  const tag = (w, cls) => `＜${esc(l.ja)}${cls ? `<em class="${cls}">${esc(w)}</em>` : esc(w)}＞ `;
+  if (s === 'suspended') return `${tag('運転見合わせ', 'tk-bad')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}運転を見合わせています。`;
+  if (s === 'resumed') return `${tag('運転再開', 'tk-warn')}${esc(l.ja)}は、運転を再開しました。一部列車に遅れが出ています。`;
+  if (s === 'other') return `${tag('お知らせ')}${esc(l.ja)}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
+  return `${tag('遅延', 'tk-warn')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}一部列車に遅れが出ています。`;
 }
 const logo = (co, id) => { const svg = symbolSvg(id); return svg ? `<span class="psym">${svg}</span>` : `<span class="plogo"><b>${esc((companyLabel(co, 'ja') || '?')[0])}</b></span>`; };
 const PIC = {
@@ -420,6 +439,7 @@ function paintPanels() {
   S.pageInfo = `${pg + 1}/${pages.length}`;
   const tickAll = () => setFoot(foot, footText(items));
   if (P.k === 'ad') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid adpage"><img class="adimg" src="${P.d}" alt=""></div>`; tickAll(); return; }
+  if (P.k === 'furi') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${furiPage()}</div>`; tickAll(); return; }
   if (P.k === 'news') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${newsPage()}</div>`; tickAll(); return; }
   if (P.k === 'wx') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${wxDetail()}</div>`; tickAll(); return; }
   if (P.k === 'wxw') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid wxpage">${wxWeek()}</div>`; tickAll(); return; }
@@ -497,7 +517,7 @@ let hostCode = '', hostOn = false, lastCmd = null, firstSnap = true, hostT = 0;
 const bcode = () => { let c = ''; try { c = localStorage.getItem('bcode') || ''; } catch {} if (!RM.validCode(c)) { c = RM.newCode(); try { localStorage.setItem('bcode', c); } catch {} } return c; };
 function hostState() {
   return { page: S.pageInfo || '', playing: !!S.boardPlay, kinds: S.kinds, group: S.boardGroup, lang: S.boardLang % plow().length,
-    langs: plow().map(l => LANG_LABEL[l] || l), groups: [{ id: 'all', n: 'すべて' }, ...Object.keys(GROUPS).map(k => ({ id: k, n: GROUPS[k].ja }))] };
+    langs: plow().map(l => LANG_LABEL[l] || l), furi: S.furi, lines: LINES.map(l => ({ id: l.id, n: l.ja })), groups: [{ id: 'all', n: 'すべて' }, ...Object.keys(GROUPS).map(k => ({ id: k, n: GROUPS[k].ja }))] };
 }
 function hostPush() { if (hostOn) RM.pushState(hostCode, hostState()).catch(() => {}); }
 async function startHost() {
@@ -515,6 +535,7 @@ async function startHost() {
       else if (c.type === 'group') { S.boardGroup = c.val; S.boardIdx = 0; syncBoardCtl(); paintBoard(); }
       else if (c.type === 'lang') { S.boardLang = +c.val || 0; paintBoard(); }
       else if (c.type === 'news') { const set = new Set(S.newsOk || []); c.val.on ? set.add(c.val.id) : set.delete(c.val.id); S.newsOk = [...set]; RM.setNewsOk(hostCode, S.newsOk).catch(() => {}); paintBoard(); }
+      else if (c.type === 'furi') { const set = new Set(S.furi); c.val.on ? set.add(c.val.id) : set.delete(c.val.id); S.furi = [...set]; try { localStorage.setItem('bfuri', JSON.stringify(S.furi)); } catch {} S.boardIdx = 0; paintBoard(); }
       else if (c.type === 'kind') { S.kinds[c.val.k] = !!c.val.on; try { localStorage.setItem('bkinds', JSON.stringify(S.kinds)); } catch {} S.boardIdx = 0; paintBoard(); }
       hostPush();
     });

@@ -457,6 +457,7 @@ body[data-page="home"] { background: #060d18; }
 .board.fs, .board:fullscreen, .board:-webkit-full-screen { padding-top: max(env(safe-area-inset-top, 0px), 68px) !important; }
 
 .tick em { font-style: normal; font-weight: 700; }
+.tick em.tk-bad, .tick em.tk-warn { display: inline-block; }
 .tick em.tk-bad { color: #ff3b30; animation: tkblink 1s steps(1, end) infinite; }
 .tick em.tk-warn { color: #ff9500; }
 @keyframes tkblink { 50% { opacity: .15; } }
