@@ -329,7 +329,7 @@ function boardPages() {
 function boardView() {
   const gs = ['all', ...Object.keys(GROUPS)].map(g => `<button class="fchip${S.boardGroup === g ? ' on' : ''}" data-bgroup="${g}">${esc(g === 'all' ? t('all') : GROUPS[g][S.lang === 'en' ? 'en' : 'ja'])}</button>`).join('');
   return `${topbar(t('board'))}<div class="boardctl"><div class="chips">${gs}</div><div class="bbtns">
-    <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button><button class="icon" data-b="pip" aria-label="ピクチャーインピクチャー" title="小窓で表示">${icon('pip')}</button><button class="icon" data-b="remote" aria-label="remote" title="リモコン・広告">${icon('cast')}</button></div></div>
+    <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button>${(() => { try { return localStorage.getItem('pipNg'); } catch { return ''; } })() ? '' : `<button class="icon" data-b="pip" aria-label="ピクチャーインピクチャー" title="小窓で表示">${icon('pip')}</button>`}<button class="icon" data-b="remote" aria-label="remote" title="リモコン・広告">${icon('cast')}</button></div></div>
     <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright" hidden></div><div id="bfoot" class="bfoot"></div></div>`;
 }
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
@@ -547,7 +547,7 @@ function startPip() {
   try {
     window.__pipAc?.resume?.();
     if (v.webkitSupportsPresentationMode?.('picture-in-picture') && v.webkitSetPresentationMode) { v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture'); pipActive = true; }
-    else if (v.requestPictureInPicture) v.requestPictureInPicture().then(() => { pipActive = true; }).catch(e => alert('小窓を開けませんでした: ' + (e.message || e) + `\n(動画 ${v.videoWidth}x${v.videoHeight}, 準備 ${v.readyState}, 音声 ${v.srcObject?.getAudioTracks?.().length ?? 0})`));
+    else if (v.requestPictureInPicture) v.requestPictureInPicture().then(() => { pipActive = true; }).catch(e => { try { localStorage.setItem('pipNg', '1'); } catch {} document.querySelector('[data-b=pip]')?.remove(); alert('この端末のブラウザは、画面から作った動画の小窓表示に対応していません。\n代わりに、iPadの「Split View / Slide Over」(画面を分けて別アプリと並べる機能)をお使いください。\n(' + (e.message || e) + ')'); });
     else alert('このブラウザは小窓表示に対応していません。');
   } catch (e) { alert('小窓を開けませんでした: ' + (e.message || e)); }
 }
