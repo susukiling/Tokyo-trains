@@ -190,10 +190,10 @@ body[data-page="home"] { background: #060d18; }
 .bright .zoomctl { display: none; }
 .bigband { margin: auto; text-align: center; padding: 40px; color: #111; } .bigband span { display: block; font-size: 52px; font-weight: 700; border-left: 16px solid var(--c); padding-left: 20px; text-align: left; } .bigband em { display: block; margin-top: 12px; opacity: .7; font-style: normal; font-size: 22px; }
 .bfoot { grid-column: 1 / -1; position: relative; display: flex; align-items: center; background: #0a0a0a; color: #fff; overflow: hidden; }
-.tick { display: block; width: 100%; white-space: nowrap; overflow: hidden; } .tick span { display: inline-block; padding-left: 100%; font-size: 34px; font-weight: 500; animation: marquee 12s linear infinite; }
+.tick { display: block; width: 100%; white-space: nowrap; overflow: hidden; } .tick span { display: inline-block; padding-left: 100%; font-size: 40px; font-weight: 500; animation: marquee 12s linear infinite; }
 @keyframes marquee { to { transform: translateX(-100%); } }
 .bprog { position: absolute; left: 0; top: 0; height: 3px; background: #3ddc84; width: 0; } .bprog.run { animation: prog 9s linear forwards; } @keyframes prog { to { width: 100%; } }
-.board.fs { border: 0; border-radius: 0; width: 100vw; height: 100vh; grid-template-rows: 1fr 80px; } .board.fs .tick span { font-size: 44px; }
+.board.fs { border: 0; border-radius: 0; width: 100vw; height: 100vh; grid-template-rows: 1fr 96px; } .board.fs .tick span { font-size: 56px; }
 
 /* ---- 模式図(JR): カプセル型の駅名 ---- */
 .map.pillmap .bg { fill: #f6f6f6; }
@@ -333,23 +333,23 @@ body[data-page="home"] { background: #060d18; }
 
 /* パネルの高さに合わせて文字サイズを決める(はみ出し防止) */
 .pnl { container-type: size; }
-.pn { font-size: min(14cqh, 7cqw); } .pst { font-size: min(11cqh, 6cqw); } .pc { font-size: min(6.6cqh, 3.4cqw); }
-.plow > strong { font-size: min(11.5cqh, 6cqw); } .prow2 { font-size: min(6cqh, 3.2cqw); } .psec { font-size: min(5.6cqh, 3cqw); } .pcnt { font-size: min(6cqh, 3.2cqw); }
+.pn { font-size: min(14.97cqh, 7.49cqw); } .pst { font-size: min(11.76cqh, 6.42cqw); } .pc { font-size: min(7.06cqh, 3.64cqw); }
+.plow > strong { font-size: min(12.29cqh, 6.42cqw); } .prow2 { font-size: min(6.42cqh, 3.42cqw); } .psec { font-size: min(5.99cqh, 3.21cqw); } .pcnt { font-size: min(6.42cqh, 3.42cqw); }
 .prow .pic { width: min(11cqh, 8cqw); height: min(11cqh, 8cqw); } .pbody { padding: 1.5cqh 3cqw; } .pbody > .phead .psym, .pbody > .phead .plogo { width: min(13cqh, 9cqw); height: min(13cqh, 9cqw); }
 .board.fs .pn, .board.fs .plow > strong, .board.fs .pst, .board.fs .pc, .board.fs .prow2, .board.fs .pcnt { font-size: revert-layer; }
-.board.fs .pn { font-size: min(14cqh, 7cqw); } .board.fs .pst { font-size: min(11cqh, 6cqw); } .board.fs .pc { font-size: min(6.6cqh, 3.4cqw); } .board.fs .plow > strong { font-size: min(11.5cqh, 6cqw); } .board.fs .prow2 { font-size: min(6cqh, 3.2cqw); } .board.fs .pcnt { font-size: min(6cqh, 3.2cqw); }
+.board.fs .pn { font-size: min(14.97cqh, 7.49cqw); } .board.fs .pst { font-size: min(11.76cqh, 6.42cqw); } .board.fs .pc { font-size: min(7.06cqh, 3.64cqw); } .board.fs .plow > strong { font-size: min(12.29cqh, 6.42cqw); } .board.fs .prow2 { font-size: min(6.42cqh, 3.42cqw); } .board.fs .pcnt { font-size: min(6.42cqh, 3.42cqw); }
 .pnl.ok { container-type: normal; } .pnl.ok .pst { font-size: clamp(22px, 2.6vw, 40px); }
 .pok { align-items: stretch !important; } .pok-l { overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
 .pok .pnorm { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; margin-top: 8px; } .pok .pnorm .psym, .pok .pnorm .plogo { width: 24px; height: 24px; font-size: 12px; } .pok .pnorm b { font-size: 14px; margin-left: 3px; }
 .wm-n { font-size: 17px; } .wm-t { font-size: 16px; }
-.pnl.wx .wxt { font-size: min(6.4cqh, 3.4cqw); }
+.pnl.wx .wxt { font-size: min(6.84cqh, 3.64cqw); }
 
 /* 天気: 地図をやめて都市を並べるだけ */
 .wlist { list-style: none; margin: 4px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; flex: 1 1 auto; align-content: center; }
 .wlist li { display: flex; align-items: center; gap: 8px; min-width: 0; } .wlist .wi { width: min(9cqh, 5cqw, 40px); width: clamp(26px, 3vw, 46px); height: auto; flex: none; aspect-ratio: 1; }
 .wlist b { font-size: clamp(16px, 1.7vw, 26px); white-space: nowrap; } .wlist .wt { margin-left: auto; color: #c2410c; font-weight: 700; font-size: clamp(16px, 1.7vw, 26px); }
 .wlist.big { grid-template-columns: 1fr; gap: 10px; } .wlist.big .wi { width: clamp(34px, 3.6vw, 56px); } .wlist.big b, .wlist.big .wt { font-size: clamp(20px, 2.2vw, 34px); }
-.pnl.wx .wlist b, .pnl.wx .wlist .wt { font-size: min(6.4cqh, 3.4cqw); } .pnl.wx .wlist .wi { width: min(8cqh, 5cqw); }
+.pnl.wx .wlist b, .pnl.wx .wlist .wt { font-size: min(6.84cqh, 3.64cqw); } .pnl.wx .wlist .wi { width: min(8cqh, 5cqw); }
 /* ハンバーガーメニュー */
 .home-top { display: flex; align-items: center; gap: 12px; } .home-top .homet { flex: 1; min-width: 0; } .menubtn { flex: none; }
 .menu { position: fixed; inset: 0; z-index: 9000; } .mscrim { position: absolute; inset: 0; background: rgba(0,0,0,.4); animation: qkin .15s; }
@@ -360,10 +360,10 @@ body[data-page="home"] { background: #060d18; }
 .mlang { margin-top: auto; padding-top: 12px; }
 
 /* 遅れ本数の行があるパネルは少し詰める */
-.pnl.hascnt .pn { font-size: min(11.5cqh, 6cqw); } .pnl.hascnt .pst { font-size: min(9cqh, 5cqw); } .pnl.hascnt .pc { font-size: min(5.4cqh, 3cqw); }
-.pnl.hascnt .plow > strong { font-size: min(9.2cqh, 5cqw); } .pnl.hascnt .prow2, .pnl.hascnt .pcnt { font-size: min(5.2cqh, 2.9cqw); } .pnl.hascnt .psec { font-size: min(4.6cqh, 2.6cqw); }
+.pnl.hascnt .pn { font-size: min(12.29cqh, 6.42cqw); } .pnl.hascnt .pst { font-size: min(9.63cqh, 5.35cqw); } .pnl.hascnt .pc { font-size: min(5.78cqh, 3.21cqw); }
+.pnl.hascnt .plow > strong { font-size: min(9.84cqh, 5.35cqw); } .pnl.hascnt .prow2, .pnl.hascnt .pcnt { font-size: min(5.56cqh, 3.1cqw); } .pnl.hascnt .psec { font-size: min(4.92cqh, 2.78cqw); }
 .pnl.hascnt .phead .psym, .pnl.hascnt .phead .plogo { width: min(10.5cqh, 7cqw); height: min(10.5cqh, 7cqw); } .pnl.hascnt .prow .pic { width: min(9cqh, 6cqw); height: min(9cqh, 6cqw); } .pnl.hascnt .pbody { padding-top: .6cqh; padding-bottom: .6cqh; }
-.board.fs .pnl.hascnt .pn { font-size: min(11.5cqh, 6cqw); } .board.fs .pnl.hascnt .pst { font-size: min(9cqh, 5cqw); } .board.fs .pnl.hascnt .pc { font-size: min(5.4cqh, 3cqw); } .board.fs .pnl.hascnt .plow > strong { font-size: min(9.2cqh, 5cqw); } .board.fs .pnl.hascnt .prow2, .board.fs .pnl.hascnt .pcnt { font-size: min(5.2cqh, 2.9cqw); }
+.board.fs .pnl.hascnt .pn { font-size: min(12.29cqh, 6.42cqw); } .board.fs .pnl.hascnt .pst { font-size: min(9.63cqh, 5.35cqw); } .board.fs .pnl.hascnt .pc { font-size: min(5.78cqh, 3.21cqw); } .board.fs .pnl.hascnt .plow > strong { font-size: min(9.84cqh, 5.35cqw); } .board.fs .pnl.hascnt .prow2, .board.fs .pnl.hascnt .pcnt { font-size: min(5.56cqh, 3.1cqw); }
 
 .prow .pcnt { flex: 1 1 100%; margin: 0; }
 
@@ -425,11 +425,11 @@ body[data-page="home"] { background: #060d18; }
 .pgrid{transition:opacity .35s ease}.pgrid.pgout{opacity:0}.pgrid.pgin{animation:pgin .55s ease both}@keyframes pgin{from{opacity:0}to{opacity:1}}
 /* 天気の詳細 */
 .pnl.wxd{grid-column:1/-1;grid-row:1/-1}.pnl.wxd .pbody{justify-content:flex-start;gap:6px}
-.wxtbl{width:100%;border-collapse:collapse;font-size:min(3.6cqh,2.2cqw,28px)}.wxtbl th,.wxtbl td{padding:.15em .3em;text-align:center;white-space:nowrap}.wxtbl tbody th{text-align:left;font-weight:700}
+.wxtbl{width:100%;border-collapse:collapse;font-size:min(3.85cqh,2.35cqw,28px)}.wxtbl th,.wxtbl td{padding:.15em .3em;text-align:center;white-space:nowrap}.wxtbl tbody th{text-align:left;font-weight:700}
 .wxtbl thead tr.sub th{font-size:.6em;font-weight:500;opacity:.7}.wxtbl tbody tr{border-top:1px solid rgba(0,0,0,.1)}.wxtbl .wi{width:1.7em;height:1.7em;vertical-align:middle}
 .hi{color:#c2410c;font-weight:800}.lo{color:#1d4ed8;font-weight:800}.wp{opacity:.85}
 .wkl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;flex:1}
-.wkl li{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:rgba(0,0,0,.04);border-radius:14px;padding:6px 2px;font-size:min(5cqh,2.6cqw,30px)}
+.wkl li{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:rgba(0,0,0,.04);border-radius:14px;padding:6px 2px;font-size:min(5.35cqh,2.78cqw,30px)}
 .wkl .wi{width:2.1em;height:2.1em}.wkl small{font-size:.6em;opacity:.8}
 .wxtbl{font-size:clamp(16px,2.1vw,32px)!important;flex:1}.wxtbl thead tr.sub th{font-size:.55em}.wxtbl tbody td,.wxtbl tbody th{padding:.3em}
 .newsl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;flex:1;overflow:hidden}
@@ -443,3 +443,13 @@ body[data-page="home"] { background: #060d18; }
 .wkt td{padding:.1em .15em}.wkt td>.wi{display:inline-block;vertical-align:middle;width:1.5em;height:1.5em;margin:0}
 .wkt .tb{display:inline-flex;vertical-align:middle;gap:1px;margin:0 0 0 .2em}.wkt .tb span{padding:0 .5em;min-width:2.2em;font-size:.85em;line-height:1.25}
 .wkt{font-size:clamp(10px,1.1vw,18px)!important}.wkt td,.wkt th{padding-top:0!important;padding-bottom:0!important}.wkt td>.wi{width:1.3em;height:1.3em}.wkt .tb span{line-height:1.15}
+
+/* 文字を大きく */
+.wxtbl{font-size:clamp(18px,2.5vw,40px)!important}.wkt{font-size:clamp(12px,1.45vw,24px)!important}
+.newsl li{font-size:clamp(17px,2vw,32px)!important}.wkl li{font-size:min(5.6cqh,2.9cqw,34px)}
+.pnl.wx .wxt{font-size:min(7.4cqh,3.9cqw)}
+/* 天気ビュー(全画面以外) */
+.wxview{display:flex;flex-direction:column;gap:14px;padding:0 0 24px}.wxview .card{padding:14px;overflow-x:auto}.wxview h3{margin:0 0 8px;font-size:17px}
+.wxview .wxtbl{font-size:clamp(14px,2.2vw,22px)!important;min-width:520px}.wxview .wkt{font-size:clamp(12px,1.9vw,20px)!important;min-width:560px}
+.wxw ul{margin:0;padding-left:1.2em}.wxw li{margin:2px 0}.wxview .pbody{display:block}
+.wxview .wxtbl{min-width:0;font-size:clamp(11px,3.1vw,20px)!important}.wxview .wxtbl .wi{width:1.5em;height:1.5em}.wxview .wxtbl th,.wxview .wxtbl td{padding:.25em .1em}

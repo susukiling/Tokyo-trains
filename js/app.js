@@ -30,6 +30,7 @@ const IC = {
   heart:'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
   search:'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
   play:'M8 5v14l11-7z', pause:'M6 19h4V5H6v14zm8-14v14h4V5h-4z', next:'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z', prev:'M6 6h2v12H6zm3.5 6l8.5 6V6z',
+  sun:'M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.79 1.8 1.41-1.41-1.79-1.79-1.41 1.4z',
   cast:'M21 3H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11z',
   full:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
   google:'M21.35 11.1H12v2.9h5.35c-.5 2.4-2.5 3.7-5.35 3.7a5.9 5.9 0 110-11.8c1.5 0 2.8.55 3.8 1.45l2.1-2.1A9 9 0 1012 21c5.2 0 8.6-3.65 8.6-8.8 0-.4-.05-.8-.15-1.1z',
@@ -147,7 +148,7 @@ async function toggleFav(id) {
   paint();
 }
 // ---------- 画面骨格 ----------
-const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
+const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ['weather', 'sun', '天気'], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
 function navHtml() {
   return `<nav class="nav ${S.desktop ? 'rail' : 'bar glass'}" aria-label="main">${NAV().map(([v, ic, lb]) =>
     `<button class="navitem${S.view === v ? ' on' : ''}" data-view="${v}"><span class="pillind">${icon(ic)}</span><span class="lb">${esc(lb)}</span></button>`).join('')}</nav>`;
@@ -165,7 +166,7 @@ function mount() {
   document.documentElement.lang = HTML_LANG[S.lang] || 'ja';
   document.title = t('appTitle');
   document.body.dataset.page = S.view; document.body.dataset.layout = S.desktop ? 'desktop' : 'mobile';
-  const v = { home: homeView, status: statusView, route: () => routeView('search'), myroute: () => routeView('my'), board: boardView, settings: settingsView }[S.view];
+  const v = { home: homeView, status: statusView, route: () => routeView('search'), myroute: () => routeView('my'), weather: weatherView, board: boardView, settings: settingsView }[S.view];
   $('#app').innerHTML = `<div class="shell ${S.desktop ? 'is-desktop' : 'is-mobile'}">${navHtml()}<main class="main v-${S.view}">${v()}</main></div>`;
   afterMount();
   paint();
@@ -365,6 +366,15 @@ function wxWeek() {
     return w ? `<td>${wxIc(w.code)}<div class="tb"><span class="hi">${tp(w.max)}</span><span class="lo">${tp(w.min)}</span></div></td>` : '<td>–</td>'; }).join('')}</tr>`).join('');
   return `<div class="pnl wxd"><div class="pbody"><small class="psec">関東の週間天気(上: 最高気温 / 下: 最低気温 ℃)</small><table class="wxtbl wkt"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table><small class="src">出典: 気象庁</small></div></div>`;
 }
+function weatherView() {
+  const warn = (S.warn || []).filter(w => w.text);
+  const has = S.cities?.some(c => c.f);
+  return `${topbar('天気')}<div class="wxview">
+    ${warn.length ? `<section class="card wxw"><h3>気象警報・注意報</h3><ul>${warn.map(w => `<li><b>${esc(w.n)}</b> ${esc(w.text)}</li>`).join('')}</ul></section>` : ''}
+    ${has ? `<section class="card"><h3>今日と明日</h3>${wxDetail().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<\/div><\/div>$/, '')}</section>
+    <section class="card"><h3>週間天気</h3>${wxWeek().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<small class="src">.*$/, '')}</section>` : '<p class="note">天気を読み込み中です…</p>'}
+    <p class="note">出典: 気象庁。今日の気温は、夕方以降は発表されません。</p></div>`;
+}
 function weatherPanel() {
   const m = weatherMap(false); if (!m) return '';
   return `<div class="pnl wx"><div class="pbody"><small class="psec">関東の天気</small>${m}<div class="wxt">${esc(tokyoText())}</div></div></div>`;
@@ -467,6 +477,13 @@ function startBoardTimer() {
 }
 
 // ---------- リモコン(Firestore) ----------
+// リモコンの操作では画面を作り直さない(mount すると全画面が解除されるため)。ボタンの見た目だけ更新する
+function syncBoardCtl() {
+  document.querySelectorAll('[data-bgroup]').forEach(b => b.classList.toggle('on', b.dataset.bgroup === S.boardGroup));
+  const pb = document.querySelector('[data-b=play]'); if (pb) pb.innerHTML = icon(S.boardPlay ? 'pause' : 'play');
+  document.querySelector('.bprog')?.classList.toggle('run', !!S.boardPlay);
+  startBoardTimer();
+}
 let hostCode = '', hostOn = false, lastCmd = null, firstSnap = true, hostT = 0;
 const bcode = () => { let c = ''; try { c = localStorage.getItem('bcode') || ''; } catch {} if (!RM.validCode(c)) { c = RM.newCode(); try { localStorage.setItem('bcode', c); } catch {} } return c; };
 function hostState() {
@@ -484,9 +501,9 @@ async function startHost() {
       const c = d?.cmd; if (!c || c.id === lastCmd) return; lastCmd = c.id;
       if (c.type === 'next') { boardStep(1); startBoardTimer(); }
       else if (c.type === 'prev') { boardStep(-1); startBoardTimer(); }
-      else if (c.type === 'toggle') { S.boardPlay = !S.boardPlay; if (S.view === 'board') mount(); }
+      else if (c.type === 'toggle') { S.boardPlay = !S.boardPlay; syncBoardCtl(); }
       else if (c.type === 'refresh') { await loadData(); paintBoard(); }
-      else if (c.type === 'group') { S.boardGroup = c.val; S.boardIdx = 0; if (S.view === 'board') mount(); }
+      else if (c.type === 'group') { S.boardGroup = c.val; S.boardIdx = 0; syncBoardCtl(); paintBoard(); }
       else if (c.type === 'lang') { S.boardLang = +c.val || 0; paintBoard(); }
       else if (c.type === 'news') { const set = new Set(S.newsOk || []); c.val.on ? set.add(c.val.id) : set.delete(c.val.id); S.newsOk = [...set]; RM.setNewsOk(hostCode, S.newsOk).catch(() => {}); paintBoard(); }
       else if (c.type === 'kind') { S.kinds[c.val.k] = !!c.val.on; try { localStorage.setItem('bkinds', JSON.stringify(S.kinds)); } catch {} S.boardIdx = 0; paintBoard(); }
@@ -798,17 +815,17 @@ function showQuake(e) {
 }
 startQuake(showQuake);
 window.__demoQuake = () => showQuake(demoQuake());   // 確認用: コンソールから呼べる
-const refreshWeather = () => loadCities().then(c => { S.cities = c; if (S.view === 'board') paintBoard(); }).catch(() => {});
+const refreshWeather = () => loadCities().then(c => { S.cities = c; if (S.view === 'board') paintBoard(); else if (S.view === 'weather') mount(); }).catch(() => {});
 refreshWeather(); setInterval(refreshWeather, 30 * 60_000);
 const refreshAiNews = () => fetch(`${DATA_BASE}news.json?t=${Math.floor(Date.now() / 300000)}`).then(r => r.ok ? r.json() : null).then(j => { if (j) { S.aiNews = j; if (S.view === 'board') paintBoard(); } }).catch(() => {});
 refreshAiNews(); setInterval(refreshAiNews, 10 * 60_000);
-const refreshWarn = () => loadWarnings().then(w => { S.warn = w; if (S.view === 'board') paintBoard(); }).catch(() => {});
+const refreshWarn = () => loadWarnings().then(w => { S.warn = w; if (S.view === 'board') paintBoard(); else if (S.view === 'weather') mount(); }).catch(() => {});
 refreshWarn(); setInterval(refreshWarn, 5 * 60_000);
 
 // ---------- ハンバーガーメニュー(ホーム) ----------
 function openMenu() {
   closeMenu();
-  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
+  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ['weather', 'sun', '天気'], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
     .map(([v, ic, n]) => `<button class="mi${S.view === v ? ' on' : ''}" data-view="${v}" data-mclose="1">${icon(ic)}<span>${esc(n)}</span></button>`).join('');
   const d = document.createElement('div'); d.id = 'menu'; d.className = 'menu';
   d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="メニュー"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="閉じる">${icon('close')}</button></div>${items}<div class="mlang">${langSeg()}</div></nav>`;
