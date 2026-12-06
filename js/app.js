@@ -108,7 +108,11 @@ const sectionOf = id => {
   const d = S.data?.lines?.[id]; if (!d) return '';
   if (d.r) return d.r;
   const m = /([^\s、。「」()（）]{2,12})[〜～~ー－-]([^\s、。「」()（）]{2,12}?)駅?間/.exec(d.t || '');
-  return m ? `${m[1]}〜${m[2]}` : '全線';
+  if (!m) return '全線';
+  // 他社・他路線の区間(例「ＪＲ山手線:新宿〜渋谷」)は、この路線の区間ではないので使わない
+  const own = (LINE_BY_ID[id]?.ja || '').replace(/線$/, '');
+  const other = /[ＪJ][ＲR]|線[:：]?/.test(m[1]) && !(own && m[1].includes(own));
+  return other ? '全線' : `${m[1]}〜${m[2]}`;
 };
 const sectionIn = (id, lang) => {
   const sec = sectionOf(id);
