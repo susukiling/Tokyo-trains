@@ -356,9 +356,14 @@ function wxDetail() {
   return `<div class="pnl wxd"><div class="pbody"><small class="psec">関東の天気 ・ 今日と明日</small><table class="wxtbl"><thead><tr><th></th><th colspan="3">今日</th><th colspan="3">明日</th></tr><tr class="sub"><th></th><th></th><th>降水確率</th><th>最低/最高</th><th></th><th>降水確率</th><th>最低/最高</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 function wxWeek() {
-  const c = (S.cities || []).find(x => x.n === '東京' && x.f?.week?.length) || (S.cities || []).find(x => x.f?.week?.length); if (!c) return '';
-  const cols = c.f.week.slice(0, 7).map(w => `<li><b>${md(w.d)}</b>${wxIc(w.code)}<span class="hi">${tp(w.max)}℃</span><span class="lo">${tp(w.min)}℃</span><small>${w.pop != null ? '降水 ' + w.pop + '%' : ''}</small></li>`).join('');
-  return `<div class="pnl wxd"><div class="pbody"><small class="psec">${esc(c.n)}の週間天気</small><ul class="wkl">${cols}</ul></div></div>`;
+  const cs = (S.cities || []).filter(c => c.f?.week?.length); if (!cs.length) return '';
+  // 気温が1つもない日(例: 17時以降の「今日」)は列に出さない
+  const dates = [...new Set(cs.flatMap(c => c.f.week.map(w => w.d)))].sort()
+    .filter(d => cs.some(c => { const w = c.f.week.find(x => x.d === d); return w && (w.max != null || w.min != null); })).slice(0, 7);
+  const head = dates.map(d => `<th>${md(d)}</th>`).join('');
+  const rows = cs.map(c => `<tr><th>${esc(c.n)}</th>${dates.map(d => { const w = c.f.week.find(x => x.d === d);
+    return w ? `<td>${wxIc(w.code)}<div class="tb"><span class="hi">${tp(w.max)}</span><span class="lo">${tp(w.min)}</span></div></td>` : '<td>–</td>'; }).join('')}</tr>`).join('');
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">関東の週間天気(上: 最高気温 / 下: 最低気温 ℃)</small><table class="wxtbl wkt"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table><small class="src">出典: 気象庁</small></div></div>`;
 }
 function weatherPanel() {
   const m = weatherMap(false); if (!m) return '';
