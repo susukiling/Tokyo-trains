@@ -463,7 +463,7 @@ function paintPanels() {
   const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per && S.kinds.weather ? weatherPanel() : ''}${cur.length + (S.kinds.weather && cur.length < per ? 1 : 0) < per && adNow() ? `<div class="pnl adp"><img src="${adNow().d}" alt=""></div>` : ''}</div>`;
   setFoot(foot, footText(items));
 }
-function paintBoard() { if ($('#board')) { paintPanels(); hostPush(); } }
+function paintBoard() { if ($('#board')) { paintPanels(); hostPush(); pipPrep(); } }
 // 下の流れる文章: 文字数や遅延の数に関わらず一定の速さ(px/秒)で流す
 const TICK_SPEED = 140;
 function fixTickSpeed() {
@@ -523,20 +523,28 @@ function drawPip(cv) {
   g.fillText(tx, W - off, H - 45);
   if (tw - off < W * 0 + 0) g.fillText(tx, W - off + tw, H - 45);
 }
-async function startPip() {
-  if (pipVideo && document.pictureInPictureElement) { try { await document.exitPictureInPicture(); } catch {} return; }
-  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
-  if (!cv.captureStream || !(document.pictureInPictureEnabled || document.createElement('video').webkitSetPresentationMode)) { alert('このブラウザは小窓表示(ピクチャーインピクチャー)に対応していません。'); return; }
-  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px';
-  document.body.appendChild(v); pipVideo = v;
-  drawPip(cv); v.srcObject = cv.captureStream(15);
-  const tick = () => { drawPip(cv); pipRaf = setTimeout(tick, 66); }; tick();
+// ボタンを押した瞬間にPiPを要求しないと、ブラウザに拒否される(ユーザー操作の直後でないと不可)。
+// そのため動画は先に用意しておき、押されたら待たずに要求する
+let pipCv = null, pipT = 0, pipActive = false;
+function pipPrep() {
+  if (pipVideo || !$('#board')) return;
+  const cv = pipCv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
+  if (!cv.captureStream) return;
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px';
+  document.body.appendChild(v); pipVideo = v; drawPip(cv); v.srcObject = cv.captureStream(15); v.play().catch(() => {});
+  const loop = () => { if (!$('#board') && !pipActive) { clearTimeout(pipT); v.remove(); pipVideo = null; return; } drawPip(cv); pipT = setTimeout(loop, pipActive ? 66 : 1000); }; loop();
+  const end = () => { pipActive = false; }; v.addEventListener('leavepictureinpicture', end); v.addEventListener('webkitpresentationmodechanged', () => { pipActive = v.webkitPresentationMode === 'picture-in-picture'; });
+  v.addEventListener('enterpictureinpicture', () => { pipActive = true; });
+}
+function startPip() {
+  if (document.pictureInPictureElement) { document.exitPictureInPicture().catch(() => {}); return; }
+  const v = pipVideo; if (!v) { pipPrep(); alert('準備中です。もう一度押してください。'); return; }
+  if (v.readyState < 1) { alert('準備中です。数秒後にもう一度押してください。'); return; }
   try {
-    await v.play();
-    if (v.requestPictureInPicture) await v.requestPictureInPicture(); else v.webkitSetPresentationMode('picture-in-picture');
-  } catch (e) { clearTimeout(pipRaf); v.remove(); pipVideo = null; alert('小窓を開けませんでした: ' + (e.message || e)); return; }
-  const end = () => { clearTimeout(pipRaf); v.srcObject = null; v.remove(); pipVideo = null; };
-  v.addEventListener('leavepictureinpicture', end, { once: true }); v.addEventListener('webkitpresentationmodechanged', () => { if (v.webkitPresentationMode !== 'picture-in-picture') end(); });
+    if (v.webkitSetPresentationMode && !v.requestPictureInPicture) { v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture'); pipActive = true; }
+    else if (v.requestPictureInPicture) v.requestPictureInPicture().then(() => { pipActive = true; }).catch(e => alert('小窓を開けませんでした: ' + (e.message || e)));
+    else alert('このブラウザは小窓表示に対応していません。');
+  } catch (e) { alert('小窓を開けませんでした: ' + (e.message || e)); }
 }
 let stepT = 0;
 function boardStep(d = 1) {
