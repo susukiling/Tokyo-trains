@@ -53,7 +53,7 @@ Settings > Pages > Source: `Deploy from a branch` / `main` / `/ (root)`。
 アプリを閉じていても届きます。通知の送信は GitHub Actions(`scripts/notify.mjs`、遅延データの更新と同じ1分ごと)が行います。次の4つの準備が必要です。
 
 1. **Firestoreルールを公開**: `firestore.rules` の内容をコンソールの Firestore > ルール に貼り付けて公開(`push` の項目が追加されています)。
-2. **ウェブプッシュの鍵**: Firebaseコンソール > プロジェクトの設定 > Cloud Messaging > ウェブプッシュ証明書 > 「鍵ペアを生成」。出てきた公開鍵を `js/firebase-config.js` の `vapidKey` に貼る。
+2. **ウェブプッシュの鍵**: Firebaseコンソール > プロジェクトの設定 > 「Cloud Messaging」タブ > 下の「ウェブ構成」> ウェブプッシュ証明書 > 「鍵ペアを生成」。出てきた公開鍵を `js/firebase-config.js` の `vapidKey` に貼る。
 3. **サービスアカウント**: プロジェクトの設定 > サービスアカウント > 「新しい秘密鍵を生成」でJSONをダウンロードし、中身を GitHub の Settings > Secrets に `FIREBASE_SERVICE_ACCOUNT` として登録。コンソールの Cloud Messaging API(v1)が有効になっていること。
 4. **iPhone・iPad**: Safariの共有ボタン > 「ホーム画面に追加」して、そのアイコンから開く(iOS 16.4以上)。ふつうのタブでは通知は使えません。
 

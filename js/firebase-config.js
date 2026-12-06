@@ -14,4 +14,4 @@ export const firebaseConfig = {
 export const aiModel = 'gemini-3.8-flash';
 
 // ウェブプッシュ通知用の鍵(Firebaseコンソール > プロジェクトの設定 > Cloud Messaging > ウェブプッシュ証明書 > 鍵ペアを生成)。空のあいだは通知の設定は使えません。
-export const vapidKey = '';
+export const vapidKey = 'BLgtLWm0QHKKTDzt-SYbG-YR0hbQCcJdtLbBC9-cwwZ4hCVSziUJphbPeBQs7XhEE_dYteTH6fWyUR-uuuutD88';
