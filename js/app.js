@@ -530,8 +530,12 @@ function pipPrep() {
   if (pipVideo || !$('#board')) return;
   const cv = pipCv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
   if (!cv.captureStream) return;
-  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px';
-  document.body.appendChild(v); pipVideo = v; drawPip(cv); v.srcObject = cv.captureStream(15); v.play().catch(() => {});
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.style.cssText = 'position:fixed;right:0;bottom:0;width:320px;height:180px;opacity:.01;pointer-events:none;z-index:-1';
+  document.body.appendChild(v); pipVideo = v; drawPip(cv);
+  const ms = cv.captureStream(15);
+  // Safari(iPad)は、音声トラックのない動画の小窓を断ることがあるため、無音の音声トラックを付ける
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(), d = ac.createMediaStreamDestination(), g = ac.createGain(); g.gain.value = 0; ac.createOscillator().connect(g); g.connect(d); ms.addTrack(d.stream.getAudioTracks()[0]); window.__pipAc = ac; } catch {}
+  v.srcObject = ms; v.play().catch(() => {});
   const loop = () => { if (!$('#board') && !pipActive) { clearTimeout(pipT); v.remove(); pipVideo = null; return; } drawPip(cv); pipT = setTimeout(loop, pipActive ? 66 : 1000); }; loop();
   const end = () => { pipActive = false; }; v.addEventListener('leavepictureinpicture', end); v.addEventListener('webkitpresentationmodechanged', () => { pipActive = v.webkitPresentationMode === 'picture-in-picture'; });
   v.addEventListener('enterpictureinpicture', () => { pipActive = true; });
@@ -541,8 +545,9 @@ function startPip() {
   const v = pipVideo; if (!v) { pipPrep(); alert('準備中です。もう一度押してください。'); return; }
   if (v.readyState < 1) { alert('準備中です。数秒後にもう一度押してください。'); return; }
   try {
-    if (v.webkitSetPresentationMode && !v.requestPictureInPicture) { v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture'); pipActive = true; }
-    else if (v.requestPictureInPicture) v.requestPictureInPicture().then(() => { pipActive = true; }).catch(e => alert('小窓を開けませんでした: ' + (e.message || e)));
+    window.__pipAc?.resume?.();
+    if (v.webkitSupportsPresentationMode?.('picture-in-picture') && v.webkitSetPresentationMode) { v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture'); pipActive = true; }
+    else if (v.requestPictureInPicture) v.requestPictureInPicture().then(() => { pipActive = true; }).catch(e => alert('小窓を開けませんでした: ' + (e.message || e) + `\n(動画 ${v.videoWidth}x${v.videoHeight}, 準備 ${v.readyState}, 音声 ${v.srcObject?.getAudioTracks?.().length ?? 0})`));
     else alert('このブラウザは小窓表示に対応していません。');
   } catch (e) { alert('小窓を開けませんでした: ' + (e.message || e)); }
 }
