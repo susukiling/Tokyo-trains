@@ -145,6 +145,15 @@ if (jrKey) {
 const TRAIN_OPS = ['TokyoMetro', 'Toei', 'Tokyu', 'Keikyu', 'Keio', 'Tobu', 'Seibu', 'Odakyu', 'Sotetsu', 'Keisei', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'TWR'];
 const lineByRailway = rw => { const suf = (rw || '').split('.').pop(); return LINES.find(l => l.odpt === rw)?.id || INFO_MAP[suf] || INFO_MAP[(rw || '').split(':').pop()] || null; };
 const posUsed = new Set();
+// 診断: 演算子を指定せずに odpt:Train を取り、どの会社の列車が実際に返ってくるかを数える(0本が「走っていない」のか「提供がない」のかを区別するため)
+for (const [key, base, nm] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org', 'standard'], [jrKey, 'https://api-challenge.odpt.org', 'challenge']]) {
+  if (!key) continue;
+  try {
+    const all = await getJson(`${base}/api/v4/odpt:Train?acl:consumerKey=${key}`, 40000);
+    const c = {}; for (const x of all) { const o = String(x['odpt:operator'] || '?').split(':').pop(); (c[o] ||= { n: 0, d: 0 }).n++; if (typeof x['odpt:delay'] === 'number') c[o].d++; }
+    console.log(`train-pos-all ${nm}: total=${all.length} ` + Object.entries(c).map(([o, v]) => `${o}=${v.n}(delay${v.d})`).join(' '));
+  } catch (e) { console.warn(`train-pos-all ${nm} failed:`, e.message.slice(0, 120)); }
+}
 for (const [key, base] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org'], [jrKey, 'https://api-challenge.odpt.org']]) {
   if (!key) continue;
   for (const op of TRAIN_OPS) {
