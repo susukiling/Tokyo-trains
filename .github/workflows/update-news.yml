@@ -21,7 +21,7 @@ jobs:
           for try in 1 2 3 4 5 6; do
             git fetch -q -f origin +data:refs/remotes/origin/data || true
             rm -rf /tmp/out && mkdir -p /tmp/out && cd /tmp/out && git init -q -b data && git config user.name "delay-bot" && git config user.email "bot@users.noreply.github.com"
-            for f in delay.json network.json fares.json timetable.json; do git -C "$GITHUB_WORKSPACE" show origin/data:$f > $f 2>/dev/null || rm -f $f; done
+            for f in delay.json network.json trains.json fares.json timetable.json; do git -C "$GITHUB_WORKSPACE" show origin/data:$f > $f 2>/dev/null || rm -f $f; done
             cp "$GITHUB_WORKSPACE"/data/news.json .
             git add -A . && git commit -q -m "update news"
             git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data && break

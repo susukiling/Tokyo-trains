@@ -113,6 +113,26 @@ if (process.env.ODPT_TOKEN) {
 
 // JR東日本: ODPTチャレンジ枠の列車ロケーション(odpt:Train)。列車ごとの遅れ秒数から路線の遅延を判定する
 const jrKey = process.env.ODPT_CHALLENGE_TOKEN;
+// 走行位置(路線図用): 路線ごとに [from駅, to駅(駅にいるときは空), 向き(+1/-1), 遅れ分, 列車番号]
+let NET = {}; try { NET = JSON.parse(await readFile(new URL('../data/network.json', import.meta.url), 'utf8')); } catch {}
+const POS = {};
+const addPos = (id, x) => {
+  const nm = k => NET.sid?.[String(k || '').replace(/^odpt\.Station:/, '')] || null;
+  const f = nm(x['odpt:fromStation']), t = nm(x['odpt:toStation']); if (!f) return;
+  const d = typeof x['odpt:delay'] === 'number' ? Math.max(0, Math.round(x['odpt:delay'] / 60)) : null;
+  (POS[id] ||= []).push({ f, t, rd: String(x['odpt:railDirection'] || '').split(':').pop(), d, n: String(x['odpt:trainNumber'] || '') });
+};
+function writePositions() {
+  const out = {};
+  for (const [id, arr] of Object.entries(POS)) {
+    const L = NET.lines?.[id] || [], loop = (NET.loops || []).includes(id), votes = {};
+    if (!loop) for (const p of arr) { if (!p.t) continue; const i = L.indexOf(p.f), j = L.indexOf(p.t); if (i < 0 || j < 0 || i === j) continue; ((votes[p.rd] ||= { 1: 0, '-1': 0 })[j > i ? 1 : -1])++; }
+    const rds = [...new Set(arr.map(p => p.rd))].sort();
+    const sign = rd => { if (loop) return /Inner/i.test(rd) ? 1 : -1; const v = votes[rd]; if (v && v[1] !== v['-1']) return v[1] > v['-1'] ? 1 : -1; return rds.indexOf(rd) === 0 ? 1 : -1; };
+    out[id] = arr.map(p => [p.f, p.t || '', sign(p.rd), p.d, p.n]);
+  }
+  return out;
+}
 const jrStat = {};   // 路線ごとの 運転中本数/遅れ本数/最大遅れ分
 if (jrKey) {
   try {
@@ -120,6 +140,7 @@ if (jrKey) {
     const by = {};
     for (const x of trains) {
       const id = JR_MAP[(x['odpt:railway'] || '').split('.').pop()]; if (!id) continue;
+      addPos(id, x);
       const o = (by[id] ||= { n: 0, late: 0, max: 0 }); o.n++;
       const d = x['odpt:delay'] || 0; if (d >= 300) o.late++; o.max = Math.max(o.max, d);
     }
@@ -161,6 +182,7 @@ for (const [key, base] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org'], [jr
       const trains = await getJson(`${base}/api/v4/odpt:Train?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${key}`);
       const withDelay = trains.filter(x => typeof x['odpt:delay'] === 'number').length;
       console.log(`train-pos ${base.includes('challenge') ? 'challenge' : 'standard'} ${op}: trains=${trains.length} withDelay=${withDelay}`);
+      if (trains.length >= 3 && !posUsed.has(op)) for (const x of trains) { const id = lineByRailway(x['odpt:railway']); if (id) addPos(id, x); }
       if (trains.length < 3 || !withDelay || posUsed.has(op)) continue;
       const by = {}, unmapped = new Set();
       for (const x of trains) {
@@ -181,6 +203,7 @@ for (const [key, base] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org'], [jr
   }
 }
 
+try { await writeFile(new URL('../data/trains.json', import.meta.url), JSON.stringify({ at: new Date().toISOString(), lines: writePositions() })); } catch (e) { console.warn('trains.json failed', e.message); }
 // チャレンジ枠の運行情報(odpt:TrainInformation): JR東日本・東急・京急・京王・東武・西武など。原因/区間/状態の項目あり
 const jrId = suf => JR_MAP[suf];
 const planned = t => /\d{1,2}月\d{1,2}日/.test(t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248))) && !/\d{1,2}時\d{1,2}分頃/.test(t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)));

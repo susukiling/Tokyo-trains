@@ -32,12 +32,14 @@ if (process.env.ODPT_TOKEN) coordSrc.push(`https://api.odpt.org/api/v4/odpt:Stat
 if (process.env.ODPT_CHALLENGE_TOKEN) coordSrc.push(`https://api-challenge.odpt.org/api/v4/odpt:Station?acl:consumerKey=${process.env.ODPT_CHALLENGE_TOKEN}`);
 if (process.env.ODPT_TOKEN) for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei', 'TokyoMetro'])
   coordSrc.push(`https://api.odpt.org/api/v4/odpt:Station?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}`);
-const acc = {};
+const acc = {}, sidAll = {};
 for (const u of coordSrc) {
   try {
     const arr = await get(u); let n = 0;
     for (const st of arr) {
-      const nm = st['odpt:stationTitle']?.ja, la = st['geo:lat'], lo = st['geo:long']; if (!nm || la == null || lo == null) continue;
+      const nm = st['odpt:stationTitle']?.ja, la = st['geo:lat'], lo = st['geo:long'];
+      if (nm && st['owl:sameAs']) sidAll[st['owl:sameAs']] = nm;
+      if (!nm || la == null || lo == null) continue;
       const o = acc[nm] || (acc[nm] = new Map()); o.set(`${la},${lo}`, [la, lo]); n++;
     }
     console.log(`station source: ${n} stations with coords (${u.slice(8, 30)})`);
@@ -59,4 +61,8 @@ for (const u of sources) {
   } catch (e) { console.warn('network source failed:', e.message); }
 }
 console.log(`network: ${Object.keys(lines).length} lines mapped; skipped ${skipped.size} railways`, [...skipped].join(' '));
-if (Object.keys(lines).length) await writeFile(OUT, JSON.stringify({ updatedAt: new Date().toISOString(), loops: ['jr-yamanote'], lines, coords }));
+// 駅ID→駅名は、路線に出てくる駅だけ残す(走行位置の表示用)
+const used = new Set(Object.values(lines).flat()), sid = {};
+for (const [k, v] of Object.entries(sidAll)) if (used.has(v)) sid[k.replace(/^odpt\.Station:/, '')] = v;
+console.log(`station ids kept: ${Object.keys(sid).length}`);
+if (Object.keys(lines).length) await writeFile(OUT, JSON.stringify({ updatedAt: new Date().toISOString(), loops: ['jr-yamanote'], lines, coords, sid }));

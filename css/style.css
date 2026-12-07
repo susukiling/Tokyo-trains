@@ -496,3 +496,35 @@ body[data-page="home"] { background: #060d18; }
 
 .heart.on .ic { fill: currentColor !important; }
 .heart .ic { stroke-width: 1.8; }
+
+/* 走行位置 */
+.trview { padding: 0 16px 24px; max-width: 760px; margin: 0 auto; }
+.trbar { display: flex; gap: 10px; align-items: center; margin: 8px 0; } .trbar select { flex: 1; min-width: 0; font: inherit; padding: 10px; border-radius: 12px; }
+.trhead { display: flex; justify-content: space-between; font-size: 13px; opacity: .75; margin: 6px 4px; }
+.trscroll { overflow: auto; max-height: 70vh; border-radius: 16px; background: var(--surface-container, rgba(127,127,127,.08)); padding: 8px 8px 8px 12px; }
+.trscroll.h { overflow-x: auto; }
+.trwrap { position: relative; --lane: 70px; }
+.trv { margin-left: 0; }
+.trv .trs { position: absolute; left: 150px; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: var(--c); border-radius: 3px; }
+.trv .trn { position: absolute; left: 0; width: 100%; display: flex; align-items: center; }
+.trv .trn i { position: absolute; left: 150px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; border: 3px solid var(--c); box-sizing: border-box; }
+.trv .trn em { font-style: normal; font-weight: 700; width: 134px; font-size: 15px; }
+.trv .trl { position: absolute; top: 0; bottom: 0; width: 100px; }
+.trv .trl.a { left: 38px; } .trv .trl.b { left: 164px; }
+.trh { height: 230px; margin-bottom: 4px; }
+.trh .trs { position: absolute; top: 90px; left: 0; right: 0; height: 6px; background: var(--c); border-radius: 3px; }
+.trh .trn { position: absolute; top: 0; height: 100%; }
+.trh .trn i { position: absolute; top: 87px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; border: 3px solid var(--c); box-sizing: border-box; }
+.trh .trn em { position: absolute; top: 106px; left: 50%; transform: translateX(-50%); font-style: normal; font-weight: 700; font-size: 14px; writing-mode: vertical-rl; letter-spacing: .08em; white-space: nowrap; }
+.trh .trl { position: absolute; left: 0; right: 0; }
+.trh .trl.a { top: 0; height: 90px; } .trh .trl.b { top: 96px; height: 134px; }
+.trm { position: absolute; display: inline-flex; align-items: center; gap: 4px; transform: translate(0, -50%); z-index: 2; }
+.trh .trm { transform: translate(-50%, 0); flex-direction: column; }
+.trm > .ic { width: 28px; height: 28px; padding: 5px; box-sizing: border-box; border-radius: 50%; background: var(--c); color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.trm.mv > .ic { outline: 2px solid rgba(255,255,255,.7); }
+.trd { font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 999px; color: #fff; background: #777; white-space: nowrap; }
+.trd.warn { background: #e08a00; } .trd.bad { background: #d6293b; }
+.trh { height: 190px; }
+.trh .trs { top: 66px; } .trh .trn i { top: 63px; } .trh .trn em { top: 82px; }
+.trh .trl.a { height: 66px; } .trh .trl.b { top: 72px; height: 118px; }
+.trscroll.h { max-height: none; }

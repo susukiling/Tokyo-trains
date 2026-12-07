@@ -161,7 +161,7 @@ async function toggleFav(id) {
   paint();
 }
 // ---------- 画面骨格 ----------
-const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ['weather', 'sun', '天気'], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
+const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ['weather', 'sun', '天気'], ['trains', 'pos', '走行位置'], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
 function navHtml() {
   return `<nav class="nav ${S.desktop ? 'rail' : 'bar glass'}" aria-label="main">${NAV().map(([v, ic, lb]) =>
     `<button class="navitem${S.view === v ? ' on' : ''}" data-view="${v}"><span class="pillind">${icon(ic)}</span><span class="lb">${esc(lb)}</span></button>`).join('')}</nav>`;
@@ -179,7 +179,7 @@ function mount() {
   document.documentElement.lang = HTML_LANG[S.lang] || 'ja';
   document.title = t('appTitle');
   document.body.dataset.page = S.view; document.body.dataset.layout = S.desktop ? 'desktop' : 'mobile';
-  const v = { home: homeView, status: statusView, route: () => routeView('search'), myroute: () => routeView('my'), weather: weatherView, board: boardView, settings: settingsView }[S.view];
+  const v = { home: homeView, status: statusView, route: () => routeView('search'), myroute: () => routeView('my'), weather: weatherView, trains: trainsView, board: boardView, settings: settingsView }[S.view];
   $('#app').innerHTML = `<div class="shell ${S.desktop ? 'is-desktop' : 'is-mobile'}">${navHtml()}<main class="main v-${S.view}">${v()}</main></div>`;
   afterMount();
   paint();
@@ -411,6 +411,54 @@ function wxWeek() {
     return w ? `<td>${wxIc(w.code)}<div class="tb"><span class="hi">${tp(w.max)}</span><span class="lo">${tp(w.min)}</span></div></td>` : '<td>–</td>'; }).join('')}</tr>`).join('');
   return `<div class="pnl wxd"><div class="pbody"><small class="psec">関東の週間天気(上: 最高気温 / 下: 最低気温 ℃)</small><table class="wxtbl wkt"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table><small class="src">出典: 気象庁</small></div></div>`;
 }
+// ---------- 走行位置(直線の路線図に、いまどこを走っているかを出す) ----------
+// 位置データは data ブランチの trains.json(1分ごとに更新。取得できる会社だけ)。駅の並びは network.json。
+const posLines = () => Object.keys(S.pos?.lines || {}).filter(id => LINE_BY_ID[id] && S.net?.lines?.[id]?.length);
+async function loadPos() {
+  try {
+    const r = await fetch(`${DATA_BASE}trains.json?t=${Math.floor(Date.now() / 60000)}`);
+    if (r.ok) { S.pos = await r.json(); if (S.view === 'trains') paintTrains(); }
+  } catch (e) { console.warn('trains.json load failed', e); }
+}
+function trainDiagram(id, orient) {
+  const l = LINE_BY_ID[id], L = S.net.lines[id], loop = (S.net.net.loops || []).includes(id), n = L.length;
+  const H = orient === 'h' ? 72 : 46, tr = [];
+  for (const [f, t, dir, d, no] of (S.pos.lines[id] || [])) {
+    const i = L.indexOf(f); if (i < 0) continue;
+    const j = t ? L.indexOf(t) : -1;
+    const at = j < 0 ? i : (loop && Math.abs(i - j) > n / 2 ? n - 0.5 : (i + j) / 2);
+    tr.push({ at, dir, d, no, between: j >= 0 });
+  }
+  // 同じ場所・同じ側の列車は、横にずらして重ならないようにする
+  const slot = {}; tr.sort((a, b) => a.at - b.at).forEach(x => { const k = `${x.dir}:${Math.round(x.at * 2)}`; x.k = slot[k] = (slot[k] || 0) + 1; x.k--; });
+  const mark = x => {
+    const pos = `${x.at * H + H / 2}px`, off = `${6 + x.k * 34}px`;
+    const bad = x.d >= 5 ? 'bad' : x.d >= 1 ? 'warn' : '';
+    const st = orient === 'h' ? `left:${pos};${x.dir > 0 ? 'top' : 'bottom'}:${off}` : `top:${pos};${x.dir > 0 ? 'left' : 'right'}:${off}`;
+    return `<span class="trm${x.between ? ' mv' : ''}" style="${st}" title="${esc(l.ja)} ${esc(x.no)}">${icon('train')}${x.d >= 1 ? `<b class="trd ${bad}">+${x.d}分</b>` : ''}</span>`;
+  };
+  const side = d => loop ? (d > 0 ? '内回り' : '外回り') : `${d > 0 ? L[n - 1] : L[0]}方面`;
+  const names = L.map((nm, i) => `<span class="trn" style="${orient === 'h' ? `left:${i * H}px;width:${H}px` : `top:${i * H}px;height:${H}px`}"><i></i><em>${esc(nm)}</em></span>`).join('');
+  const head = `<div class="trhead"><span>${orient === 'h' ? '上' : '左'}: ${esc(side(-1))}</span><span>${orient === 'h' ? '下' : '右'}: ${esc(side(1))}</span></div>`;
+  return `${head}<div class="trwrap ${orient === 'h' ? 'trh' : 'trv'}" style="--c:${l.color};${orient === 'h' ? `width:${n * H}px` : `height:${n * H}px`}"><div class="trs"></div>${names}<div class="trl a">${tr.filter(x => x.dir < 0).map(mark).join('')}</div><div class="trl b">${tr.filter(x => x.dir > 0).map(mark).join('')}</div></div>`;
+}
+function trainsBody() {
+  if (!S.pos) return '<p class="note">走行位置を読み込み中…</p>';
+  if (!S.net) return `<p class="note">${S.netLoading ? '路線のデータを読み込み中…' : '路線のデータがまだありません(取得後に使えます)。'}</p>`;
+  const ids = posLines();
+  if (!ids.length) return '<p class="note">いま表示できる走行位置がありません(データの取得後に出ます)。</p>';
+  if (!ids.includes(S.pLine)) S.pLine = ids.includes('jr-yamanote') ? 'jr-yamanote' : ids[0];
+  const cnt = id => (S.pos.lines[id] || []).length, at = new Date(S.pos.at);
+  const groups = {}; ids.forEach(id => (groups[coName(LINE_BY_ID[id])] ||= []).push(id));
+  const sel = `<select id="trSel" aria-label="路線">${Object.entries(groups).map(([c, a]) => `<optgroup label="${esc(c)}">${a.map(id => `<option value="${id}"${id === S.pLine ? ' selected' : ''}>${esc(LINE_BY_ID[id].ja)}(${cnt(id)}本)</option>`).join('')}</optgroup>`).join('')}</select>`;
+  const orient = store.get('torient', 'v');
+  return `<div class="trbar">${sel}<div class="seg" role="group" aria-label="向き"><button data-torient="v" class="${orient === 'v' ? 'on' : ''}">縦</button><button data-torient="h" class="${orient === 'h' ? 'on' : ''}">横</button></div></div>
+    <p class="note">${cnt(S.pLine)}本が走行中。${isNaN(at) ? '' : `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} 時点`}(1分ごとに更新。最大5分ほど遅れて反映されます)</p>
+    <div class="trscroll${orient === 'h' ? ' h' : ''}">${trainDiagram(S.pLine, orient)}</div>
+    <p class="note">丸い印が列車です。「+5分」は遅れ。位置データを公開している会社(JR東日本・都営・横浜市営・京王・東武・京急)の路線だけ出ます。京急は遅れの分数は出ません。直通運転や支線は、この路線の駅だけを表示します。</p>`;
+}
+function trainsView() { loadNet(); if (!S.pos) loadPos(); return `${topbar('走行位置')}<div class="trview"><div id="trbody">${trainsBody()}</div></div>`; }
+function paintTrains() { const b = $('#trbody'); if (b) { const sc = b.querySelector('.trscroll'), top = sc?.scrollTop, left = sc?.scrollLeft; b.innerHTML = trainsBody(); const n = b.querySelector('.trscroll'); if (n && sc) { n.scrollTop = top; n.scrollLeft = left; } } }
 function weatherView() {
   const warn = (S.warn || []).filter(w => w.text);
   const has = S.cities?.some(c => c.f);
@@ -698,7 +746,7 @@ async function loadNet() {
     if (!r || !r.ok) r = await fetch('data/network.json').catch(() => null);
     if (r && r.ok) S.net = indexNet(await r.json());
   } catch (e) { console.warn('network.json load failed', e); }
-  S.netLoading = false; if (S.view === 'route') mount();
+  S.netLoading = false; if (S.view === 'route') mount(); if (S.view === 'trains') paintTrains();
 }
 function routeView(tab) {
   const body = tab === 'search' ? `
@@ -884,8 +932,10 @@ function paint() {
   else paintSettings();
 }
 function afterMount() { if (S.view === 'board') { startBoardTimer(); startHost(); } if (S.view === 'route') loadNet(); }
+setInterval(() => { if (S.view === 'trains') loadPos(); }, 60_000);
 
 // ---------- イベント ----------
+document.addEventListener('change', e => { if (e.target.id === 'trSel') { S.pLine = e.target.value; paintTrains(); } });
 document.addEventListener('click', async e => {
   const g = sel => e.target.closest(sel);
   let x;
@@ -906,6 +956,7 @@ document.addEventListener('click', async e => {
   }
   if ((x = g('[data-pushopt]'))) { const p = PUSH.loadPrefs(); p[x.dataset.pushopt] = !p[x.dataset.pushopt]; PUSH.sync(p).catch(() => {}); return mount(); }
   if ((x = g('[data-pushdel]'))) { const p = PUSH.loadPrefs(); p.lines = p.lines.filter(i => i !== x.dataset.pushdel); PUSH.sync(p).catch(() => {}); return mount(); }
+  if ((x = g('[data-torient]'))) { store.set('torient', x.dataset.torient); return paintTrains(); }
   if ((x = g('[data-themeset]'))) { applyTheme(x.dataset.themeset); return mount(); }
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
@@ -1020,7 +1071,7 @@ refreshWarn(); setInterval(refreshWarn, 5 * 60_000);
 // ---------- ハンバーガーメニュー(ホーム) ----------
 function openMenu() {
   closeMenu();
-  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ['weather', 'sun', '天気'], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
+  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ['weather', 'sun', '天気'], ['trains', 'pos', '走行位置'], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
     .map(([v, ic, n]) => `<button class="mi${S.view === v ? ' on' : ''}" data-view="${v}" data-mclose="1">${icon(ic)}<span>${esc(n)}</span></button>`).join('');
   const d = document.createElement('div'); d.id = 'menu'; d.className = 'menu';
   d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="メニュー"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="閉じる">${icon('close')}</button></div>${items}<div class="mlang">${langSeg()}</div></nav>`;

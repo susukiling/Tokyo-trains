@@ -21,5 +21,6 @@ export const IO = {
   pip: '<rect x="3" y="5" width="18" height="14" rx="2.6"/><rect ' + F + ' x="12" y="11.5" width="7" height="5" rx="1.3"/>',
   full: '<path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  pos: '<path d="M8 3v18"/><circle cx="8" cy="6.5" r="1.8"/><circle cx="8" cy="17.5" r="1.8"/><rect x="12.5" y="9.5" width="8" height="5.4" rx="1.8"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
