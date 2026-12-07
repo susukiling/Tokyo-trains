@@ -342,6 +342,9 @@ function boardView() {
 }
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
 const unann = id => !!S.data?.lines?.[id]?.u;
+// 列車の位置データだけで遅れが分かったとき(会社の発表はまだ無い)は、「遅延」ではなく「一部列車遅延」と表示する
+const PARTIAL = { ja: '一部列車遅延', en: 'Some trains delayed', ko: '일부 열차 지연', zh: '部分列车延误', 'zh-tw': '部分列車延誤', easy: 'いちぶの でんしゃが おくれています' };
+const stLabel = (lang, st, id) => (st === 'delay' && id && unann(id) && PARTIAL[lang]) || statusLabel(lang, st);
 const coWord = (id, lang) => { const l = LINE_BY_ID[id]; return l.co === 'jre' ? 'JR' : companyName(l, lang === 'ja' ? 'ja' : 'en'); };   // 列車位置からの判定のみ(JR未発表)
 const causeIn = (id, lang) => {
   if (unann(id)) { const m = { ja: 'JR未発表', en: 'Not announced by JR yet', ko: 'JR 미발표', zh: 'JR尚未发布', 'zh-tw': 'JR尚未發布', mn: 'JR зарлаагүй', az: 'JR elan etməyib', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.unann])) }[lang] || ''; return LINE_BY_ID[id].co === 'jre' ? m : m.replace(/JR/g, coWord(id, lang)); }
@@ -366,7 +369,7 @@ function tickerHtml(id) {
   if (s === 'suspended') return `${tag('運転見合わせ', 'tk-bad')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}運転を見合わせています。`;
   if (s === 'resumed') return `${tag('運転再開', 'tk-warn')}${esc(l.ja)}は、運転を再開しました。一部列車に遅れが出ています。`;
   if (s === 'other') return `${tag('お知らせ')}${esc(l.ja)}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
-  return `${tag('遅延', 'tk-warn')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}一部列車に遅れが出ています。`;
+  return `${tag(unann(id) ? '一部列車遅延' : '遅延', 'tk-warn')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}一部列車に遅れが出ています。`;
 }
 const logo = (co, id) => { const svg = symbolSvg(id); return svg ? `<span class="psym">${svg}</span>` : `<span class="plogo"><b>${esc((companyLabel(co, 'ja') || '?')[0])}</b></span>`; };
 const PIC = {
@@ -467,9 +470,9 @@ function paintPanels() {
     const l = LINE_BY_ID[id], st = statusOf(id), cj = causeIn(id, 'ja'), cl = causeIn(id, lang);
     return `<div class="pnl s-${st}${trainCount(id, 'ja') ? ' hascnt' : ''}" style="--c:${l.color}"><span class="pband"></span><div class="pbody">
       <div class="phead">${logo(l.co, id)}<strong class="pn">${esc(l.ja)}</strong></div><small class="psec">${esc(sectionOf(id))}</small>
-      <div class="prow"><i class="pic">${PIC[st] || PIC.unknown}</i><b class="pst">${esc(statusLabel('ja', st))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span>${trainCount(id, 'ja')}</div>
+      <div class="prow"><i class="pic">${PIC[st] || PIC.unknown}</i><b class="pst">${esc(stLabel('ja', st, id))}</b><span class="pc"><small>${esc(boardText('ja', 'cause'))}:</small> ${esc(cj || boardText('ja', 'noCause'))}</span>${trainCount(id, 'ja')}</div>
       <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>${sectionIn(id, lang) ? `<small class="psec">${esc(sectionIn(id, lang))}</small>` : ''}
-        <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(statusLabel(lang, st))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div>${trainCount(id, lang)}</div></div></div>`;
+        <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(stLabel(lang, st, id))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div>${trainCount(id, lang)}</div></div></div>`;
   }).join('');
   const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per && S.kinds.weather ? weatherPanel() : ''}${cur.length + (S.kinds.weather && cur.length < per ? 1 : 0) < per && adNow() ? `<div class="pnl adp"><img src="${adNow().d}" alt=""></div>` : ''}</div>`;
   setFoot(foot, footText(items));
@@ -537,7 +540,7 @@ function drawPip(cv) {
     g.fillStyle = '#fff'; g.fillRect(x + 2, y + 2, w, h);
     g.fillStyle = l.color || '#888'; g.fillRect(x + 2, y + 2, 14, h);
     g.textBaseline = 'top'; g.fillStyle = '#111'; g.font = `700 44px ${F}`; g.fillText(l.ja, x + 34, y + 16, w - 50);
-    g.fillStyle = COL[st] || '#ff7a00'; g.font = `700 38px ${F}`; g.fillText(statusLabel('ja', st), x + 34, y + 76, w - 50);
+    g.fillStyle = COL[st] || '#ff7a00'; g.font = `700 38px ${F}`; g.fillText(stLabel('ja', st, id), x + 34, y + 76, w - 50);
     g.fillStyle = '#333'; g.font = `400 26px ${F}`; g.fillText(causeIn(id, 'ja') ? '原因: ' + causeIn(id, 'ja') : '', x + 34, y + 130, w - 50);
   });
   // 下の流れる文字

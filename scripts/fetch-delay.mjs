@@ -143,7 +143,7 @@ if (jrKey) {
 // JR以外: 各社の列車ロケーション(odpt:Train)の遅れ秒数から、会社が発表していない遅延も判定する。
 // どの会社が列車位置を公開しているかは実行ログ(「train-pos」行)に出す。公開していない会社・遅れ秒数がない会社は何もしない
 const TRAIN_OPS = ['TokyoMetro', 'Toei', 'Tokyu', 'Keikyu', 'Keio', 'Tobu', 'Seibu', 'Odakyu', 'Sotetsu', 'Keisei', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'TWR'];
-const lineByRailway = rw => { const suf = (rw || '').split('.').pop(); return LINES.find(l => l.odpt === rw)?.id || INFO_MAP[suf] || null; };
+const lineByRailway = rw => { const suf = (rw || '').split('.').pop(); return LINES.find(l => l.odpt === rw)?.id || INFO_MAP[suf] || INFO_MAP[(rw || '').split(':').pop()] || null; };
 const posUsed = new Set();
 for (const [key, base] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org'], [jrKey, 'https://api-challenge.odpt.org']]) {
   if (!key) continue;
