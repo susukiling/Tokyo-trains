@@ -8,7 +8,7 @@ import { writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const GEMINI_KEY = process.env.GEMINI_API_KEY, GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const GROQ_KEY = process.env.GROQ_API_KEY, GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
-const prompt = (how) => `関東(東京・神奈川・埼玉・千葉・茨城・栃木・群馬)に関係する今日の重要なニュースを、重要なものから最大5件、${how}で調べてください。鉄道の運行や防災(大雨・台風・地震・停電など)に限らず、社会・政治・経済・事件・事故などの一般ニュースも含めてください。ただし、鉄道の運行に大きな影響があるものや、災害・警報に関するものは優先してください。NHKや読売などで「速報」として報じられている重要なニュースがあれば、必ず含めてください。
+const prompt = (how) => `関東(東京・神奈川・埼玉・千葉・茨城・栃木・群馬)に関係する今日の重要な一般ニュースを、重要なものから最大5件、${how}で調べてください。鉄道の遅延・運休などの運行情報そのものは、別で取得しているので選ばないでください。社会・政治・経済・事件・事故・災害などの一般ニュースから選んでください。NHKや読売などで「速報」として報じられている重要なニュースがあれば、必ず含めて、配列の先頭に置いてください。
 情報源は、NHKニュース（news.web.nhk）、読売新聞（yomiuri.co.jp）、Googleニュースなどの主要ニュースサイトを優先して確認し、そこに載っている記事の中から重要なものを選んでください。信頼できる情報源で確認できないものは選ばないでください。
 事実だけを書き、推測や誇張はしないでください。確認できないことは書かないでください。
 出力は次のJSON配列だけ(前後に文章やコードブロックを付けない):
