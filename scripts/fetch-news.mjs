@@ -54,19 +54,20 @@ function collectSources(node, out = [], seen = new Set()) {
   return out;
 }
 
-async function viaGroq() {
+async function viaGroq(model = GROQ_MODEL) {
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${GROQ_KEY}` },
     body: JSON.stringify({
-      model: GROQ_MODEL, temperature: 0.2,
+      model, temperature: 0.2, reasoning_effort: 'low',
       messages: [{ role: 'user', content: prompt('Web検索') }],
       tools: [{ type: 'browser_search' }],
     }),
   });
   const j = await r.json();
   if (!r.ok) { const e = new Error(`Groq error ${r.status} ${JSON.stringify(j).slice(0, 300)}`); e.status = r.status; throw e; }
+  console.log('Groq usage', model, JSON.stringify(j.usage || {}));
   const msg = j.choices?.[0]?.message || {};
-  return { model: GROQ_MODEL, items: parseItems(msg.content), sources: collectSources([msg.executed_tools || [], msg.annotations || []]), entry: '' };
+  return { model, items: parseItems(msg.content), sources: collectSources([msg.executed_tools || [], msg.annotations || []]), entry: '' };
 }
 
 let result = null;
@@ -78,9 +79,9 @@ if (GEMINI_KEY) {
   }
 } else console.log('GEMINI_API_KEY がありません');
 if (!result && GROQ_KEY) {
-  try { result = await viaGroq(); }
-  catch (e) {
-    console.log('Groq でも取得できませんでした。今回はスキップ:', e.message);
+  for (const model of [GROQ_MODEL, 'openai/gpt-oss-20b']) {
+    try { result = await viaGroq(model); break; }
+    catch (e) { console.log(`Groq ${model} で取得できませんでした:`, e.message); }
   }
 }
 if (!result) { console.log('取得できませんでした。前回の news.json をそのまま使います'); process.exit(0); }
