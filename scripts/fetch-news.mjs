@@ -85,6 +85,7 @@ if (!result && GROQ_KEY) {
 }
 if (!result) { console.log('取得できませんでした。前回の news.json をそのまま使います'); process.exit(0); }
 const { items } = result;
+if (!items.length) { console.log('候補が0件のため、前回の news.json をそのまま使います'); process.exit(0); }
 if (items.length && !result.sources.length) { console.log('出典が付かない回答のため破棄し、前回の news.json をそのまま使います'); process.exit(0); }
 await writeFile(new URL('../data/news.json', import.meta.url), JSON.stringify({ updatedAt: new Date().toISOString(), model: result.model, items, sources: result.sources.slice(0, 10), entry: result.entry }));
 console.log('news items', items.length, 'sources', result.sources.length, 'model', result.model);
