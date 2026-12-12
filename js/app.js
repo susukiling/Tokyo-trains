@@ -497,7 +497,7 @@ const CNT = {
 const trainCount = (id, lang) => { const d = S.data?.lines?.[id]; if (LINE_BY_ID[id]?.co !== 'jre' || !d?.n) return ''; return `<div class="pcnt">${esc((CNT[lang] || EXTRA[lang]?.cnt || CNT.ja)(d.n, d.mx || 0))}</div>`; };
 function paintPanels() {
   const items = boardItems(), el = $('#board'), foot = $('#bfoot');
-  el.className = 'board panels' + (document.fullscreenElement ? ' fs' : '');
+  el.className = 'board panels' + ((document.fullscreenElement || S.pseudoFs) ? ' fs' : '') + (S.pseudoFs ? ' pseudo' : '');
   const PL = plow(), lang = PL[S.boardLang % PL.length]; el.dataset.lang = lang;
   const $l = $('#bleft'), $r = $('#bright'); $l.innerHTML = ''; $r.innerHTML = '';
   const per = 4, pages = boardPages(), pg = S.boardIdx % pages.length, P = pages[pg], cur = P.ids || [];
@@ -998,7 +998,7 @@ document.addEventListener('click', async e => {
     else if (b === 'pip') startPip();
     else if (b === 'sound') { SND.setOn(!SND.isOn()); SND.unlock(); if (x.classList.contains('icon')) x.innerHTML = icon(SND.isOn() ? 'bell' : 'bellx'); if (SND.isOn()) { if (!SND.play('advisory')) alert('音を出せません。画面をもう一度タップしてから押してください。'); } }
     else if (b === 'vads') openVideoAds();
-    else if (b === 'full') { const el = $('#board'); (document.fullscreenElement ? document.exitFullscreen() : el?.requestFullscreen?.()); }
+    else if (b === 'full') { const el = $('#board'); const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches; if (document.fullscreenElement) document.exitFullscreen(); else if (S.pseudoFs) { S.pseudoFs = false; el?.classList.remove('fs', 'pseudo'); } else if (standalone || !el?.requestFullscreen) { S.pseudoFs = true; el?.classList.add('fs', 'pseudo'); } else el.requestFullscreen(); }
     return;
   }
   if ((x = g('[data-act]'))) {

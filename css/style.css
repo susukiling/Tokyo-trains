@@ -203,6 +203,7 @@ body[data-page="home"] { background: #060d18; }
 .tick { display: block; width: 100%; white-space: nowrap; overflow: hidden; } .tick > span { display: inline-block; padding-left: 100%; font-size: 40px; font-weight: 500; animation: marquee 12s linear infinite; }
 @keyframes marquee { to { transform: translateX(-100%); } }
 .bprog { position: absolute; left: 0; top: 0; height: 3px; background: #3ddc84; width: 0; } .bprog.run { animation: prog 9s linear forwards; } @keyframes prog { to { width: 100%; } }
+.board.pseudo { position: fixed; inset: 0; z-index: 9999; }
 .board.fs { border: 0; border-radius: 0; width: 100vw; height: 100vh; grid-template-rows: 1fr 96px; } .board.fs .tick > span { font-size: 56px; }
 
 /* ---- 模式図(JR): カプセル型の駅名 ---- */
