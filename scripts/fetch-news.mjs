@@ -72,7 +72,11 @@ async function viaGroq(model = GROQ_MODEL) {
 
 let result = null;
 if (GEMINI_KEY) {
-  try { result = await viaGemini(); }
+  try {
+    const r = await viaGemini();
+    if (r.items.length && r.sources.length) result = r;
+    else console.log(`Gemini は候補${r.items.length}件・出典${r.sources.length}件のため Groq に切り替えます`);
+  }
   catch (e) {
     if (e.status !== 429) { console.error(e.message); process.exit(1); }
     console.log('Gemini クォータ超過(429)。Groq に切り替えます');
@@ -80,7 +84,11 @@ if (GEMINI_KEY) {
 } else console.log('GEMINI_API_KEY がありません');
 if (!result && GROQ_KEY) {
   for (const model of [GROQ_MODEL, 'openai/gpt-oss-20b']) {
-    try { result = await viaGroq(model); break; }
+    try {
+      const r = await viaGroq(model);
+      if (r.items.length && r.sources.length) { result = r; break; }
+      console.log(`Groq ${model} は候補${r.items.length}件・出典${r.sources.length}件のため次を試します`);
+    }
     catch (e) { console.log(`Groq ${model} で取得できませんでした:`, e.message); }
   }
 }
