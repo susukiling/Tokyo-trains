@@ -12,7 +12,12 @@ const RTI_URL = 'https://tetsudo.rti-giken.jp/free/delay.json';
 const classify = (text = '') => {
   text = text.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248));
   if (/(遅延|遅れ|乱れ|見合わせ|運休)(は|が)?(ありません|ございません|ない)|平常どおり|平常通り|通常どおり|通常通り/.test(text) && !/見合わせています|運転を中止/.test(text)) return 'normal';
-  if (/見合わせ|運休|運転中止|不通/.test(text)) return 'suspended';
+  const partial = /一部|ライナー|直通[^。]*中止/.test(text);
+  const full = /全線|終日/.test(text);
+  if (/見合わせ|不通/.test(text)) return 'suspended';
+  if (/運転中止|運転を中止/.test(text) && !partial) return 'suspended';
+  if (/運休/.test(text)) return partial && !full ? 'delay' : 'suspended';
+  if (partial && /中止/.test(text)) return 'delay';
   if (/再開/.test(text)) return 'resumed';
   if (/遅延|遅れ|ダイヤ乱れ|ダイヤが乱れ/.test(text)) return 'delay';
   if (/平常|通常/.test(text)) return 'normal';
