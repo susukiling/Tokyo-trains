@@ -751,9 +751,14 @@ async function loadNet() {
 function routeView(tab) {
   const body = tab === 'search' ? `
     ${S.net ? '' : `<p class="rtnote">${S.netLoading ? '駅のデータを読み込み中…' : '駅のデータがまだありません(取得後に使えます)。'}</p>`}
-    <div class="rtform"><input id="rtFrom" list="stlist" placeholder="出発駅" value="${esc(S.rt.from)}" aria-label="出発駅" autocomplete="off"><button class="ib" data-rswap="1" aria-label="入れ替え">⇅</button>
-    <input id="rtTo" list="stlist" placeholder="到着駅" value="${esc(S.rt.to)}" aria-label="到着駅" autocomplete="off"><button class="btn tonal" data-rgo="1">検索</button></div>
-    <div class="rtdep"><label>出発時刻 <input type="time" id="rtDep" value="${esc(S.rtDep || '')}"></label><small>空欄なら所要時間のみ</small></div>
+    <div class="rtform">
+      <div class="rtfields">
+        <label class="rtfield"><span class="rtmark from" aria-hidden="true"></span><input id="rtFrom" list="stlist" placeholder="出発駅" value="${esc(S.rt.from)}" aria-label="出発駅" autocomplete="off"></label>
+        <label class="rtfield"><span class="rtmark to" aria-hidden="true"></span><input id="rtTo" list="stlist" placeholder="到着駅" value="${esc(S.rt.to)}" aria-label="到着駅" autocomplete="off"></label>
+      </div>
+      <button class="ib rtswap" data-rswap="1" aria-label="入れ替え"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v13.2M3.8 8.2 7 5l3.2 3.2M17 20V6.8m-3.2 10L17 20l3.2-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="rtbar"><div class="rtdep"><label>出発時刻 <input type="time" id="rtDep" value="${esc(S.rtDep || '')}"></label><small>空欄なら所要時間のみ</small></div><button class="btn filled rtgo" data-rgo="1">検索</button></div>
     <datalist id="stlist">${(S.net?.names || []).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div id="rtOut"></div>
     <p class="rtnote">乗換え回数と駅数が少ない経路を探します。所要時間は駅数からの目安です。同じ名前の駅は乗換えできるとみなします。急行・直通は考慮していません。</p>`
@@ -764,19 +769,54 @@ function routeView(tab) {
   return `${topbar(tab === 'search' ? 'ルート検索' : 'マイルート')}${body}`;
 }
 const worst = ids => ids.reduce((w, id) => (SEV[statusOf(id)] < SEV[w] ? statusOf(id) : w), 'unknown');
-function segHtml(s) {
-  const l = LINE_BY_ID[s.line], st = statusOf(s.line);
-  return `<li style="--c:${l.color}"><span class="rtl"><span class="psym">${symbolSvg(s.line) || ''}</span>${esc(lname(l))}</span><span class="rtr">${esc(s.from)} → ${esc(s.to)}(${s.stops}駅)</span>${pill(st)}</li>`;
+// 経路表示: ジョルダン風・縦1本ライン。途中駅は折りたたみ、乗換駅は大きくグレー表示。
+function verticalHtml(r, t0) {
+  let cum = 0;
+  const time = m => t0 != null ? `<span class="rtv-time">${hm(t0 + m)}</span>` : '<span class="rtv-time"></span>';
+  const rows = r.segs.map((sg, i) => {
+    const l = LINE_BY_ID[sg.line], st = statusOf(sg.line), last = i === r.segs.length - 1;
+    const pc = i ? LINE_BY_ID[r.segs[i - 1].line].color : l.color;
+    const segMin = Math.round(sg.stops * 2.2);
+    const head = i === 0
+      ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(sg.from)}</span><span class="rtv-tag">出発</span></div>`
+      : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(sg.from)}</span><span class="rtxfer">乗換え</span><span class="rtv-wait">待ち約5分</span></div>`;
+    if (i) cum += 5;
+    const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span><span class="rtline-name"><span class="psym">${symbolSvg(sg.line) || ''}</span>${esc(lname(l))}</span><span class="rtstops">${sg.stops}駅・約${segMin}分</span>${pill(st)}</div>`;
+    const midNames = sg.stations.slice(1, -1);
+    const midRows = midNames.map((n, j) =>
+      `<div class="rtv-row rtv-mid">${time(cum + Math.round((j + 1) * 2.2))}<span class="rtv-rail"><i class="rtv-node mid"></i></span><span class="rtv-st">${esc(n)}</span></div>`).join('');
+    const mids = midNames.length
+      ? `<details class="rtv-mids"><summary class="rtv-row rtv-fold" aria-label="途中${midNames.length}駅を表示・非表示"><span class="rtv-time"></span><span class="rtv-rail"><i class="rtv-node fold"></i></span><span class="rtv-fold-label"><span class="rtv-fold-show">途中${midNames.length}駅を表示</span><span class="rtv-fold-hide">途中駅を隠す</span><small>${esc(midNames[0])}${midNames.length > 1 ? `〜${esc(midNames.at(-1))}` : ''}</small></span><span class="rtv-chev" aria-hidden="true"></span></summary>${midRows}</details>`
+      : '';
+    cum += segMin;
+    const goal = last ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail"><i class="rtv-node goal"></i></span><span class="rtv-st big">${esc(sg.to)}</span><span class="rtv-tag goal-tag">到着</span></div>` : '';
+    return `<li class="rtv-seg" style="--c:${l.color};--pc:${pc}">${head}${line}${mids}${goal}</li>`;
+  }).join('');
+  return `<ol class="rtvert">${rows}</ol>`;
 }
 const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m) % 60).padStart(2, '0')}`;
 const estMin = r => Math.round(r.stops * 2.2 + r.transfers * 5);
 function delayNote(r) {
   const ds = r.segs.map(s => ({ id: s.line, st: statusOf(s.line), d: S.data?.lines?.[s.line] })).filter(x => x.st === 'delay' || x.st === 'suspended');
   if (!ds.length) return '';
-  return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : 'delay'}">${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? '運転見合わせ' : (x.d?.mx ? `最大約${x.d.mx}分の遅れ` : '遅れあり(遅れ時間は未公表)')}`).join('<br>')}</p>`;
+  return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? '運転見合わせ' : (x.d?.mx ? `最大約${x.d.mx}分の遅れ` : '遅れあり(遅れ時間は未公表)')}`).join('<br>')}</span></p>`;
 }
+const rtSummary = (r, m, dm, t0, dep) => `
+    <div class="rtsum">
+      <div class="rtbig"><small>所要</small>約${m}<small>分</small></div>
+      <div class="rtsum-sub">
+        ${t0 != null ? `<div class="rttimes"><b>${dep}</b>発<span class="rtarrow" aria-hidden="true">→</span><b>${hm(t0 + m + dm)}</b>着<small>(目安)</small></div>` : ''}
+        <div class="rtmeta">${r.stops}駅 ・ 乗換え${r.transfers}回${dm ? ` ・ <span class="rtdelay">遅れ込み 約${m + dm}分</span>` : ''}</div>
+        ${fareHtml(r)}${nextTrains(r)}
+      </div>
+    </div>`;
+const gmapsBtn = r => {
+  const st = n => encodeURIComponent(/駅$/.test(n) ? n : n + '駅');
+  const url = `https://www.google.com/maps/dir/?api=1&origin=${st(r.segs[0].from)}&destination=${st(r.segs.at(-1).to)}&travelmode=transit`;
+  return `<div class="rtgbar"><a class="btn tonal rtgmaps" href="${url}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.4 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10.6" r="2.3" fill="currentColor"/></svg>Googleマップで開く</a></div>`;
+};
 const routeCard = (r, title, cls = '') => { const m = estMin(r), dm = r.segs.reduce((a, s) => a + (statusOf(s.line) === 'delay' ? (S.data?.lines?.[s.line]?.mx || 0) : 0), 0), dep = S.rtDep || ''; const t0 = dep ? +dep.slice(0, 2) * 60 + +dep.slice(3, 5) : null;
-  return `<div class="rcard ${cls}"><h3>${esc(title)}</h3><p class="rts">所要 約${m}分${dm ? `(遅れ込み 約${m + dm}分)` : ''} ・ ${r.stops}駅 ・ 乗換え${r.transfers}回${t0 != null ? `<br>${dep}発 → ${hm(t0 + m + dm)}着(目安)` : ''}</p>${delayNote(r)}${fareHtml(r)}${nextTrains(r)}<div class="rmap" data-segs='${esc(JSON.stringify(r.segs.map(z => ({ l: z.line, s: z.stations || [] }))))}'></div><p class="rtsmall">所要時間は駅数からの目安です。次の電車は出発駅の時刻表からです。</p><ol class="rtsegs">${r.segs.map(segHtml).join('')}</ol></div>`; };
+  return `<div class="rcard ${cls}"><div class="rthead"><h3>${esc(title)}</h3></div>${rtSummary(r, m, dm, t0, dep)}${delayNote(r)}${verticalHtml(r, t0)}<p class="rtsmall">所要時間は駅数からの目安です。次の電車は出発駅の時刻表からです。</p>${gmapsBtn(r)}</div>`; };
 function renderRtOut() {
   const el = $('#rtOut'); if (!el) return;
   const { from, to } = S.rt; if (!from || !to) { el.innerHTML = ''; return; }
@@ -787,12 +827,12 @@ function renderRtOut() {
   let html = routeCard(r, bad.length ? '最短ルート(影響あり)' : '最短ルート');
   if (bad.length) {
     const sus = ids.filter(id => statusOf(id) === 'suspended');
-    html = `<p class="rtwarn s-${sus.length ? 'suspended' : 'delay'}">${sus.length ? '運転見合わせ' : '遅れ'}: ${[...new Set(bad)].map(id => esc(lname(LINE_BY_ID[id]))).join('、')}</p>` + html;
+    html = `<p class="rtwarn s-${sus.length ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${sus.length ? '運転見合わせ' : '遅れ'}: ${[...new Set(bad)].map(id => esc(lname(LINE_BY_ID[id]))).join('、')}</span></p>` + html;
     const avoid = new Set(bad.filter((id, i, a) => a.indexOf(id) === i)), alt = routeSearch(S.net, from, to, { avoid });
     html += alt ? routeCard(alt, '迂回ルート(影響のある路線を避ける)', 'alt') : '<p class="rtnote">影響のある路線を避けた迂回ルートは見つかりませんでした。</p>';
   }
-  html += `<button class="btn tonal" data-rsave="1">マイルートに保存</button>`;
-  el.innerHTML = html; mountMaps(el);
+  html += `<div class="rtsavebar"><button class="btn tonal rtsave" data-rsave="1"><span aria-hidden="true">★</span>マイルートに保存</button></div>`;
+  el.innerHTML = html;
 }
 const DATA_BASE = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/';
 let odptFare = null, tt = null, extraTried = false;
@@ -820,7 +860,7 @@ function nextTrains(r) {
   }
   out.sort((a, b) => a[0] - b[0]);
   if (!out.length) return '';
-  return `<p class="rts">次の電車(${esc(sg.stations[0])}発・${cal === 'w' ? '平日' : '土休日'}ダイヤ・祝日は未判定): ${out.slice(0, 3).map(([m, d]) => `${hm(m)} ${esc(d)}行`).join(' / ')}</p>`;
+  return `<p class="rtinfo rtnext"><span class="rtinfo-label">次の電車</span><span class="rtnext-list">${out.slice(0, 3).map(([m, d]) => `<span class="rtnext-chip"><b>${hm(m)}</b> ${esc(d)}行</span>`).join('')}</span><small>${esc(sg.stations[0])}発・${cal === 'w' ? '平日' : '土休日'}ダイヤ・祝日は未判定</small></p>`;
 }
 let jrFare = null;
 async function loadFare() {
@@ -833,40 +873,16 @@ function fareHtml(r) {
   const cos = new Set(r.segs.map(z => LINE_BY_ID[z.line].co));
   if (!jr && cos.size === 1) {
     const co = [...cos][0], m = odptFare?.[co];
-    if (!m) return '<p class="rtsmall">運賃: 取得中、または未対応です。</p>';
+    if (!m) return '<p class="rtinfo rtmuted">運賃: 取得中、または未対応です。</p>';
     const a = r.segs[0].stations?.[0], b = r.segs[r.segs.length - 1].stations?.slice(-1)[0];
     const v = a && b ? m.get([a, b].map(stNorm).sort().join('|')) : null;
-    return v ? `<p class="rts">運賃(大人): きっぷ ${v[0]}円 / IC ${v[1]}円</p>` : '<p class="rtsmall">運賃: この区間は未対応です。</p>';
+    return v ? `<p class="rtinfo rtfare"><span class="rtinfo-label">運賃</span>大人 きっぷ ${v[0]}円 / IC ${v[1]}円</p>` : '<p class="rtinfo rtmuted">運賃: この区間は未対応です。</p>';
   }
-  if (!jr) return '<p class="rtsmall">運賃: 会社をまたぐ経路は未対応です。</p>';
-  if (!jrFare) return '<p class="rtsmall">運賃: JRの運賃データが未設定です。</p>';
+  if (!jr) return '<p class="rtinfo rtmuted">運賃: 会社をまたぐ経路は未対応です。</p>';
+  if (!jrFare) return '<p class="rtinfo rtmuted">運賃: JRの運賃データが未設定です。</p>';
   const v = fare(jrFare, r.segs.flatMap(z => z.stations || []));
-  if (!v) return '<p class="rtsmall">運賃: この区間は未対応です(101km以上など)。</p>';
-  return `<p class="rts">運賃(JR東日本・大人・2026/3改定後): きっぷ ${v.ticket}円${v.ic != null ? ` / IC ${v.ic}円` : ''}${v.special ? '(特定運賃)' : ''}</p>`;
-}
-let leafP;
-const loadLeaflet = () => leafP || (leafP = new Promise((ok, ng) => {
-  const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
-  const j = document.createElement('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; j.onload = () => ok(window.L); j.onerror = ng; document.head.appendChild(j);
-}));
-const smoothPts = pts => { if (pts.length < 3) return pts; const out = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1, i+2)]; for (let j = 0; j < 8; j++) { const u = j/8, u2 = u*u, u3 = u2*u; out.push([0.5*((2*p1[0]) + (-p0[0]+p2[0])*u + (2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*u2 + (-p0[0]+3*p1[0]-3*p2[0]+p3[0])*u3), 0.5*((2*p1[1]) + (-p0[1]+p2[1])*u + (2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*u2 + (-p0[1]+3*p1[1]-3*p2[1]+p3[1])*u3)]); } } out.push(pts.at(-1)); return out; };
-async function mountMaps(root) {
-  const els = [...root.querySelectorAll('.rmap')]; if (!els.length) return;
-  const cd = S.net?.coords; if (!cd?.size) { els.forEach(e => { e.outerHTML = '<p class="rtsmall">駅の座標データがまだないため地図は表示できません。</p>'; }); return; }
-  let L; try { L = await loadLeaflet(); } catch { els.forEach(e => { e.textContent = '地図を読み込めませんでした。'; }); return; }
-  for (const el of els) {
-    let segs; try { segs = JSON.parse(el.dataset.segs); } catch { continue; }
-    const map = L.map(el, { scrollWheelZoom: false }), all = [];
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_5pfn_1_d22ec2173cbd060b4d84e0ef', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }).addTo(map);
-    segs.forEach((sg, i) => {
-      const pts = sg.s.map(n => S.net.rawCoords?.get(n) || cd.get(stNorm(n))).filter(Boolean); if (!pts.length) return; all.push(...pts);
-      L.polyline(smoothPts(pts), { color: '#fff', weight: 11, opacity: .95 }).addTo(map);
-      L.polyline(smoothPts(pts), { color: LINE_BY_ID[sg.l]?.color || '#1a73e8', weight: 6, opacity: .95 }).addTo(map);
-      L.circleMarker(pts[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#000', fillOpacity: 1 }).addTo(map).bindTooltip(sg.s[0], { permanent: true, direction: 'top' });
-      if (i === segs.length - 1) L.circleMarker(pts[pts.length - 1], { radius: 7, color: '#fff', weight: 2, fillColor: '#d32f2f', fillOpacity: 1 }).addTo(map).bindTooltip(sg.s[sg.s.length - 1], { permanent: true, direction: 'top' });
-    });
-    if (all.length) map.fitBounds(all, { padding: [20, 20] }); else { el.outerHTML = '<p class="rtsmall">この区間の駅座標がなく、地図は表示できません。</p>'; }
-  }
+  if (!v) return '<p class="rtinfo rtmuted">運賃: この区間は未対応です(101km以上など)。</p>';
+  return `<p class="rtinfo rtfare"><span class="rtinfo-label">運賃</span>JR東日本・大人・2026/3改定後 きっぷ ${v.ticket}円${v.ic != null ? ` / IC ${v.ic}円` : ''}${v.special ? '(特定運賃)' : ''}</p>`;
 }
 function renderMy() {
   const el = $('#myList'); if (el) {
@@ -906,9 +922,9 @@ function settingsView() {
   ${AI.aiAvailable ? `<div class="groupbox"><div class="gl"><span>AI翻訳で原因文を補う<br><small>辞書にない案内文だけを、下段の言語へAIが翻訳(誤訳の可能性あり・「AI」と表示)</small></span><button class="switch${S.aiText ? ' on' : ''}" role="switch" aria-checked="${S.aiText}" data-aitext="1"><i></i></button></div>
   <div class="gl col"><span>好きな言語を追加(AI)</span><div class="addlang"><input id="aiLangName" placeholder="例: Español / Français / हिन्दी / Tagalog" aria-label="言語名"><button class="btn tonal" data-addlang="1">追加</button></div><small>${esc(S.aiMsg || '固定文言をAIがまとめて翻訳し、この端末に保存します')}</small></div></div>` : '<div class="groupbox"><div class="gl col"><span>AI翻訳(Firebase AI Logic)</span><small>Firebaseを設定すると、好きな言語の追加と、案内文のAI翻訳が使えます</small></div></div>'}
   <div class="groupbox"><div class="gl"><span>動画広告(この端末のみ)<br><small>音あり・30秒まで・表示期間を設定できます。他の端末とは同期されません</small></span><button class="btn tonal" data-b="vads">開く</button></div></div>
-  <div class="groupbox"><div class="gl"><span>通知音<br><small>地震・警報・注意報・運転見合わせが出たときに鳴ります(画面を一度タップすると有効になります)</small></span><button class="btn tonal" data-b="sound">オン/オフ</button></div></div>
+  <div class="groupbox"><div class="gl"><span>通知音<br><small>地震・警報・注意報・運転見合わせが出たときに鳴ります(画面を一度タップすると有効になります)</small></span><span class="setbtns"><button class="btn tonal" data-b="sound">オン/オフ</button><button class="btn tonal" data-soundtest="1">テスト再生</button></span></div></div>
   <div class="groupbox"><div class="gl"><span>駅表示のリモコンと広告画像<br><small>別の端末から操作するコード・QR、全画面に出す広告画像の追加と削除</small></span><button class="btn tonal" data-b="remote">開く</button></div></div>
-  <p class="credit">運行情報: 公共交通オープンデータセンター(東京都交通局・横浜市交通局・首都圏新都市鉄道・東京メトロ・JR東日本ほか) / 地震情報: P2P地震情報 / 天気: 気象庁 / 営業キロ・駅名データ: <a href="https://kippu-navi.com/" target="_blank" rel="noopener">きっぷナビ</a>(JR時刻表を参照) / 地図: © 地理院タイル(国土地理院)</p>`;
+  <p class="credit">運行情報: 公共交通オープンデータセンター(東京都交通局・横浜市交通局・首都圏新都市鉄道・東京メトロ・JR東日本ほか) / 地震情報: P2P地震情報 / 天気: 気象庁 / 営業キロ・駅名データ: <a href="https://kippu-navi.com/" target="_blank" rel="noopener">きっぷナビ</a>(JR時刻表を参照)</p>`;
 }
 function langRows() {
   return `<ul class="langlist">${S.blangs.map((x, i) => `<li><span class="ln">${esc(LANG_LABEL[x.id] || x.id)}${(x.id in EXTRA && EXTRA[x.id].mt !== false) || ['ko', 'mn', 'az'].includes(x.id) || x.id.startsWith('ai:') ? '<small>機械翻訳</small>' : ''}</span>
@@ -968,6 +984,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-ldel]'))) { return delAiLang(x.dataset.ldel); }
   if ((x = g('[data-rtab]'))) { S.rtab = x.dataset.rtab; return mount(); }
   if ((x = g('[data-rswap]'))) { const a = $('#rtFrom').value; $('#rtFrom').value = $('#rtTo').value; $('#rtTo').value = a; S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; return renderRtOut(); }
+  if ((x = g('[data-soundtest]'))) { SND.unlock(); if (!SND.isOn()) alert('通知音がオフです。先にオンにしてください。'); else if (!SND.play('advisory')) alert('音を出せません。画面をもう一度タップしてから押してください。'); return; }
   if ((x = g('[data-rgo]'))) { S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; S.rtDep = $('#rtDep')?.value || ''; return renderRtOut(); }
   if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, S.rt.from, S.rt.to); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.view = 'myroute'; mount(); } return; }
   if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.view = 'route'; return mount(); }
