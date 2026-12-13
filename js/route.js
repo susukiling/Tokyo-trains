@@ -15,7 +15,7 @@ export function indexNet(net) {
   return { net, lines, st, coords, rawCoords, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
 }
 
-export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {} } = {}) {
+export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {}, transfer = TRANSFER } = {}) {
   const from = norm(fromRaw), to = norm(toRaw);
   if (!ix.st.has(from) || !ix.st.has(to) || from === to) return null;
   const loops = new Set(ix.net.loops || []);
@@ -34,7 +34,7 @@ export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {} } =
       let j = here.i + dir; if (loops.has(line)) j = (j + list.length) % list.length; else if (j < 0 || j >= list.length) continue;
       const nk = norm(list[j]); if (nk) push(nk, line, d + 1, id);
     }
-    for (const o of ix.st.get(k)) { if (o.line === line || avoid.has(o.line)) continue; const ca = ix.rawCoords?.get(here.raw), cb = ix.rawCoords?.get(o.raw); if (ca && cb && distKm(ca, cb) > 2) continue; push(k, o.line, d + TRANSFER + (penalty[o.line] || 0), id); }
+    for (const o of ix.st.get(k)) { if (o.line === line || avoid.has(o.line)) continue; const ca = ix.rawCoords?.get(here.raw), cb = ix.rawCoords?.get(o.raw); if (ca && cb && distKm(ca, cb) > 2) continue; push(k, o.line, d + transfer + (penalty[o.line] || 0), id); }
   }
   return null;
 }
