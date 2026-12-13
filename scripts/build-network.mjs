@@ -14,15 +14,25 @@ const lineFor = (rid, title) => {
   if (m[1] === 'TWR') return 'rinkai'; if (m[1] === 'MIR') return 'tx';
   if (m[1] === 'TamaMonorail') return 'tama-mono'; if (m[1] === 'YokohamaMunicipal') return /Green/.test(m[2]) ? 'yokosub-green' : 'yokosub-blue';
   // 上のどれにも当てはまらない会社: 会社キーが一致し、路線名(旧名含む)が一致する路線
-  const co = Object.keys(COMPANIES).find(k => k === m[1].toLowerCase().replace(/[^a-z]/g, '')) || null;
+  // ODPTの事業者名とこちらの会社キーが違うものは対応表で引く(駅検索できる路線を増やすため)
+  const OP_CO = { Keisei: 'keisei', SaitamaRailway: 'srr', Hokuso: 'hokuso', ToyoRapid: 'toyo', Minatomirai: 'mm21', YokohamaSeaside: 'seaside', ChibaMonorail: 'chibamono', Enoden: 'enoden', ShonanMonorail: 'shonanmono', SaitamaTransit: 'shuttle', Ryutetsu: 'ryutetsu', KantoRailway: 'kanto', Chichibu: 'chichibu', Jomo: 'joumo', Joshin: 'joshin', WataraseKeikoku: 'watarase', Yagan: 'yagan', IzuHakone: 'izuhakone', OdakyuHakone: 'hakone', Shibayama: 'shibayama', Choshi: 'choshi', Kominato: 'kominato', Isumi: 'isumi', Yamaman: 'yamaman' };
+  const co = OP_CO[m[1]] || Object.keys(COMPANIES).find(k => k === m[1].toLowerCase().replace(/[^a-z]/g, '')) || null;
   const t = (title || '').replace(/線.*$/, '線');
-  if (co && t) { const l = LINES.find(x => x.co === co && (x.ja === title || x.ja === t || (x.alt || []).includes(title) || (x.alt || []).includes(t))); if (l) return l.id; }
+  if (co) {
+    const mine = LINES.filter(x => x.co === co);
+    if (mine.length === 1) return mine[0].id;   // 1路線だけの会社はその路線
+    if (t) { const l = mine.find(x => x.ja === title || x.ja === t || (x.alt || []).includes(title) || (x.alt || []).includes(t) || (title || '').endsWith(x.ja)); if (l) return l.id; }
+  }
   return null;
 };
 const sources = [];
 if (process.env.ODPT_TOKEN) sources.push(`https://api.odpt.org/api/v4/odpt:Railway?acl:consumerKey=${process.env.ODPT_TOKEN}`);
 if (process.env.ODPT_CHALLENGE_TOKEN) sources.push(`https://api-challenge.odpt.org/api/v4/odpt:Railway?acl:consumerKey=${process.env.ODPT_CHALLENGE_TOKEN}`);
-for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei'])
+for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei',
+  // 駅検索できる路線を増やすため、標準APIにある他事業者も事業者指定で取る
+  'Keisei', 'SaitamaRailway', 'Hokuso', 'ToyoRapid', 'Minatomirai', 'YokohamaSeaside', 'ChibaMonorail',
+  'Enoden', 'ShonanMonorail', 'SaitamaTransit', 'Ryutetsu', 'KantoRailway', 'Chichibu', 'Jomo', 'Joshin',
+  'WataraseKeikoku', 'Yagan', 'IzuHakone', 'OdakyuHakone', 'Shibayama', 'Choshi', 'Kominato', 'Isumi', 'Yamaman'])
   if (process.env.ODPT_TOKEN) sources.push(`https://api.odpt.org/api/v4/odpt:Railway?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}`);
 
 const lines = {}, skipped = new Set();
