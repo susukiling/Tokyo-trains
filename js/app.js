@@ -838,13 +838,17 @@ function rtOptSheetHtml() {
 }
 const saveRtOpt = () => store.set('rtOpt', S.rtOpt);
 // 経路表示: ジョルダン風・縦1本ライン。途中駅は折りたたみ、乗換駅は大きくグレー表示。
-function verticalHtml(r, t0) {
+function verticalHtml(r, t0, dm = 0) {
   let cum = 0;
   const time = m => t0 != null ? `<span class="rtv-time">${hm(t0 + m)}</span>` : '<span class="rtv-time"></span>';
+  // 区間ごとの丸めで合計がサマリーの所要時間(estMin)とずれないよう、差分を最長区間で調整する
+  const segMins = r.segs.map(sg => Math.max(1, Math.round(sg.stops * 2.2)));
+  const rideDiff = (estMin(r) - r.transfers * rtWait()) - segMins.reduce((a, b) => a + b, 0);
+  if (segMins.length) { const k = segMins.indexOf(Math.max(...segMins)); segMins[k] = Math.max(1, segMins[k] + rideDiff); }
   const rows = r.segs.map((sg, i) => {
     const l = LINE_BY_ID[sg.line], st = statusOf(sg.line), last = i === r.segs.length - 1;
     const pc = i ? LINE_BY_ID[r.segs[i - 1].line].color : l.color;
-    const segMin = Math.round(sg.stops * 2.2);
+    const segMin = segMins[i];
     const head = i === 0
       ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(sg.from)}</span><span class="rtv-tag">出発</span></div>`
       : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(sg.from)}</span><span class="rtxfer">乗換え</span><span class="rtv-wait">待ち約${rtWait()}分</span></div>`;
@@ -852,12 +856,12 @@ function verticalHtml(r, t0) {
     const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span><span class="rtline-name"><span class="psym">${symbolSvg(sg.line) || ''}</span>${esc(lname(l))}</span><span class="rtstops">${sg.stops}駅・約${segMin}分</span>${pill(st)}</div>`;
     const midNames = sg.stations.slice(1, -1);
     const midRows = midNames.map((n, j) =>
-      `<div class="rtv-row rtv-mid">${time(cum + Math.round((j + 1) * 2.2))}<span class="rtv-rail"><i class="rtv-node mid"></i></span><span class="rtv-st">${esc(n)}</span></div>`).join('');
+      `<div class="rtv-row rtv-mid">${time(cum + Math.round(segMin * (j + 1) / sg.stops))}<span class="rtv-rail"><i class="rtv-node mid"></i></span><span class="rtv-st">${esc(n)}</span></div>`).join('');
     const mids = midNames.length
       ? `<details class="rtv-mids"><summary class="rtv-row rtv-fold" aria-label="途中${midNames.length}駅を表示・非表示"><span class="rtv-time"></span><span class="rtv-rail"><i class="rtv-node fold"></i></span><span class="rtv-fold-label"><span class="rtv-fold-show">途中${midNames.length}駅を表示</span><span class="rtv-fold-hide">途中駅を隠す</span><small>${esc(midNames[0])}${midNames.length > 1 ? `〜${esc(midNames.at(-1))}` : ''}</small></span><span class="rtv-chev" aria-hidden="true"></span></summary>${midRows}</details>`
       : '';
     cum += segMin;
-    const goal = last ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail"><i class="rtv-node goal"></i></span><span class="rtv-st big">${esc(sg.to)}</span><span class="rtv-tag goal-tag">到着</span></div>` : '';
+    const goal = last ? `<div class="rtv-row rtv-head">${time(cum + dm)}<span class="rtv-rail"><i class="rtv-node goal"></i></span><span class="rtv-st big">${esc(sg.to)}</span><span class="rtv-tag goal-tag">到着</span></div>` : '';
     return `<li class="rtv-seg" style="--c:${l.color};--pc:${pc}">${head}${line}${mids}${goal}</li>`;
   }).join('');
   return `<ol class="rtvert">${rows}</ol>`;
@@ -869,13 +873,24 @@ function delayNote(r) {
   if (!ds.length) return '';
   return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? '運転見合わせ' : (x.d?.mx ? `最大約${x.d.mx}分の遅れ` : '遅れあり(遅れ時間は未公表)')}`).join('<br>')}</span></p>`;
 }
-const rtSummary = (r, m, dm, t0, dep) => `
+// 候補ごとの発時刻プラン。kind: spec=指定/逆算した時刻, next=時刻表の次の電車,
+// est=滞在後の目安(時刻表データなし), none=発時刻データなし(捏造しない)
+function depPlan(r, t0, label = '', baseIfNone = undefined) {
+  if (t0 != null) return { t0, kind: 'spec', label: label || '出発指定' };
+  const base = baseIfNone !== undefined ? baseIfNone : (() => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); })();
+  const nx = nextTrainList(r, base);
+  if (nx?.list.length) return { t0: nx.list[0][0], kind: 'next', label: '次の電車' };
+  if (baseIfNone !== undefined) return { t0: base, kind: 'est', label: '滞在後の目安' };
+  return { t0: null, kind: 'none', label: '発時刻データなし' };
+}
+const rtSummary = (r, m, dm, plan) => `
     <div class="rtsum">
       <div class="rtbig"><small>所要</small>約${m}<small>分</small></div>
       <div class="rtsum-sub">
-        ${t0 != null ? `<div class="rttimes"><b>${dep}</b>発<span class="rtarrow" aria-hidden="true">→</span><b>${hm(t0 + m + dm)}</b>着<small>(目安)</small></div>` : ''}
+        ${plan.t0 != null ? `<div class="rttimes"><b>${hm(plan.t0)}</b>発<span class="rtarrow" aria-hidden="true">→</span><b>${hm(plan.t0 + m + dm)}</b>着<small>(${esc(plan.label)}・到着は目安)</small></div>`
+          : `<div class="rttimes rttimes-none">発時刻は時刻表データ未対応<small>所要時間のみ表示しています</small></div>`}
         <div class="rtmeta">${r.stops}駅 ・ 乗換え${r.transfers}回${dm ? ` ・ <span class="rtdelay">遅れ込み 約${m + dm}分</span>` : ''}</div>
-        ${fareHtml(r)}${nextTrains(r)}
+        ${fareHtml(r)}${nextTrains(r, plan.t0)}
       </div>
     </div>`;
 const gmapsBtn = r => {
@@ -883,8 +898,18 @@ const gmapsBtn = r => {
   const url = `https://www.google.com/maps/dir/?api=1&origin=${st(r.segs[0].from)}&destination=${st(r.segs.at(-1).to)}&travelmode=transit`;
   return `<div class="rtgbar"><a class="btn tonal rtgmaps" href="${url}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.4 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10.6" r="2.3" fill="currentColor"/></svg>Googleマップで開く</a></div>`;
 };
-const routeCard = (r, title, cls = '', t0in = undefined) => { const m = estMin(r), dm = r.segs.reduce((a, s) => a + (statusOf(s.line) === 'delay' ? (S.data?.lines?.[s.line]?.mx || 0) : 0), 0), dep = S.rtDep || ''; const t0 = t0in !== undefined ? t0in : (dep ? +dep.slice(0, 2) * 60 + +dep.slice(3, 5) : null); const depStr = t0 != null ? hm(t0) : dep;
-  return `<div class="rcard ${cls}"><div class="rthead"><h3>${esc(title)}</h3></div>${rtSummary(r, m, dm, t0, depStr)}${delayNote(r)}${verticalHtml(r, t0)}<p class="rtsmall">所要時間は駅数からの目安です。次の電車は出発駅の時刻表からです。</p>${gmapsBtn(r)}</div>`; };
+const routeCard = (r, title, cls = '', planIn = undefined) => {
+  const m = estMin(r), dm = r.segs.reduce((a, s) => a + (statusOf(s.line) === 'delay' ? (S.data?.lines?.[s.line]?.mx || 0) : 0), 0);
+  const plan = planIn && typeof planIn === 'object' ? planIn
+    : depPlan(r, planIn !== undefined ? planIn : (S.rtOpt.timeMode !== 'arr' && S.rtDep ? +S.rtDep.slice(0, 2) * 60 + +S.rtDep.slice(3, 5) : null));
+  const badge = plan.t0 != null
+    ? `<span class="rtdep-badge">${plan.kind === 'next' ? '次の電車 ' : ''}${hm(plan.t0)}発</span>`
+    : '<span class="rtdep-badge none">発時刻データなし</span>';
+  const note = plan.kind === 'none'
+    ? 'この出発駅・路線は時刻表データ未対応のため、発時刻は表示していません。所要時間は駅数からの目安です。'
+    : '発時刻は指定時刻または出発駅の時刻表(次の電車)に基づきます。所要時間・到着時刻は駅数からの目安です。';
+  return `<div class="rcard ${cls}"><div class="rthead"><h3>${esc(title)}</h3>${badge}</div>${rtSummary(r, m, dm, plan)}${delayNote(r)}${verticalHtml(r, plan.t0, dm)}<p class="rtsmall">${note}</p>${gmapsBtn(r)}</div>`;
+};
 function renderRtOut() {
   const el = $('#rtOut'); if (!el) return;
   const { from, to } = S.rt; if (!from || !to) { el.innerHTML = ''; return; }
@@ -918,6 +943,19 @@ function renderRtOut() {
     if (starts[0] != null) starts[1] = starts[0] + results[0].mins + stay;
     if (arrT != null) timeNote = `${hm(arrT)}着の希望から、滞在約${stay}分込みで逆算した出発目安です(所要時間は駅数からの目安計算です)。`;
   }
+  // 候補ごとの発時刻: 時刻指定があればその時刻、無ければ時刻表の「次の電車」。
+  // 経由ありで時刻未指定の2区間目は、1区間目の到着目安+滞在以降の次の電車を探す。
+  const legLabel = li => li === 0
+    ? (depT != null ? '出発指定' : arrT != null ? '到着希望から逆算' : viaDepT != null ? '経由駅出発から逆算' : '')
+    : (viaDepT != null ? '経由駅出発指定' : '滞在後の目安');
+  const plans = [depPlan(results[0].r, starts[0], legLabel(0))];
+  if (legs.length > 1) {
+    if (starts[1] != null) plans[1] = depPlan(results[1].r, starts[1], legLabel(1));
+    else if (plans[0].t0 != null) {
+      plans[1] = depPlan(results[1].r, null, '', plans[0].t0 + results[0].mins + stay);
+      stayActual = plans[1].t0 - (plans[0].t0 + results[0].mins);
+    } else plans[1] = { t0: null, kind: 'none', label: '発時刻データなし' };
+  }
   let html = timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '';
   const total = results.reduce((a, x) => a + x.mins, 0) + (legs.length > 1 ? Math.max(0, stayActual) : 0);
   results.forEach(({ f, t, r, note }, li) => {
@@ -925,12 +963,17 @@ function renderRtOut() {
     const title = legs.length > 1 ? `${li + 1}区間目 ${f} → ${t}` : (RT_MODES[S.rtOpt.mode]?.label || '最適な経路');
     if (note) html += `<p class="rtnote rtoptnote">${esc(note)}</p>`;
     if (bad.length) html += `<p class="rtwarn s-${bad.some(id => statusOf(id) === 'suspended') ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${bad.some(id => statusOf(id) === 'suspended') ? '運転見合わせ' : '遅れ'}: ${[...new Set(bad)].map(id => esc(lname(LINE_BY_ID[id]))).join('、')}</span></p>`;
-    html += routeCard(r, bad.length ? `${title}(影響あり)` : title, '', starts[li]);
+    html += routeCard(r, bad.length ? `${title}(影響あり)` : title, '', plans[li]);
     if (bad.length) {
       const alt = searchOpt(f, t, new Set(bad)).r;
-      html += alt ? routeCard(alt, '迂回ルート(影響のある路線を避ける)', 'alt', starts[li]) : '<p class="rtnote">影響のある路線を避けた迂回ルートは見つかりませんでした。</p>';
+      // 迂回ルートも候補として発時刻を出す(指定時は同発、未指定時はその路線の次の電車)
+      const altPlan = !alt ? null
+        : starts[li] != null ? depPlan(alt, starts[li], legLabel(li))
+        : li === 1 && plans[0].t0 == null ? { t0: null, kind: 'none', label: '発時刻データなし' }
+        : depPlan(alt, null, '', li === 1 ? plans[0].t0 + results[0].mins + stay : undefined);
+      html += alt ? routeCard(alt, '迂回ルート(影響のある路線を避ける)', 'alt', altPlan) : '<p class="rtnote">影響のある路線を避けた迂回ルートは見つかりませんでした。</p>';
     }
-    if (li + 1 < legs.length) html += `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(via)}で約${Math.max(0, stayActual)}分滞在${starts[0] != null ? `(${hm(starts[0] + results[0].mins)}着 → ${hm(starts[1])}発の目安)` : ''}</p>`;
+    if (li + 1 < legs.length) html += `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(via)}で約${Math.max(0, stayActual)}分滞在${plans[0].t0 != null && plans[1].t0 != null ? `(${hm(plans[0].t0 + results[0].mins)}着 → ${hm(plans[1].t0)}発の目安)` : ''}</p>`;
   });
   if (legs.length > 1) html = `<p class="rtnote">合計 約${total}分(滞在約${Math.max(0, stayActual)}分込み・目安)</p>` + html;
   html += `<div class="rtsavebar"><button class="btn tonal rtsave" data-rsave="1"><span aria-hidden="true">★</span>マイルートに保存</button></div>`;
@@ -947,22 +990,27 @@ async function loadExtra() {
     if (S.view === 'route') renderRtOut();
   } catch (e) { console.warn('extra load failed', e); }
 }
-function nextTrains(r) {
-  const sg = r.segs[0], co = LINE_BY_ID[sg.line]?.co; if (!tt || !sg.stations?.length > 1) return '';
-  const rows = tt.get(`${co}|${stNorm(sg.stations[0])}`); if (!rows) return '';
+// 出発駅の時刻表から、base(分)以降の次の電車を最大3本。データが無ければ null(時刻を捏造しない)
+function nextTrainList(r, base) {
+  const sg = r.segs[0], co = LINE_BY_ID[sg.line]?.co; if (!tt || !(sg.stations?.length > 1)) return null;
+  const rows = tt.get(`${co}|${stNorm(sg.stations[0])}`); if (!rows) return null;
   const order = (S.net?.lines?.[sg.line] || []).map(stNorm), i = order.indexOf(stNorm(sg.stations[0])), j = order.indexOf(stNorm(sg.stations[1]));
   const loop = S.net?.loops?.includes(sg.line);
   const now = new Date(), dow = now.getDay(), cal = (dow === 0 || dow === 6) ? 'h' : 'w';
-  const base = S.rtDep ? +S.rtDep.slice(0, 2) * 60 + +S.rtDep.slice(3, 5) : now.getHours() * 60 + now.getMinutes();
   const out = [];
   for (const [dn, c, enc] of rows) {
     if (c !== cal) continue; const k = order.indexOf(stNorm(dn));
     if (!loop) { if (k < 0 || i < 0 || j < 0) continue; if ((j > i) !== (k > i)) continue; }
-    let m = 0; for (const [n, d] of enc.split(',').map(Number).entries()) { m += d; if (m >= base) out.push([m, dn]); }
+    let m = 0; for (const d of enc.split(',').map(Number)) { m += d; if (m >= base) out.push([m, dn]); }
   }
   out.sort((a, b) => a[0] - b[0]);
-  if (!out.length) return '';
-  return `<p class="rtinfo rtnext"><span class="rtinfo-label">次の電車</span><span class="rtnext-list">${out.slice(0, 3).map(([m, d]) => `<span class="rtnext-chip"><b>${hm(m)}</b> ${esc(d)}行</span>`).join('')}</span><small>${esc(sg.stations[0])}発・${cal === 'w' ? '平日' : '土休日'}ダイヤ・祝日は未判定</small></p>`;
+  return out.length ? { list: out.slice(0, 3), cal, station: sg.stations[0] } : null;
+}
+function nextTrains(r, baseIn = null) {
+  const now = new Date();
+  const base = baseIn != null ? baseIn : now.getHours() * 60 + now.getMinutes();
+  const nx = nextTrainList(r, base); if (!nx) return '';
+  return `<p class="rtinfo rtnext"><span class="rtinfo-label">次の電車</span><span class="rtnext-list">${nx.list.map(([m, d]) => `<span class="rtnext-chip"><b>${hm(m)}</b> ${esc(d)}行</span>`).join('')}</span><small>${esc(nx.station)}発・${nx.cal === 'w' ? '平日' : '土休日'}ダイヤ・祝日は未判定</small></p>`;
 }
 let jrFare = null;
 async function loadFare() {
