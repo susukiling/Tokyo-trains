@@ -789,7 +789,7 @@ const rtWait = () => RT_MODES[S.rtOpt.mode]?.wait || 5; // 乗換え待ちの目
 const fareValue = r => { // 計算できる場合だけ数値(円)。会社またぎ等は null
   const jr = r.segs.every(x => LINE_BY_ID[x.line].co === 'jre');
   const cos = new Set(r.segs.map(x => LINE_BY_ID[x.line].co));
-  if (jr && jrFare) { const v = fare(jrFare, r.segs.flatMap(x => x.stations || [])); return v ? (v.ic ?? v.ticket) : null; }
+  if (jr && jrFare) { const v = fare(jrFare, r.segs.flatMap(x => x.stations || []), odptFare); return v ? (v.ic ?? v.ticket) : null; }
   if (!jr && cos.size === 1) { const m = odptFare?.[[...cos][0]]; if (!m) return null;
     const a = r.segs[0].stations?.[0], b = r.segs.at(-1).stations?.at(-1);
     const v = a && b ? m.get([a, b].map(stNorm).sort().join('|')) : null; return v ? v[1] : null; }
@@ -982,7 +982,7 @@ function fareHtml(r) {
   }
   if (!jr) return '<p class="rtinfo rtmuted">運賃: 会社をまたぐ経路は未対応です。</p>';
   if (!jrFare) return '<p class="rtinfo rtmuted">運賃: JRの運賃データが未設定です。</p>';
-  const v = fare(jrFare, r.segs.flatMap(z => z.stations || []));
+  const v = fare(jrFare, r.segs.flatMap(z => z.stations || []), odptFare);
   if (!v) return '<p class="rtinfo rtmuted">運賃: この区間は未対応です(101km以上など)。</p>';
   return `<p class="rtinfo rtfare"><span class="rtinfo-label">運賃</span>JR東日本・大人・2026/3改定後 きっぷ ${v.ticket}円${v.ic != null ? ` / IC ${v.ic}円` : ''}${v.special ? '(特定運賃)' : ''}</p>`;
 }
