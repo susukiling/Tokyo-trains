@@ -849,6 +849,7 @@ const loadLeaflet = () => leafP || (leafP = new Promise((ok, ng) => {
   const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
   const j = document.createElement('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; j.onload = () => ok(window.L); j.onerror = ng; document.head.appendChild(j);
 }));
+const smoothPts = pts => { if (pts.length < 3) return pts; const out = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1, i+2)]; for (let j = 0; j < 8; j++) { const u = j/8, u2 = u*u, u3 = u2*u; out.push([0.5*((2*p1[0]) + (-p0[0]+p2[0])*u + (2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*u2 + (-p0[0]+3*p1[0]-3*p2[0]+p3[0])*u3), 0.5*((2*p1[1]) + (-p0[1]+p2[1])*u + (2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*u2 + (-p0[1]+3*p1[1]-3*p2[1]+p3[1])*u3)]); } } out.push(pts.at(-1)); return out; };
 async function mountMaps(root) {
   const els = [...root.querySelectorAll('.rmap')]; if (!els.length) return;
   const cd = S.net?.coords; if (!cd?.size) { els.forEach(e => { e.outerHTML = '<p class="rtsmall">駅の座標データがまだないため地図は表示できません。</p>'; }); return; }
@@ -856,11 +857,11 @@ async function mountMaps(root) {
   for (const el of els) {
     let segs; try { segs = JSON.parse(el.dataset.segs); } catch { continue; }
     const map = L.map(el, { scrollWheelZoom: false }), all = [];
-    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>(国土地理院)' }).addTo(map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }).addTo(map);
     segs.forEach((sg, i) => {
       const pts = sg.s.map(n => S.net.rawCoords?.get(n) || cd.get(stNorm(n))).filter(Boolean); if (!pts.length) return; all.push(...pts);
-      L.polyline(pts, { color: '#fff', weight: 11, opacity: .95 }).addTo(map);
-      L.polyline(pts, { color: LINE_BY_ID[sg.l]?.color || '#1a73e8', weight: 6, opacity: .95 }).addTo(map);
+      L.polyline(smoothPts(pts), { color: '#fff', weight: 11, opacity: .95 }).addTo(map);
+      L.polyline(smoothPts(pts), { color: LINE_BY_ID[sg.l]?.color || '#1a73e8', weight: 6, opacity: .95 }).addTo(map);
       L.circleMarker(pts[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#000', fillOpacity: 1 }).addTo(map).bindTooltip(sg.s[0], { permanent: true, direction: 'top' });
       if (i === segs.length - 1) L.circleMarker(pts[pts.length - 1], { radius: 7, color: '#fff', weight: 2, fillColor: '#d32f2f', fillOpacity: 1 }).addTo(map).bindTooltip(sg.s[sg.s.length - 1], { permanent: true, direction: 'top' });
     });

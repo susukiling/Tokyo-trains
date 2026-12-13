@@ -41,10 +41,11 @@ export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {} } =
 function build(ix, prev, end) {
   const path = []; for (let id = end; id; id = prev.get(id)) path.push(id); path.reverse();
   const segs = [];
+  const rawOf = (k, line) => ix.st.get(k)?.find(x => x.line === line)?.raw || k;
   for (const id of path) {
-    const [k, line] = id.split('|'), last = segs.at(-1);
-    if (last && last.line === line) { if (last.stations.at(-1) !== k) last.stations.push(k); }
-    else segs.push({ line, stations: [k] });
+    const [k, line] = id.split('|'), last = segs.at(-1), raw = rawOf(k, line);
+    if (last && last.line === line) { if (last.stations.at(-1) !== raw) last.stations.push(raw); }
+    else segs.push({ line, stations: [raw] });
   }
   const out = segs.map(s => ({ line: s.line, from: s.stations[0], to: s.stations.at(-1), stops: s.stations.length - 1, stations: s.stations })).filter(s => s.stops > 0);
   return { segs: out, stops: out.reduce((a, s) => a + s.stops, 0), transfers: Math.max(0, out.length - 1) };
