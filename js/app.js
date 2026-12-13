@@ -748,13 +748,90 @@ async function loadNet() {
   } catch (e) { console.warn('network.json load failed', e); }
   S.netLoading = false; if (S.view === 'route') mount(); if (S.view === 'trains') paintTrains();
 }
+
+// 駅候補(ジョルダン風ドロップダウン)。読み仮名データは無いので、
+// network.json の駅ID(sid: 例 TokyoMetro.Hibiya.Hatchobori)から取れるローマ字を読みの代わりに使う。
+// ひらがな入力はローマ字に変換して前方一致させる(例: さ -> sa -> 桜木町/三軒茶屋/坂戸)。
+const KANA_ROMA = {あ:'a',い:'i',う:'u',え:'e',お:'o',か:'ka',き:'ki',く:'ku',け:'ke',こ:'ko',が:'ga',ぎ:'gi',ぐ:'gu',げ:'ge',ご:'go',さ:'sa',し:'shi',す:'su',せ:'se',そ:'so',ざ:'za',じ:'ji',ず:'zu',ぜ:'ze',ぞ:'zo',た:'ta',ち:'chi',つ:'tsu',て:'te',と:'to',だ:'da',ぢ:'ji',づ:'zu',で:'de',ど:'do',な:'na',に:'ni',ぬ:'nu',ね:'ne',の:'no',は:'ha',ひ:'hi',ふ:'fu',へ:'he',ほ:'ho',ば:'ba',び:'bi',ぶ:'bu',べ:'be',ぼ:'bo',ぱ:'pa',ぴ:'pi',ぷ:'pu',ぺ:'pe',ぽ:'po',ま:'ma',み:'mi',む:'mu',め:'me',も:'mo',や:'ya',ゆ:'yu',よ:'yo',ら:'ra',り:'ri',る:'ru',れ:'re',ろ:'ro',わ:'wa',を:'wo',ん:'n',ぁ:'a',ぃ:'i',ぅ:'u',ぇ:'e',ぉ:'o',ゃ:'ya',ゅ:'yu',ょ:'yo',ゎ:'wa',ゔ:'vu'};
+const KANA_ROMA2 = {きゃ:'kya',きゅ:'kyu',きょ:'kyo',ぎゃ:'gya',ぎゅ:'gyu',ぎょ:'gyo',しゃ:'sha',しゅ:'shu',しょ:'sho',じゃ:'ja',じゅ:'ju',じょ:'jo',ちゃ:'cha',ちゅ:'chu',ちょ:'cho',にゃ:'nya',にゅ:'nyu',にょ:'nyo',ひゃ:'hya',ひゅ:'hyu',ひょ:'hyo',びゃ:'bya',びゅ:'byu',びょ:'byo',ぴゃ:'pya',ぴゅ:'pyu',ぴょ:'pyo',みゃ:'mya',みゅ:'myu',みょ:'myo',りゃ:'rya',りゅ:'ryu',りょ:'ryo',しぇ:'she',ちぇ:'che',じぇ:'je',ふぁ:'fa',ふぃ:'fi',ふぇ:'fe',ふぉ:'fo',うぃ:'wi',うぇ:'we',てぃ:'ti',でぃ:'di',とぅ:'tu',どぅ:'du'};
+const toHira = s => String(s || '').replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const normRoma = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '').replace(/ou/g, 'o').replace(/oo/g, 'o').replace(/uu/g, 'u').replace(/ei/g, 'e').replace(/ee/g, 'e');
+function kanaToRoma(s) {
+  s = toHira(s); let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const two = s.slice(i, i + 2);
+    if (KANA_ROMA2[two]) { out += KANA_ROMA2[two]; i++; continue; }
+    if (s[i] === 'っ') { const nx = KANA_ROMA2[s.slice(i + 1, i + 3)] || KANA_ROMA[s[i + 1]] || ''; out += nx ? nx[0] : ''; continue; }
+    if (s[i] === 'ー') { out += out.slice(-1); continue; }
+    out += KANA_ROMA[s[i]] || (/[a-z]/i.test(s[i]) ? s[i].toLowerCase() : '');
+  }
+  return normRoma(out);
+}
+function stationEntries() {
+  if (!S.net) return [];
+  if (S.net._entries) return S.net._entries;
+  const roma = new Map();
+  for (const [sid, nm] of Object.entries(S.net.net.sid || {})) {
+    const k = stNorm(nm), r = normRoma(sid.split('.').at(-1));
+    if (k && r) { if (!roma.has(k)) roma.set(k, new Set()); roma.get(k).add(r); }
+  }
+  const entries = [...S.net.st.entries()].map(([name, occ]) => {
+    const lineIds = [...new Set(occ.map(o => o.line))];
+    const raws = [...new Set(occ.map(o => o.raw))].filter(r => r !== name);
+    return { name, raws, lines: lineIds.map(id => LINE_BY_ID[id]?.ja || id), roma: [...(roma.get(name) || [])], kana: toHira(name) };
+  }).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+  S.net._entries = entries;
+  return entries;
+}
+function stationSuggest(q, limit = 12) {
+  q = String(q || '').trim().replace(/駅$/, '');
+  if (!q) return [];
+  const qh = toHira(q).replace(/[\s・]/g, ''), qr = kanaToRoma(q);
+  const scored = [];
+  for (const e of stationEntries()) {
+    const nameH = e.kana.replace(/[\s・]/g, '');
+    let score = -1;
+    if (e.name.startsWith(q) || nameH.startsWith(qh)) score = 0;
+    else if (e.raws.some(r => r.startsWith(q))) score = 1;
+    else if (e.name.includes(q) || nameH.includes(qh)) score = 2;
+    else if (qr && e.roma.some(r => r.startsWith(qr))) score = 3;
+    else if (qr.length >= 2 && e.roma.some(r => r.includes(qr))) score = 4;
+    if (score >= 0) scored.push([score, -e.lines.length, e.name.length, e]);
+  }
+  return scored.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3].name.localeCompare(b[3].name, 'ja')).slice(0, limit).map(x => x[3]);
+}
+let sugState = null;   // { input, box, items, active }
+function closeSug() { if (sugState) { sugState.box.hidden = true; sugState.input.setAttribute('aria-expanded', 'false'); sugState = null; } }
+function showSug(input) {
+  const box = input.parentElement.querySelector('.stsug'); if (!box) return;
+  const items = stationSuggest(input.value);
+  if (!items.length) { closeSug(); return; }
+  box.innerHTML = `<div class="stsug-head">駅/空港</div>` + items.map((e, i) => `<button type="button" class="stsug-row${i === 0 ? ' on' : ''}" data-stsug="${esc(e.name)}" role="option" aria-selected="${i === 0}"><span class="stsug-name">${esc(e.name)}</span><small>${esc(e.lines.slice(0, 3).join('・'))}${e.lines.length > 3 ? ` 他${e.lines.length - 3}路線` : ''}</small></button>`).join('');
+  box.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  sugState = { input, box, items, active: 0 };
+}
+function pickSug(name) {
+  if (!sugState) return;
+  const input = sugState.input;
+  input.value = name; closeSug(); input.focus();
+  if (input.id === 'rtFrom') $('#rtTo')?.focus();
+  else if (input.id === 'rtTo') document.querySelector('[data-rgo]')?.click();
+}
+document.addEventListener('input', e => { if (e.target.matches?.('[data-stinput]')) showSug(e.target); });
+document.addEventListener('focusin', e => { if (e.target.matches?.('[data-stinput]') && e.target.value.trim()) showSug(e.target); });
+document.addEventListener('mousedown', e => {
+  const row = e.target.closest?.('[data-stsug]');
+  if (row) { e.preventDefault(); pickSug(row.dataset.stsug); return; }
+  if (sugState && !e.target.closest('.stsug') && e.target !== sugState.input) closeSug();
+});
 function routeView(tab) {
   const body = tab === 'search' ? `
     ${S.net ? '' : `<p class="rtnote">${S.netLoading ? '駅のデータを読み込み中…' : '駅のデータがまだありません(取得後に使えます)。'}</p>`}
     <div class="rtform">
       <div class="rtfields">
-        <label class="rtfield"><span class="rtmark from" aria-hidden="true"></span><input id="rtFrom" list="stlist" placeholder="出発駅" value="${esc(S.rt.from)}" aria-label="出発駅" autocomplete="off"></label>
-        <label class="rtfield"><span class="rtmark to" aria-hidden="true"></span><input id="rtTo" list="stlist" placeholder="到着駅" value="${esc(S.rt.to)}" aria-label="到着駅" autocomplete="off"></label>
+        <label class="rtfield"><span class="rtmark from" aria-hidden="true"></span><input id="rtFrom" data-stinput="1" placeholder="出発駅" value="${esc(S.rt.from)}" aria-label="出発駅" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
+        <label class="rtfield"><span class="rtmark to" aria-hidden="true"></span><input id="rtTo" data-stinput="1" placeholder="到着駅" value="${esc(S.rt.to)}" aria-label="到着駅" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
       </div>
       <button class="ib rtswap" data-rswap="1" aria-label="入れ替え"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v13.2M3.8 8.2 7 5l3.2 3.2M17 20V6.8m-3.2 10L17 20l3.2-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
@@ -828,7 +905,7 @@ function rtOptSheetHtml() {
     ${Object.entries(RT_MODES).map(([k, m]) => `<button class="rtopt-row${o.mode === k ? ' on' : ''}" data-rtmode="${k}" aria-pressed="${o.mode === k}"><span>${esc(m.label)}${m.sub ? `<small>${esc(m.sub)}</small>` : ''}</span><span class="rtopt-check" aria-hidden="true">${o.mode === k ? '✓' : ''}</span></button>`).join('')}
     <div class="rtopt-via">
       <h4>途中でご飯(経由駅)</h4>
-      <label>経由駅 <input id="rtVia" list="stlist" placeholder="例: 池袋(空欄なら経由なし)" value="${esc(o.via || '')}" autocomplete="off"></label>
+      <label class="rtvialabel">経由駅 <input id="rtVia" data-stinput="1" placeholder="例: 池袋(空欄なら経由なし)" value="${esc(o.via || '')}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
       <label>経由駅を出発 <input type="time" id="rtViaDep" value="${esc(o.viaDep || '')}"></label>
       <label>滞在時間 <select id="rtStay">${[30, 45, 60, 90, 120].map(n => `<option value="${n}"${+o.stay === n ? ' selected' : ''}>約${n}分</option>`).join('')}</select></label>
       <small>経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。</small>
@@ -1257,4 +1334,18 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu();
 
 AI.onTranslated(() => { if (S.view === 'board') paintBoard(); });
 
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'rtFrom' || e.target.id === 'rtTo' || e.target.id === 'rtVia')) document.querySelector('[data-rgo]')?.click(); });
+document.addEventListener('keydown', e => {
+  if (sugState && e.target === sugState.input && !sugState.box.hidden) {
+    const rows = [...sugState.box.querySelectorAll('[data-stsug]')];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      sugState.active = (sugState.active + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
+      rows.forEach((r, i) => { r.classList.toggle('on', i === sugState.active); r.setAttribute('aria-selected', i === sugState.active); });
+      rows[sugState.active]?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pickSug(sugState.items[sugState.active].name); return; }
+    if (e.key === 'Escape') { e.preventDefault(); closeSug(); return; }
+  }
+  if (e.key === 'Enter' && (e.target.id === 'rtFrom' || e.target.id === 'rtTo' || e.target.id === 'rtVia')) document.querySelector('[data-rgo]')?.click();
+});
