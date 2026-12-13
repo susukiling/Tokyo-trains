@@ -857,7 +857,7 @@ async function mountMaps(root) {
   for (const el of els) {
     let segs; try { segs = JSON.parse(el.dataset.segs); } catch { continue; }
     const map = L.map(el, { scrollWheelZoom: false }), all = [];
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.pngcb1_5pfn_1_d22ec2173cbd060b4d84e0ef', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }).addTo(map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_5pfn_1_d22ec2173cbd060b4d84e0ef', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }).addTo(map);
     segs.forEach((sg, i) => {
       const pts = sg.s.map(n => S.net.rawCoords?.get(n) || cd.get(stNorm(n))).filter(Boolean); if (!pts.length) return; all.push(...pts);
       L.polyline(smoothPts(pts), { color: '#fff', weight: 11, opacity: .95 }).addTo(map);
