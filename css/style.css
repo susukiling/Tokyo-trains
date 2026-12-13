@@ -417,7 +417,10 @@ body[data-page="home"] { background: #060d18; }
 .rcard.alt { outline: 2px solid #2e9e5b; outline-offset: -2px; }
 .rcard h3 { margin: 0; font-size: 15px; font-weight: 700; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .rts { margin: 0 0 8px; color: var(--on-sv); font-size: 13px; }
-.rthead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.rthead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.rtdep-badge { flex: none; font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--on-sc); background: var(--sc); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.rtdep-badge.none { color: var(--on-sv); background: var(--sc-mid); font-weight: 600; }
+.rttimes-none { font-size: 14px; color: var(--on-sv); }
 .rtsum { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--olv); margin-bottom: 6px; }
 .rtbig { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.05; letter-spacing: -.01em; white-space: nowrap; }
 .rtbig small { font-size: 15px; font-weight: 700; color: var(--on-sv); margin: 0 2px; }
