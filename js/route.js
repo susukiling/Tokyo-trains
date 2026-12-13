@@ -2,15 +2,17 @@
 // 同じ駅名の駅は乗換え可能とみなす(会社をまたぐ乗換えもこの近似)。
 export const norm = s => String(s || '').replace(/[〈(（].*?[〉)）]/g, '').replace(/ヶ/g, 'ケ').replace(/駅$/, '').trim();
 const TRANSFER = 6;   // 乗換え1回を、駅6つ分の重さとして扱う
+const distKm = (a, b) => { const R = 6371, p = Math.PI / 180, h = Math.sin((b[0]-a[0])*p/2)**2 + Math.cos(a[0]*p)*Math.cos(b[0]*p)*Math.sin((b[1]-a[1])*p/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
 
 export function indexNet(net) {
   const st = new Map(), names = new Map(), lines = {};
   for (const [line, l0] of Object.entries(net.lines)) {
     const list = (net.loops || []).includes(line) && l0.length > 1 && l0[0] === l0.at(-1) ? l0.slice(0, -1) : l0; lines[line] = list;
-    list.forEach((raw, i) => { const k = norm(raw); if (!k) return; (st.get(k) || st.set(k, []).get(k)).push({ line, i }); if (!names.has(k)) names.set(k, k); });
+    list.forEach((raw, i) => { const k = norm(raw); if (!k) return; (st.get(k) || st.set(k, []).get(k)).push({ line, i, raw }); if (!names.has(k)) names.set(k, k); });
   }
   const coords = new Map(Object.entries(net.coords || {}).map(([k, v]) => [norm(k), v]));
-  return { net, lines, st, coords, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
+  const rawCoords = new Map(Object.entries(net.coords || {}));
+  return { net, lines, st, coords, rawCoords, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
 }
 
 export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {} } = {}) {
@@ -32,7 +34,7 @@ export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {} } =
       let j = here.i + dir; if (loops.has(line)) j = (j + list.length) % list.length; else if (j < 0 || j >= list.length) continue;
       const nk = norm(list[j]); if (nk) push(nk, line, d + 1, id);
     }
-    for (const o of ix.st.get(k)) if (o.line !== line && !avoid.has(o.line)) push(k, o.line, d + TRANSFER + (penalty[o.line] || 0), id);
+    for (const o of ix.st.get(k)) { if (o.line === line || avoid.has(o.line)) continue; const ca = ix.rawCoords?.get(here.raw), cb = ix.rawCoords?.get(o.raw); if (ca && cb && distKm(ca, cb) > 2) continue; push(k, o.line, d + TRANSFER + (penalty[o.line] || 0), id); }
   }
   return null;
 }

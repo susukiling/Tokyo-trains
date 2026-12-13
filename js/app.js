@@ -856,12 +856,13 @@ async function mountMaps(root) {
   for (const el of els) {
     let segs; try { segs = JSON.parse(el.dataset.segs); } catch { continue; }
     const map = L.map(el, { scrollWheelZoom: false }), all = [];
-    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>(国土地理院)' }).addTo(map);
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>(国土地理院)' }).addTo(map);
     segs.forEach((sg, i) => {
-      const pts = sg.s.map(n => cd.get(stNorm(n))).filter(Boolean); if (!pts.length) return; all.push(...pts);
-      L.polyline(pts, { color: LINE_BY_ID[sg.l]?.color || '#1a73e8', weight: 6, opacity: .9 }).addTo(map);
-      L.circleMarker(pts[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#000', fillOpacity: 1 }).addTo(map).bindTooltip(sg.s[0]);
-      if (i === segs.length - 1) L.circleMarker(pts[pts.length - 1], { radius: 7, color: '#fff', weight: 2, fillColor: '#d32f2f', fillOpacity: 1 }).addTo(map).bindTooltip(sg.s[sg.s.length - 1]);
+      const pts = sg.s.map(n => S.net.rawCoords?.get(n) || cd.get(stNorm(n))).filter(Boolean); if (!pts.length) return; all.push(...pts);
+      L.polyline(pts, { color: '#fff', weight: 11, opacity: .95 }).addTo(map);
+      L.polyline(pts, { color: LINE_BY_ID[sg.l]?.color || '#1a73e8', weight: 6, opacity: .95 }).addTo(map);
+      L.circleMarker(pts[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#000', fillOpacity: 1 }).addTo(map).bindTooltip(sg.s[0], { permanent: true, direction: 'top' });
+      if (i === segs.length - 1) L.circleMarker(pts[pts.length - 1], { radius: 7, color: '#fff', weight: 2, fillColor: '#d32f2f', fillOpacity: 1 }).addTo(map).bindTooltip(sg.s[sg.s.length - 1], { permanent: true, direction: 'top' });
     });
     if (all.length) map.fitBounds(all, { padding: [20, 20] }); else { el.outerHTML = '<p class="rtsmall">この区間の駅座標がなく、地図は表示できません。</p>'; }
   }
