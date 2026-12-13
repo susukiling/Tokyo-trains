@@ -50,7 +50,7 @@ const S = {
   lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: (g => GROUPS[g] ? g : 'jr')(store.get('group', 'jr')),
   tab: 'list', only: false, q: '', sel: null,
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
-  demo: store.get('demo', 'off'), rtab: 'search', rt: { from: '', to: '' }, net: null, myroutes: store.get('myroutes', []), draft: [], showUnann: store.get('showUnann', true), aiText: store.get('aiText', false), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null,
+  demo: store.get('demo', 'off'), rtab: 'search', rt: { from: '', to: '' }, rtOpt: { mode: 'best', via: '', stay: 60, timeMode: 'dep', arr: '', viaDep: '', ...store.get('rtOpt', {}) }, net: null, myroutes: store.get('myroutes', []), draft: [], showUnann: store.get('showUnann', true), aiText: store.get('aiText', false), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null,
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
@@ -758,7 +758,8 @@ function routeView(tab) {
       </div>
       <button class="ib rtswap" data-rswap="1" aria-label="入れ替え"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v13.2M3.8 8.2 7 5l3.2 3.2M17 20V6.8m-3.2 10L17 20l3.2-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
-    <div class="rtbar"><div class="rtdep"><label>出発時刻 <input type="time" id="rtDep" value="${esc(S.rtDep || '')}"></label><small>空欄なら所要時間のみ</small></div><button class="btn filled rtgo" data-rgo="1">検索</button></div>
+    <div class="rtbar"><div class="rtdep"><span class="rttimemode" role="group" aria-label="時刻指定"><button data-rttime="dep" class="${S.rtOpt.timeMode !== 'arr' ? 'on' : ''}" aria-pressed="${S.rtOpt.timeMode !== 'arr'}">出発</button><button data-rttime="arr" class="${S.rtOpt.timeMode === 'arr' ? 'on' : ''}" aria-pressed="${S.rtOpt.timeMode === 'arr'}">到着</button></span><label>${S.rtOpt.timeMode === 'arr' ? '到着希望' : '出発時刻'} <input type="time" id="rtDep" value="${esc(S.rtOpt.timeMode === 'arr' ? (S.rtOpt.arr || '') : (S.rtDep || ''))}"></label><small>空欄なら所要時間のみ</small></div><button class="btn tonal rtoptbtn" data-rtopt="1" aria-haspopup="dialog">オプション: ${esc(RT_MODES[S.rtOpt.mode]?.label || '最適な経路')}${S.rtOpt.via ? ` ・ 経由 ${esc(S.rtOpt.via)}` : ''}</button><button class="btn filled rtgo" data-rgo="1">検索</button></div>
+    <div id="rtOptSheet"></div>
     <datalist id="stlist">${(S.net?.names || []).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div id="rtOut"></div>
     <p class="rtnote">乗換え回数と駅数が少ない経路を探します。所要時間は駅数からの目安です。同じ名前の駅は乗換えできるとみなします。急行・直通は考慮していません。</p>`
@@ -769,6 +770,73 @@ function routeView(tab) {
   return `${topbar(tab === 'search' ? 'ルート検索' : 'マイルート')}${body}`;
 }
 const worst = ids => ids.reduce((w, id) => (SEV[statusOf(id)] < SEV[w] ? statusOf(id) : w), 'unknown');
+
+// 経路オプション(Googleマップ風)。徒歩・バリアフリーの実データは無いので、
+// 「徒歩が少ない」「車椅子対応」は乗換え回数を減らす代替として効かせ、その旨を表示する。
+const RT_MODES = {
+  best: { label: '最適な経路', transfer: 6 },
+  transfers: { label: '乗換回数が少ない', transfer: 30 },
+  walk: { label: '徒歩が少ない', transfer: 30, note: '徒歩距離のデータが未対応のため、乗換え回数が少ない経路で代替しています。' },
+  wheelchair: { label: '車椅子対応', sub: '階段ではなくエレベーターを使う', transfer: 30, note: 'バリアフリー情報が未対応のため、乗換え回数が少ない経路で代替しています。エレベーターの有無は各駅でご確認ください。' },
+  cheap: { label: '料金が安い', transfer: 6 },
+  fast: { label: '最も到着が早い', transfer: 5 / 2.2 },
+  // わかりやすい: 乗換え最少を最優先し、次に主要路線(JR・地下鉄・環状線)を通り、途中駅が極端に多くない経路を選ぶ
+  simple: { label: 'わかりやすい経路', sub: '乗換えが少なく、主要路線を通る', transfer: 30 },
+  // ゆっくり乗り換え: 乗換え1回に10分の余裕を見て所要・時刻を計算し、乗換え回数も少なめに
+  slow: { label: 'ゆっくり乗り換え', sub: '乗換えに約10分の余裕を見る', transfer: 30, wait: 10, note: '乗換え1回あたり約10分の余裕を見て所要時間・到着目安を計算しています。' },
+};
+const rtWait = () => RT_MODES[S.rtOpt.mode]?.wait || 5; // 乗換え待ちの目安(分)
+const fareValue = r => { // 計算できる場合だけ数値(円)。会社またぎ等は null
+  const jr = r.segs.every(x => LINE_BY_ID[x.line].co === 'jre');
+  const cos = new Set(r.segs.map(x => LINE_BY_ID[x.line].co));
+  if (jr && jrFare) { const v = fare(jrFare, r.segs.flatMap(x => x.stations || [])); return v ? (v.ic ?? v.ticket) : null; }
+  if (!jr && cos.size === 1) { const m = odptFare?.[[...cos][0]]; if (!m) return null;
+    const a = r.segs[0].stations?.[0], b = r.segs.at(-1).stations?.at(-1);
+    const v = a && b ? m.get([a, b].map(stNorm).sort().join('|')) : null; return v ? v[1] : null; }
+  return null;
+};
+function searchOpt(from, to, avoid = new Set()) {
+  const mode = RT_MODES[S.rtOpt.mode] || RT_MODES.best;
+  if (S.rtOpt.mode === 'simple') {
+    // 候補を複数作り、乗換え回数 > 主要路線の割合 > 駅数 の順で選ぶ
+    const cands = [], seen = new Set();
+    const add = r => { if (!r) return; const k = r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/'); if (!seen.has(k)) { seen.add(k); cands.push(r); } };
+    for (const t of [6, 15, 30, 60]) add(routeSearch(S.net, from, to, { avoid, transfer: t }));
+    const base = cands.at(-1) || cands[0];
+    if (base) for (const id of [...new Set(base.segs.map(x => x.line))]) add(routeSearch(S.net, from, to, { avoid: new Set([...avoid, id]), transfer: 30 }));
+    const loops = new Set(S.net.net?.loops || []);
+    const major = id => { const g = LINE_BY_ID[id]?.grp; return g === 'jr' || g === 'tm' || g === 'toei' || loops.has(id); };
+    const score = r => r.transfers * 1000 + r.segs.filter(x => !major(x.line)).length * 100 + r.stops;
+    cands.sort((a, b) => score(a) - score(b));
+    return { r: cands[0] || null, note: '' };
+  }
+  if (S.rtOpt.mode !== 'cheap') return { r: routeSearch(S.net, from, to, { avoid, transfer: mode.transfer }), note: mode.note || '' };
+  // 料金が安い: 重み違い・迂回で候補を作り、運賃が計算できるものの中で最安を選ぶ
+  const cands = [], seen = new Set();
+  const add = r => { if (!r) return; const k = r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/'); if (!seen.has(k)) { seen.add(k); cands.push(r); } };
+  for (const t of [2.3, 6, 15, 30]) add(routeSearch(S.net, from, to, { avoid, transfer: t }));
+  const base = cands[1] || cands[0];
+  if (base) for (const id of [...new Set(base.segs.map(x => x.line))]) add(routeSearch(S.net, from, to, { avoid: new Set([...avoid, id]), transfer: 6 }));
+  const priced = cands.map(r => [fareValue(r), r]).filter(([v]) => v != null).sort((a, b) => a[0] - b[0] || estMin(a[1]) - estMin(b[1]));
+  if (priced.length) return { r: priced[0][1], note: '' };
+  return { r: base || null, note: 'この区間は運賃が計算できない(会社をまたぐ等)ため、最適な経路を表示しています。' };
+}
+function rtOptSheetHtml() {
+  const o = S.rtOpt;
+  return `<div class="rtsheet-bg" data-rtoptclose="1"><div class="rtsheet" role="dialog" aria-modal="true" aria-label="経路オプション" data-rtoptpanel="1">
+    <div class="rtsheet-head"><h3>経路オプション</h3><button class="ib" data-rtoptclose="1" aria-label="閉じる">✕</button></div>
+    ${Object.entries(RT_MODES).map(([k, m]) => `<button class="rtopt-row${o.mode === k ? ' on' : ''}" data-rtmode="${k}" aria-pressed="${o.mode === k}"><span>${esc(m.label)}${m.sub ? `<small>${esc(m.sub)}</small>` : ''}</span><span class="rtopt-check" aria-hidden="true">${o.mode === k ? '✓' : ''}</span></button>`).join('')}
+    <div class="rtopt-via">
+      <h4>途中でご飯(経由駅)</h4>
+      <label>経由駅 <input id="rtVia" list="stlist" placeholder="例: 池袋(空欄なら経由なし)" value="${esc(o.via || '')}" autocomplete="off"></label>
+      <label>経由駅を出発 <input type="time" id="rtViaDep" value="${esc(o.viaDep || '')}"></label>
+      <label>滞在時間 <select id="rtStay">${[30, 45, 60, 90, 120].map(n => `<option value="${n}"${+o.stay === n ? ' selected' : ''}>約${n}分</option>`).join('')}</select></label>
+      <small>経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。</small>
+    </div>
+    <button class="btn filled rtopt-done" data-rtoptdone="1">この条件で検索</button>
+  </div></div>`;
+}
+const saveRtOpt = () => store.set('rtOpt', S.rtOpt);
 // 経路表示: ジョルダン風・縦1本ライン。途中駅は折りたたみ、乗換駅は大きくグレー表示。
 function verticalHtml(r, t0) {
   let cum = 0;
@@ -779,8 +847,8 @@ function verticalHtml(r, t0) {
     const segMin = Math.round(sg.stops * 2.2);
     const head = i === 0
       ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(sg.from)}</span><span class="rtv-tag">出発</span></div>`
-      : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(sg.from)}</span><span class="rtxfer">乗換え</span><span class="rtv-wait">待ち約5分</span></div>`;
-    if (i) cum += 5;
+      : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(sg.from)}</span><span class="rtxfer">乗換え</span><span class="rtv-wait">待ち約${rtWait()}分</span></div>`;
+    if (i) cum += rtWait();
     const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span><span class="rtline-name"><span class="psym">${symbolSvg(sg.line) || ''}</span>${esc(lname(l))}</span><span class="rtstops">${sg.stops}駅・約${segMin}分</span>${pill(st)}</div>`;
     const midNames = sg.stations.slice(1, -1);
     const midRows = midNames.map((n, j) =>
@@ -795,7 +863,7 @@ function verticalHtml(r, t0) {
   return `<ol class="rtvert">${rows}</ol>`;
 }
 const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m) % 60).padStart(2, '0')}`;
-const estMin = r => Math.round(r.stops * 2.2 + r.transfers * 5);
+const estMin = r => Math.round(r.stops * 2.2 + r.transfers * rtWait());
 function delayNote(r) {
   const ds = r.segs.map(s => ({ id: s.line, st: statusOf(s.line), d: S.data?.lines?.[s.line] })).filter(x => x.st === 'delay' || x.st === 'suspended');
   if (!ds.length) return '';
@@ -815,22 +883,56 @@ const gmapsBtn = r => {
   const url = `https://www.google.com/maps/dir/?api=1&origin=${st(r.segs[0].from)}&destination=${st(r.segs.at(-1).to)}&travelmode=transit`;
   return `<div class="rtgbar"><a class="btn tonal rtgmaps" href="${url}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.4 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10.6" r="2.3" fill="currentColor"/></svg>Googleマップで開く</a></div>`;
 };
-const routeCard = (r, title, cls = '') => { const m = estMin(r), dm = r.segs.reduce((a, s) => a + (statusOf(s.line) === 'delay' ? (S.data?.lines?.[s.line]?.mx || 0) : 0), 0), dep = S.rtDep || ''; const t0 = dep ? +dep.slice(0, 2) * 60 + +dep.slice(3, 5) : null;
-  return `<div class="rcard ${cls}"><div class="rthead"><h3>${esc(title)}</h3></div>${rtSummary(r, m, dm, t0, dep)}${delayNote(r)}${verticalHtml(r, t0)}<p class="rtsmall">所要時間は駅数からの目安です。次の電車は出発駅の時刻表からです。</p>${gmapsBtn(r)}</div>`; };
+const routeCard = (r, title, cls = '', t0in = undefined) => { const m = estMin(r), dm = r.segs.reduce((a, s) => a + (statusOf(s.line) === 'delay' ? (S.data?.lines?.[s.line]?.mx || 0) : 0), 0), dep = S.rtDep || ''; const t0 = t0in !== undefined ? t0in : (dep ? +dep.slice(0, 2) * 60 + +dep.slice(3, 5) : null); const depStr = t0 != null ? hm(t0) : dep;
+  return `<div class="rcard ${cls}"><div class="rthead"><h3>${esc(title)}</h3></div>${rtSummary(r, m, dm, t0, depStr)}${delayNote(r)}${verticalHtml(r, t0)}<p class="rtsmall">所要時間は駅数からの目安です。次の電車は出発駅の時刻表からです。</p>${gmapsBtn(r)}</div>`; };
 function renderRtOut() {
   const el = $('#rtOut'); if (!el) return;
   const { from, to } = S.rt; if (!from || !to) { el.innerHTML = ''; return; }
   if (!S.net) { el.innerHTML = ''; return; }
-  const r = routeSearch(S.net, from, to);
-  if (!r) { el.innerHTML = `<p class="rtnote">経路が見つかりませんでした。駅名を候補から選んでください(${S.net.st.has(stNorm(from)) ? '' : `「${esc(from)}」`}${S.net.st.has(stNorm(to)) ? '' : `「${esc(to)}」`}はデータにありません)。</p>`; return; }
-  const ids = r.segs.map(s => s.line), bad = ids.filter(id => ['suspended', 'delay'].includes(statusOf(id)));
-  let html = routeCard(r, bad.length ? '最短ルート(影響あり)' : '最短ルート');
-  if (bad.length) {
-    const sus = ids.filter(id => statusOf(id) === 'suspended');
-    html = `<p class="rtwarn s-${sus.length ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${sus.length ? '運転見合わせ' : '遅れ'}: ${[...new Set(bad)].map(id => esc(lname(LINE_BY_ID[id]))).join('、')}</span></p>` + html;
-    const avoid = new Set(bad.filter((id, i, a) => a.indexOf(id) === i)), alt = routeSearch(S.net, from, to, { avoid });
-    html += alt ? routeCard(alt, '迂回ルート(影響のある路線を避ける)', 'alt') : '<p class="rtnote">影響のある路線を避けた迂回ルートは見つかりませんでした。</p>';
+  const via = (S.rtOpt.via || '').trim(), stay = +S.rtOpt.stay || 60;
+  const legs = via && stNorm(via) !== stNorm(from) && stNorm(via) !== stNorm(to) ? [[from, via], [via, to]] : [[from, to]];
+  const results = [];
+  for (const [f, t] of legs) {
+    const { r, note } = searchOpt(f, t);
+    if (!r) { el.innerHTML = `<p class="rtnote">経路が見つかりませんでした。駅名を候補から選んでください(${[f, t].filter(n => !S.net.st.has(stNorm(n))).map(n => `「${esc(n)}」`).join('')}はデータにありません)。</p>`; return; }
+    results.push({ f, t, r, note, mins: estMin(r) });
   }
+  // 時刻指定: 出発指定 / 到着希望から逆算 / 経由駅出発時刻の固定。いずれも所要時間の目安計算。
+  const toMin = v => v ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : null;
+  const arrT = S.rtOpt.timeMode === 'arr' ? toMin(S.rtOpt.arr) : null;
+  const depT = S.rtOpt.timeMode !== 'arr' ? toMin(S.rtDep) : null;
+  const viaDepT = legs.length > 1 ? toMin(S.rtOpt.viaDep) : null;
+  const starts = [null, null]; let stayActual = stay, timeNote = '';
+  if (legs.length === 1) {
+    starts[0] = depT != null ? depT : (arrT != null ? arrT - results[0].mins : null);
+    if (arrT != null) timeNote = `${hm(arrT)}着の希望から逆算した出発目安です(所要時間は駅数からの目安計算で、時刻表に基づくものではありません)。`;
+  } else if (viaDepT != null) {
+    starts[1] = viaDepT;
+    starts[0] = depT != null ? depT : viaDepT - stay - results[0].mins;
+    stayActual = viaDepT - (starts[0] + results[0].mins);
+    if (stayActual < 0) timeNote = '経由駅の出発時刻が、到着目安より前になっています。時刻を見直してください。';
+    else if (arrT != null && viaDepT + results[1].mins > arrT) timeNote = `経由駅を${hm(viaDepT)}に出発すると、到着は約${hm(viaDepT + results[1].mins)}で希望時刻を過ぎる目安です。`;
+  } else {
+    const totalMins = results[0].mins + stay + results[1].mins;
+    starts[0] = depT != null ? depT : (arrT != null ? arrT - totalMins : null);
+    if (starts[0] != null) starts[1] = starts[0] + results[0].mins + stay;
+    if (arrT != null) timeNote = `${hm(arrT)}着の希望から、滞在約${stay}分込みで逆算した出発目安です(所要時間は駅数からの目安計算です)。`;
+  }
+  let html = timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '';
+  const total = results.reduce((a, x) => a + x.mins, 0) + (legs.length > 1 ? Math.max(0, stayActual) : 0);
+  results.forEach(({ f, t, r, note }, li) => {
+    const ids = r.segs.map(x => x.line), bad = ids.filter(id => ['suspended', 'delay'].includes(statusOf(id)));
+    const title = legs.length > 1 ? `${li + 1}区間目 ${f} → ${t}` : (RT_MODES[S.rtOpt.mode]?.label || '最適な経路');
+    if (note) html += `<p class="rtnote rtoptnote">${esc(note)}</p>`;
+    if (bad.length) html += `<p class="rtwarn s-${bad.some(id => statusOf(id) === 'suspended') ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${bad.some(id => statusOf(id) === 'suspended') ? '運転見合わせ' : '遅れ'}: ${[...new Set(bad)].map(id => esc(lname(LINE_BY_ID[id]))).join('、')}</span></p>`;
+    html += routeCard(r, bad.length ? `${title}(影響あり)` : title, '', starts[li]);
+    if (bad.length) {
+      const alt = searchOpt(f, t, new Set(bad)).r;
+      html += alt ? routeCard(alt, '迂回ルート(影響のある路線を避ける)', 'alt', starts[li]) : '<p class="rtnote">影響のある路線を避けた迂回ルートは見つかりませんでした。</p>';
+    }
+    if (li + 1 < legs.length) html += `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(via)}で約${Math.max(0, stayActual)}分滞在${starts[0] != null ? `(${hm(starts[0] + results[0].mins)}着 → ${hm(starts[1])}発の目安)` : ''}</p>`;
+  });
+  if (legs.length > 1) html = `<p class="rtnote">合計 約${total}分(滞在約${Math.max(0, stayActual)}分込み・目安)</p>` + html;
   html += `<div class="rtsavebar"><button class="btn tonal rtsave" data-rsave="1"><span aria-hidden="true">★</span>マイルートに保存</button></div>`;
   el.innerHTML = html;
 }
@@ -983,9 +1085,14 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-addlang]'))) { return addAiLang($('#aiLangName')?.value || ''); }
   if ((x = g('[data-ldel]'))) { return delAiLang(x.dataset.ldel); }
   if ((x = g('[data-rtab]'))) { S.rtab = x.dataset.rtab; return mount(); }
+  if ((x = g('[data-rttime]'))) { const v = $('#rtDep')?.value || ''; if (S.rtOpt.timeMode === 'arr') S.rtOpt.arr = v; else S.rtDep = v; S.rtOpt.timeMode = x.dataset.rttime; saveRtOpt(); S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; mount(); return renderRtOut(); }
+  if ((x = g('[data-rtopt]'))) { const sh = $('#rtOptSheet'); if (sh) sh.innerHTML = rtOptSheetHtml(); return; }
+  if ((x = g('[data-rtmode]'))) { S.rtOpt.mode = x.dataset.rtmode; saveRtOpt(); const sh = $('#rtOptSheet'); if (sh) sh.innerHTML = rtOptSheetHtml(); return; }
+  if ((x = g('[data-rtoptdone]'))) { S.rtOpt.via = $('#rtVia')?.value.trim() || ''; S.rtOpt.stay = +($('#rtStay')?.value || 60); S.rtOpt.viaDep = $('#rtViaDep')?.value || ''; saveRtOpt(); S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') S.rtOpt.arr = $('#rtDep')?.value || ''; else S.rtDep = $('#rtDep')?.value || ''; saveRtOpt(); mount(); return renderRtOut(); }
+  if ((x = g('[data-rtoptclose]')) && (x.tagName === 'BUTTON' || !e.target.closest('[data-rtoptpanel]'))) { const sh = $('#rtOptSheet'); if (sh) sh.innerHTML = ''; return; }
   if ((x = g('[data-rswap]'))) { const a = $('#rtFrom').value; $('#rtFrom').value = $('#rtTo').value; $('#rtTo').value = a; S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; return renderRtOut(); }
   if ((x = g('[data-soundtest]'))) { SND.unlock(); if (!SND.isOn()) alert('通知音がオフです。先にオンにしてください。'); else if (!SND.play('advisory')) alert('音を出せません。画面をもう一度タップしてから押してください。'); return; }
-  if ((x = g('[data-rgo]'))) { S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; S.rtDep = $('#rtDep')?.value || ''; return renderRtOut(); }
+  if ((x = g('[data-rgo]'))) { S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') { S.rtOpt.arr = $('#rtDep')?.value || ''; saveRtOpt(); } else S.rtDep = $('#rtDep')?.value || ''; return renderRtOut(); }
   if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, S.rt.from, S.rt.to); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.view = 'myroute'; mount(); } return; }
   if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.view = 'route'; return mount(); }
   if ((x = g('[data-rdel]'))) { S.myroutes.splice(+x.dataset.rdel, 1); saveMy(); return renderMy(); }
@@ -1102,4 +1209,4 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu();
 
 AI.onTranslated(() => { if (S.view === 'board') paintBoard(); });
 
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'rtFrom' || e.target.id === 'rtTo')) document.querySelector('[data-rgo]')?.click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'rtFrom' || e.target.id === 'rtTo' || e.target.id === 'rtVia')) document.querySelector('[data-rgo]')?.click(); });
