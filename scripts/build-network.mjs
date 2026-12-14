@@ -13,6 +13,9 @@ const lineFor = (rid, title) => {
   if (['Tobu', 'Tokyu', 'Keio'].includes(m[1])) return INFO_MAP[m[2]] || null;
   if (m[1] === 'TWR') return 'rinkai'; if (m[1] === 'MIR') return 'tx';
   if (m[1] === 'TamaMonorail') return 'tama-mono'; if (m[1] === 'YokohamaMunicipal') return /Green/.test(m[2]) ? 'yokosub-green' : 'yokosub-blue';
+  // 実データの駅ID(sid)で確認できた路線IDは直接対応付ける(タイトル表記ゆれに依存しない)
+  const RID_MAP = { 'Keisei.Main': 'keisei-main', 'Keisei.Oshiage': 'keisei-oshiage', 'Keisei.Kanamachi': 'keisei-kanamachi', 'Keisei.Chiba': 'keisei-chiba', 'Keisei.Chihara': 'keisei-chihara', 'Keisei.HigashiNarita': 'keisei-higashinarita', 'Keisei.NaritaSkyAccess': 'keisei-narita-airport', 'Keisei.Matsudo': 'keisei-matsudo', 'SaitamaRailway.SaitamaRailway': 'srr', 'Enoden.Enoden': 'enoden', 'Hokuso.Hokuso': 'hokuso', 'Minatomirai.Minatomirai': 'minatomirai', 'SaitamaTransit.NewShuttle': 'shuttle' };
+  if (RID_MAP[`${m[1]}.${m[2]}`]) return RID_MAP[`${m[1]}.${m[2]}`];
   // 上のどれにも当てはまらない会社: 会社キーが一致し、路線名(旧名含む)が一致する路線
   // ODPTの事業者名とこちらの会社キーが違うものは対応表で引く(駅検索できる路線を増やすため)
   const OP_CO = { Keisei: 'keisei', SaitamaRailway: 'srr', Hokuso: 'hokuso', ToyoRapid: 'toyo', Minatomirai: 'mm21', YokohamaSeaside: 'seaside', ChibaMonorail: 'chibamono', Enoden: 'enoden', ShonanMonorail: 'shonanmono', SaitamaTransit: 'shuttle', Ryutetsu: 'ryutetsu', KantoRailway: 'kanto', Chichibu: 'chichibu', Jomo: 'joumo', Joshin: 'joshin', WataraseKeikoku: 'watarase', Yagan: 'yagan', IzuHakone: 'izuhakone', OdakyuHakone: 'hakone', Shibayama: 'shibayama', Choshi: 'choshi', Kominato: 'kominato', Isumi: 'isumi', Yamaman: 'yamaman' };
@@ -25,22 +28,22 @@ const lineFor = (rid, title) => {
   }
   return null;
 };
+const EXTRA_OPS = ['Keisei', 'SaitamaRailway', 'Hokuso', 'ToyoRapid', 'Minatomirai', 'YokohamaSeaside', 'ChibaMonorail',
+  'Enoden', 'ShonanMonorail', 'SaitamaTransit', 'Ryutetsu', 'KantoRailway', 'Chichibu', 'Jomo', 'Joshin',
+  'WataraseKeikoku', 'Yagan', 'IzuHakone', 'OdakyuHakone', 'Shibayama', 'Choshi', 'Kominato', 'Isumi', 'Yamaman'];
 const sources = [];
 if (process.env.ODPT_TOKEN) sources.push(`https://api.odpt.org/api/v4/odpt:Railway?acl:consumerKey=${process.env.ODPT_TOKEN}`);
 if (process.env.ODPT_CHALLENGE_TOKEN) sources.push(`https://api-challenge.odpt.org/api/v4/odpt:Railway?acl:consumerKey=${process.env.ODPT_CHALLENGE_TOKEN}`);
-for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei',
-  // 駅検索できる路線を増やすため、標準APIにある他事業者も事業者指定で取る
-  'Keisei', 'SaitamaRailway', 'Hokuso', 'ToyoRapid', 'Minatomirai', 'YokohamaSeaside', 'ChibaMonorail',
-  'Enoden', 'ShonanMonorail', 'SaitamaTransit', 'Ryutetsu', 'KantoRailway', 'Chichibu', 'Jomo', 'Joshin',
-  'WataraseKeikoku', 'Yagan', 'IzuHakone', 'OdakyuHakone', 'Shibayama', 'Choshi', 'Kominato', 'Isumi', 'Yamaman'])
+// 駅検索できる路線を増やすため、標準APIにある他事業者も事業者指定で取る
+for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei', ...EXTRA_OPS])
   if (process.env.ODPT_TOKEN) sources.push(`https://api.odpt.org/api/v4/odpt:Railway?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}`);
 
-const lines = {}, skipped = new Set();
+const lines = {}, skipped = new Set(), noOrder = new Set(), noNames = new Set();
 // 駅の座標(odpt:Station)。地図表示用。同名駅は平均
 const coordSrc = [];
 if (process.env.ODPT_TOKEN) coordSrc.push(`https://api.odpt.org/api/v4/odpt:Station?acl:consumerKey=${process.env.ODPT_TOKEN}`);
 if (process.env.ODPT_CHALLENGE_TOKEN) coordSrc.push(`https://api-challenge.odpt.org/api/v4/odpt:Station?acl:consumerKey=${process.env.ODPT_CHALLENGE_TOKEN}`);
-if (process.env.ODPT_TOKEN) for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei', 'TokyoMetro'])
+if (process.env.ODPT_TOKEN) for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei', 'TokyoMetro', ...EXTRA_OPS])
   coordSrc.push(`https://api.odpt.org/api/v4/odpt:Station?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}`);
 const acc = {}, sidAll = {};
 for (const u of coordSrc) {
@@ -63,16 +66,23 @@ for (const u of sources) {
     console.log(`railway source: ${arr.length} railways (${u.slice(8, 30)})`);
     for (const r of arr) {
       const rid = r['owl:sameAs'], id = lineFor(rid, r['dc:title']), so = r['odpt:stationOrder'];
-      if (!Array.isArray(so) || !so.length) continue;
       if (!id) { skipped.add(rid); continue; }
-      const names = so.slice().sort((a, b) => a['odpt:index'] - b['odpt:index']).map(s => s['odpt:stationTitle']?.ja).filter(Boolean);
+      if (!Array.isArray(so) || !so.length) { noOrder.add(rid); continue; }
+      // 事業者によっては stationOrder に駅名が無く駅IDだけ入っている。odpt:Station で引いた駅名で補う
+      const names = so.slice().sort((a, b) => a['odpt:index'] - b['odpt:index'])
+        .map(s => s['odpt:stationTitle']?.ja || sidAll[s['odpt:station']]).filter(Boolean);
+      if (!names.length) { noNames.add(rid); continue; }
       if (names.length > (lines[id]?.length || 0)) lines[id] = names;   // 同じ路線が複数あれば長いほうを採用
     }
   } catch (e) { console.warn('network source failed:', e.message); }
 }
 console.log(`network: ${Object.keys(lines).length} lines mapped; skipped ${skipped.size} railways`, [...skipped].join(' '));
+console.log(`network: no stationOrder ${noOrder.size}:`, [...noOrder].join(' '));
+console.log(`network: stationOrder without names ${noNames.size}:`, [...noNames].join(' '));
 // 駅ID→駅名は、路線に出てくる駅だけ残す(走行位置の表示用)
 const used = new Set(Object.values(lines).flat()), sid = {};
 for (const [k, v] of Object.entries(sidAll)) if (used.has(v)) sid[k.replace(/^odpt\.Station:/, '')] = v;
 console.log(`station ids kept: ${Object.keys(sid).length}`);
 if (Object.keys(lines).length) await writeFile(OUT, JSON.stringify({ updatedAt: new Date().toISOString(), loops: ['jr-yamanote'], lines, coords, sid }));
+
+export { lineFor };
