@@ -1,6 +1,6 @@
 // 路線ごとの駅の並び(odpt:Railway の stationOrder)を取得して data/network.json を作る。ルート検索用。
 // 標準API(メトロ・都営など)とチャレンジAPI(JR東日本・東急・京王・東武など)の両方を使う。
-import { writeFile } from 'node:fs/promises';
+import { writeFile, readFile } from 'node:fs/promises';
 import { LINES, COMPANIES } from '../js/lines.js';
 import { JR_MAP, INFO_MAP } from './maps.mjs';
 
@@ -76,6 +76,18 @@ for (const u of sources) {
     }
   } catch (e) { console.warn('network source failed:', e.message); }
 }
+// ODPTに stationOrder が無い路線(京成・埼玉高速・江ノ電など)は静的駅順で補う
+try {
+  const stat = JSON.parse(await readFile(new URL('./static-lines.json', import.meta.url), 'utf8'));
+  const filled = [];
+  for (const [id, names] of Object.entries(stat)) {
+    if (id.startsWith('_') || !Array.isArray(names) || !names.length) continue;
+    if (!lines[id]) { lines[id] = names; filled.push(id); }
+  }
+  // 同名別駅(千葉モノレール栄町など)の距離ガード用座標
+  for (const [nm, v] of Object.entries(stat._coords || {})) if (!coords[nm]) coords[nm] = v;
+  console.log(`network: static station order filled ${filled.length} lines:`, filled.join(' '));
+} catch (e) { console.warn('static lines failed:', e.message); }
 console.log(`network: ${Object.keys(lines).length} lines mapped; skipped ${skipped.size} railways`, [...skipped].join(' '));
 console.log(`network: no stationOrder ${noOrder.size}:`, [...noOrder].join(' '));
 console.log(`network: stationOrder without names ${noNames.size}:`, [...noNames].join(' '));
