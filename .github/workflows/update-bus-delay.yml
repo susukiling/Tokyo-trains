@@ -1,0 +1,40 @@
+name: update-bus-delay
+on:
+  schedule: [{ cron: '*/10 * * * *' }]   # 予備。GitHubのcronは数時間おきにしか動かないことがあるため、本体は自己再起動ループ
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+# 動いているループがあれば新しい起動は待機(待機は1件まで。古い待機は置き換わる)
+concurrency: { group: update-bus-delay, cancel-in-progress: false }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      # 約50分間、1分ごとにGTFS-RT（遅延・位置）を取得して専用ブランチ bus-data に公開。
+      # 既存の data ブランチ（電車用）には触らない。終わったら自分自身を再起動して途切れさせない。
+      # 注意: update-delay と並行して常時動くため、Actionsの実行分数は電車版の約2倍になる。
+      - name: fetch and publish every minute
+        env: { ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}', ODPT_CHALLENGE_TOKEN: '${{ secrets.ODPT_CHALLENGE_TOKEN }}' }
+        run: |
+          end=$((SECONDS + 3000))
+          while [ $SECONDS -lt $end ]; do
+            t0=$SECONDS
+            node scripts/fetch-bus-delay.mjs || true
+            if [ -f bus-delay.json ]; then
+              rm -rf /tmp/out && mkdir /tmp/out && cp bus-delay.json /tmp/out/bus-delay.json && (
+                cd /tmp/out && git init -q -b bus-data && git config user.name "bus-delay-bot" && git config user.email "bot@users.noreply.github.com"
+                git add -A . && git commit -q -m "update bus delay data"
+                git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bus-data ) || true
+            fi
+            d=$((SECONDS - t0)); [ $d -lt 60 ] && sleep $((60 - d))
+          done
+          exit 0
+      - name: restart myself
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/update-bus-delay.yml/dispatches -f ref=main
