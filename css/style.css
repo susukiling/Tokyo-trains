@@ -83,7 +83,7 @@ h1,h2,h3,h4,p { margin: 0; }
 .heart .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .35s var(--spring); }
 .heart.on { color: #e0245e; } .heart.on .ic { fill: currentColor; transform: scale(1.1); }
 .warn { color: var(--warn); font-weight: 700; }
-.v-home .warn { color: #ffd479; }
+.v-home .warn { color: var(--warn); }
 .toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .is-desktop .toolbar { flex-direction: row; justify-content: space-between; align-items: center; }
 .search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 22px; background: var(--sc-high); }
@@ -139,22 +139,51 @@ h1,h2,h3,h4,p { margin: 0; }
 .zoomctl button { width: 40px; height: 40px; border-radius: 12px; background: var(--s); box-shadow: 0 1px 6px rgba(0,0,0,.25); display: grid; place-items: center; }
 .zoomctl svg { width: 20px; height: 20px; fill: currentColor; }
 
-/* ---- ホーム: オーロラ ---- */
-.v-home { color: #eef7f7; }
-body[data-page="home"] { background: #060d18; }
+/* ---- ホーム: オーロラ(背景のみ。ライト=淡い空、ダーク=夜空) ---- */
+:root {
+  --aurora-sky: radial-gradient(120% 85% at 50% 0%, #dff3ee 0%, #eef7f5 55%, #f4fafa 100%);
+  --aurora-base: #eef7f5; --aurora-fg: #14302e; --aurora-sub: rgba(20,48,46,.68);
+  --aurora-glass: rgba(255,255,255,.55); --aurora-glass-b: rgba(255,255,255,.75);
+  --aurora-soft: rgba(255,255,255,.5); --aurora-blend: normal; --aurora-op: .5; --aurora-stars: 0;
+  --aurora-a: #6fe3b8; --aurora-b: #7db8ff; --aurora-c: #b79aff; --aurora-d: #6fe8dc;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --aurora-sky: radial-gradient(120% 80% at 50% 0%, #0c2340 0%, #060d18 70%);
+  --aurora-base: #060d18; --aurora-fg: #eef7f7; --aurora-sub: rgba(238,247,247,.7);
+  --aurora-glass: rgba(255,255,255,.1); --aurora-glass-b: rgba(255,255,255,.22);
+  --aurora-soft: rgba(255,255,255,.14); --aurora-blend: screen; --aurora-op: .55; --aurora-stars: .8;
+  --aurora-a: #19e6a0; --aurora-b: #2a7bff; --aurora-c: #9a5cff; --aurora-d: #3ff0d8;
+}}
+:root[data-theme="dark"] {
+  --aurora-sky: radial-gradient(120% 80% at 50% 0%, #0c2340 0%, #060d18 70%);
+  --aurora-base: #060d18; --aurora-fg: #eef7f7; --aurora-sub: rgba(238,247,247,.7);
+  --aurora-glass: rgba(255,255,255,.1); --aurora-glass-b: rgba(255,255,255,.22);
+  --aurora-soft: rgba(255,255,255,.14); --aurora-blend: screen; --aurora-op: .55; --aurora-stars: .8;
+  --aurora-a: #19e6a0; --aurora-b: #2a7bff; --aurora-c: #9a5cff; --aurora-d: #3ff0d8;
+}
+.v-home { color: var(--aurora-fg); }
+body[data-page="home"] { background: var(--aurora-base); }
 .is-desktop .v-home { padding: 0; position: relative; z-index: 1; }
-.aurora { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, #0c2340 0%, #060d18 70%); z-index: 0; pointer-events: none; }
-.aurora i { position: absolute; width: 60vmax; height: 40vmax; border-radius: 50%; filter: blur(70px); opacity: .55; mix-blend-mode: screen; animation: drift 18s ease-in-out infinite alternate; }
-.aurora i:nth-child(1) { background: #19e6a0; left: -15%; top: -12%; }
-.aurora i:nth-child(2) { background: #2a7bff; right: -20%; top: 6%; animation-duration: 23s; animation-delay: -6s; }
-.aurora i:nth-child(3) { background: #9a5cff; left: 15%; top: 28%; animation-duration: 27s; animation-delay: -11s; opacity: .45; }
-.aurora i:nth-child(4) { background: #3ff0d8; right: 5%; bottom: -10%; animation-duration: 21s; opacity: .3; }
+/* 路線図の線と駅の点をうっすら重ねる(鉄道らしさは控えめに) */
+.aurora { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20800%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cpath%20d%3D%27M620%2C470%20V210%20Q620%2C110%20720%2C110%20H840%20Q940%2C110%20940%2C210%20V470%20Q940%2C570%20840%2C570%20H720%20Q620%2C570%20620%2C470%20Z%27%20fill%3D%27none%27%20stroke%3D%27%2380c241%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M-20%2C432%20C260%2C402%20480%2C442%20700%2C430%20L1220%2C388%27%20fill%3D%27none%27%20stroke%3D%27%23f15a22%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M170%2C-20%20C250%2C220%20420%2C430%20640%2C620%20L830%2C820%27%20fill%3D%27none%27%20stroke%3D%27%2300a7db%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M-20%2C208%20C300%2C262%20560%2C178%20860%2C250%20C1010%2C286%201120%2C262%201220%2C218%27%20fill%3D%27none%27%20stroke%3D%27%23e60012%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M420%2C-20%20C462%2C200%20428%2C420%20520%2C640%20L585%2C820%27%20fill%3D%27none%27%20stroke%3D%27%239b7cb6%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M-20%2C622%20C300%2C558%20720%2C642%201220%2C556%27%20fill%3D%27none%27%20stroke%3D%27%23f2c200%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Ccircle%20cx%3D%27300%27%20cy%3D%27420%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27780%27%20cy%3D%27425%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27330%27%20cy%3D%27300%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27250%27%20cy%3D%27600%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27900%27%20cy%3D%27600%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27520%27%20cy%3D%27330%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%27225%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%271080%27%20cy%3D%27150%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27620%27%20cy%3D%27432%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27940%27%20cy%3D%27415%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27620%27%20cy%3D%27200%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27940%27%20cy%3D%27275%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27780%27%20cy%3D%27110%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27775%27%20cy%3D%27570%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27545%27%20cy%3D%27432%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27700%27%20cy%3D%27622%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27445%27%20cy%3D%27428%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27455%27%20cy%3D%27218%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27780%27%20cy%3D%27245%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3C%2Fsvg%3E"), var(--aurora-sky); background-size: cover, cover; background-position: 50% 50%, 0 0; background-repeat: no-repeat; animation: aurora-lines 70s ease-in-out infinite alternate; }
+/* カーテン状の光の筋 */
+.aurora::before { content: ''; position: absolute; inset: -20% -10% 30%; background: repeating-linear-gradient(100deg, transparent 0 46px, color-mix(in srgb, var(--aurora-a) 34%, transparent) 62px, transparent 92px, color-mix(in srgb, var(--aurora-c) 26%, transparent) 118px, transparent 150px); filter: blur(22px); opacity: .55; mix-blend-mode: var(--aurora-blend); transform: skewX(-8deg); animation: aurora-sway 26s ease-in-out infinite alternate; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+/* 星(ダークのみ表示) */
+.aurora::after { content: ''; position: absolute; inset: 0; opacity: var(--aurora-stars); background-image: radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 32% 8%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 58% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 76% 12%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 90% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 45% 36%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 22% 44%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 68% 48%, #fff 50%, transparent 51%); }
+.aurora i { position: absolute; width: 60vmax; height: 40vmax; border-radius: 50%; filter: blur(70px); opacity: var(--aurora-op); mix-blend-mode: var(--aurora-blend); animation: drift 18s ease-in-out infinite alternate; }
+.aurora i:nth-child(1) { background: var(--aurora-a); left: -15%; top: -12%; }
+.aurora i:nth-child(2) { background: var(--aurora-b); right: -20%; top: 6%; animation-duration: 23s; animation-delay: -6s; }
+.aurora i:nth-child(3) { background: var(--aurora-c); left: 15%; top: 28%; animation-duration: 27s; animation-delay: -11s; opacity: calc(var(--aurora-op) * .82); }
+.aurora i:nth-child(4) { background: var(--aurora-d); right: 5%; bottom: -10%; animation-duration: 21s; opacity: calc(var(--aurora-op) * .55); }
 @keyframes drift { to { transform: translate3d(14%, 10%, 0) rotate(25deg) scale(1.15); } }
+@keyframes aurora-sway { to { transform: skewX(-14deg) translateX(4%); } }
+@keyframes aurora-lines { to { background-position: 54% 47%, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .aurora, .aurora i, .aurora::before { animation: none; } }
 .home { position: relative; z-index: 1; padding: 0 0 8px; display: flex; flex-direction: column; gap: 14px; }
 .is-desktop .home { padding: 20px 28px 28px; max-width: 1100px; margin: 0 auto; width: 100%; }
-.v-home .glass { --glass: rgba(255,255,255,.1); --glass-b: rgba(255,255,255,.22); color: #f2fbfb; }
-.v-home .eyebrow, .v-home small, .v-home .upd { color: rgba(238,247,247,.7); }
-.v-home .seg { background: rgba(255,255,255,.14); } .v-home .seg button.on { background: rgba(255,255,255,.9); color: #0b1d2a; }
+.v-home .glass { --glass: var(--aurora-glass); --glass-b: var(--aurora-glass-b); color: var(--aurora-fg); }
+.v-home .eyebrow, .v-home small, .v-home .upd { color: var(--aurora-sub); }
+.v-home .seg { background: var(--aurora-soft); } .v-home .seg button.on { background: var(--aurora-glass-b); color: var(--aurora-fg); }
 .home .sec { font-size: 15px; font-weight: 700; margin: 8px 4px 0; letter-spacing: .02em; }
 .card { border-radius: var(--r-xl); padding: 18px 20px; }
 .summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -163,13 +192,13 @@ body[data-page="home"] { background: #060d18; }
 .fav { display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: transform .3s var(--spring); } .fav:hover { transform: translateY(-2px); }
 .favhead { display: flex; align-items: center; gap: 10px; } .favhead > div { flex: 1; } .favhead strong { font-size: 18px; display: block; }
 .fav p { font-size: 12px; opacity: .85; }
-.v-home .pill { background: rgba(255,255,255,.14); color: #fff; } .v-home .s-delay .pill, .v-home .pill.s-delay { color: #ffd479; } .v-home .pill.s-suspended { color: #ff9a9a; } .v-home .pill.s-normal { color: #8ff0b2; }
-.v-home .chip { background: rgba(255,255,255,.12); color: #fff; }
-.v-home .heart { color: rgba(255,255,255,.65); } .v-home .heart.on { color: #ff6b9a; }
+.v-home .pill { background: var(--aurora-soft); color: var(--aurora-fg); } .v-home .s-delay .pill, .v-home .pill.s-delay { color: var(--warn); } .v-home .pill.s-suspended { color: var(--err); } .v-home .pill.s-normal { color: var(--ok); }
+.v-home .chip { background: var(--aurora-soft); color: var(--aurora-fg); }
+.v-home .heart { color: var(--aurora-sub); } .v-home .heart.on { color: #ff6b9a; }
 .login { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
 .who { display: flex; align-items: center; gap: 10px; } .who img { width: 36px; height: 36px; border-radius: 50%; }
 .note { font-size: 12px; opacity: .85; }
-.v-home .btn.filled { background: #fff; color: #0b1d2a; } .v-home .btn.tonal { background: rgba(255,255,255,.18); color: #fff; }
+.v-home .btn.filled { background: var(--aurora-fg); color: var(--aurora-base); } .v-home .btn.tonal { background: var(--aurora-soft); color: var(--aurora-fg); }
 
 /* ---- 設定 ---- */
 .groupbox { background: var(--sc-low); border-radius: var(--r-xl); padding: 8px 16px; margin: 0 0 16px; max-width: 640px; }
