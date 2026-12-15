@@ -1,0 +1,55 @@
+# ODPTから関東圏バスデータを取得して bus/data/ にコミットするワークフロー。
+#
+# 前提:
+# - バス版は Tokyo-trains と同じリポジトリの別リンク（/bus/）で公開する。
+# - ODPTアカウントはりんた本人のもの。既存の Secrets
+#   （ODPT_TOKEN / ODPT_CHALLENGE_TOKEN）をそのまま使う。トークンをコードに書かないこと。
+# - 生成データは data ブランチではなく main の bus/data/ にコミットする。
+#   理由は bus/README.md 参照（既存の data ブランチ運用を壊さないため）。
+name: update-bus-data
+
+on:
+  workflow_dispatch:
+    inputs:
+      timetable:
+        description: "時刻表も取得する（重い場合は false）"
+        type: boolean
+        default: true
+  schedule:
+    # 週1回（月曜 04:00 JST = 日曜 19:00 UTC）。ダイヤ改正に追随する程度で十分。
+    - cron: "0 19 * * 0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-bus-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build bus data from ODPT
+        env:
+          ODPT_TOKEN: ${{ secrets.ODPT_TOKEN }}
+          ODPT_CHALLENGE_TOKEN: ${{ secrets.ODPT_CHALLENGE_TOKEN }}
+          BUS_TIMETABLE: ${{ (github.event_name != 'workflow_dispatch' || inputs.timetable) && '1' || '0' }}
+        run: node scripts/build-bus-data.mjs
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add bus/data/index.json bus/data/operators
+          if git diff --cached --quiet; then
+            echo "データに変更なし"
+          else
+            git commit -m "Update bus data from ODPT"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
