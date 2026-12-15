@@ -15,6 +15,7 @@
 
 import { writeFile, rename } from 'node:fs/promises';
 import { REALTIME_OPERATORS } from './bus-realtime-feeds.mjs';
+import { parseStaticGtfs, loadStaticCache, saveStaticCache, cacheFresh } from './bus-static-gtfs.mjs';
 
 const SOURCES = {
   public: { base: process.env.ODPT_PUBLIC_API_BASE || 'https://api-public.odpt.org/api/v4/', key: null },
@@ -84,8 +85,9 @@ const uint64 = (fields, n) => {
 };
 
 // GTFS-RT FeedMessage を {trips, vehicles} に正規化する
-// trips:    [{tripId, routeId, delaySec|null}]
-// vehicles: [{tripId, routeId, lat, lon, timestamp, stopId}]
+// trips:    [{tripId, routeId, delaySec|null,
+//             stopUpdates:[{seq, stopId, arrTime, depTime, delaySec}]}]
+// vehicles: [{tripId, routeId, lat, lon, timestamp, stopId, currentSeq}]
 export function parseFeed(buf) {
   const feed = decodeFields(buf);
   const trips = [], vehicles = [];
@@ -102,10 +104,21 @@ export function parseFeed(buf) {
           }
         }
       }
+      const stopUpdates = sub(tu, 2).map(stu => {
+        const arr = sub(stu, 2)[0], dep = sub(stu, 3)[0];
+        return {
+          seq: int32(stu, 1),
+          stopId: str(stu, 4),
+          arrTime: arr ? uint64(arr, 2) : null,
+          depTime: dep ? uint64(dep, 2) : null,
+          delaySec: (arr ? int32(arr, 1) : null) ?? (dep ? int32(dep, 1) : null),
+        };
+      }).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
       trips.push({
         tripId: trip ? str(trip, 1) : '',
         routeId: trip ? str(trip, 5) : '',
         delaySec: delay,
+        stopUpdates,
       });
     }
     for (const vp of sub(entity, 4)) { // VehiclePosition
@@ -119,6 +132,7 @@ export function parseFeed(buf) {
         lat, lon,
         timestamp: uint64(vp, 5),
         stopId: str(vp, 7),
+        currentSeq: int32(vp, 3),
       });
     }
   }
@@ -165,9 +179,107 @@ async function fetchFirst(sources, feedName) {
   return { ok: false, attempts };
 }
 
+// ---------- 静的GTFS（系統名・行先・バス停名の対応表） ----------
+// キャッシュが新しければそれを使い、古ければ取得し直す（12時間TTL）。
+// 取得失敗時は古いキャッシュにフォールバックし、無ければ対応表なしで続行。
+async function loadStaticFor(op, cache) {
+  const cached = cache.operators[op.id];
+  if (cacheFresh(cached)) return { data: cached.data, diag: { cached: true, ...cached.counts } };
+  const candidates = op.staticGtfs?.length ? op.staticGtfs
+    : op.sources.map(s => ({ source: s, path: `files/odpt/${op.id}/AllLines.zip?date=current` }));
+  const attempts = [];
+  for (const cand of candidates) {
+    const source = SOURCES[cand.source];
+    if (!source || (cand.source !== 'public' && !source.key)) {
+      attempts.push({ source: cand.source, path: cand.path, ok: false, error: 'no token (env not set)' });
+      continue;
+    }
+    if (stoppedSources.has(cand.source)) {
+      attempts.push({ source: cand.source, path: cand.path, ok: false, error: 'skipped (rate-limited earlier)' });
+      continue;
+    }
+    const sep = cand.path.includes('?') ? '&' : '?';
+    const url = source.base + cand.path + (source.key ? `${sep}acl:consumerKey=${encodeURIComponent(source.key)}` : '');
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(60000) });
+      if (res.status === 429) {
+        stoppedSources.add(cand.source);
+        attempts.push({ source: cand.source, path: cand.path, ok: false, error: 'HTTP 429 (rate limit)' });
+        continue;
+      }
+      if (!res.ok) {
+        attempts.push({ source: cand.source, path: cand.path, ok: false, error: `HTTP ${res.status}` });
+        continue;
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      const data = parseStaticGtfs(buf);
+      const counts = {
+        routes: Object.keys(data.routes).length,
+        trips: Object.keys(data.trips).length,
+        stops: Object.keys(data.stops).length,
+      };
+      if (!counts.routes && !counts.trips) {
+        attempts.push({ source: cand.source, path: cand.path, ok: false, error: 'routes/trips が空' });
+        continue;
+      }
+      cache.operators[op.id] = { fetchedAt: Date.now(), counts, data };
+      attempts.push({ source: cand.source, path: cand.path, ok: true, bytes: buf.length });
+      return { data, diag: { cached: false, attempts, ...counts } };
+    } catch (e) {
+      attempts.push({ source: cand.source, path: cand.path, ok: false, error: String(e.message || e) });
+    }
+  }
+  if (cached?.data) return { data: cached.data, diag: { cached: true, stale: true, attempts, ...cached.counts } };
+  return { data: null, diag: { cached: false, attempts } };
+}
+
+// 本八幡北口（京成バス千葉ウエスト市川営業所）の odpt:Bus JSON 探査。
+// 12時間に1回だけ叩き、結果を diagnostics に残す。トークンが無い環境では何もしない。
+async function probeKeiseiOdptBus(cache) {
+  const prev = cache.probes?.keiseiOdptBus;
+  if (prev && Date.now() - prev.fetchedAt < 12 * 60 * 60 * 1000) return prev.diag;
+  const operatorIds = ['KeiseiBus', 'KeiseiBusChibaWest', 'KeiseiTransitBus'];
+  const results = [];
+  let attempted = false;
+  for (const sourceName of ['standard', 'challenge']) {
+    const source = SOURCES[sourceName];
+    if (!source.key || stoppedSources.has(sourceName)) continue;
+    for (const oid of operatorIds) {
+      attempted = true;
+      const url = `${source.base}odpt:Bus?odpt:operator=${encodeURIComponent(`odpt.Operator:${oid}`)}` +
+        `&acl:consumerKey=${encodeURIComponent(source.key)}`;
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+        if (res.status === 429) {
+          stoppedSources.add(sourceName);
+          results.push({ source: sourceName, operator: oid, ok: false, error: 'HTTP 429 (rate limit)' });
+          break;
+        }
+        if (!res.ok) {
+          results.push({ source: sourceName, operator: oid, ok: false, error: `HTTP ${res.status}` });
+          continue;
+        }
+        const body = await res.json().catch(() => null);
+        results.push({
+          source: sourceName, operator: oid, ok: true,
+          entities: Array.isArray(body) ? body.length : null,
+          sampleKeys: Array.isArray(body) && body[0] ? Object.keys(body[0]).slice(0, 12) : [],
+        });
+      } catch (e) {
+        results.push({ source: sourceName, operator: oid, ok: false, error: String(e.message || e) });
+      }
+    }
+  }
+  if (!attempted) return null;
+  const diag = { id: 'KeiseiOdptBusProbe', name: '京成バス odpt:Bus JSON探査（本八幡北口）', results };
+  cache.probes = cache.probes || {};
+  cache.probes.keiseiOdptBus = { fetchedAt: Date.now(), diag };
+  return diag;
+}
+
 const round1 = x => Math.round(x * 10) / 10;
 
-async function buildOperator(op) {
+async function buildOperator(op, cache) {
   const diag = { id: op.id, name: op.name, verifiedFeed: !!op.verified };
   const noFeed = { ok: false, attempts: [{ source: '-', ok: false, error: 'フィードなし（位置のみ提供）' }] };
   const [tripRes, vehicleRes] = await Promise.all([
@@ -180,14 +292,32 @@ async function buildOperator(op) {
 
   const trips = tripRes.ok ? tripRes.parsed.trips : [];
   const vehicles = vehicleRes.ok ? vehicleRes.parsed.vehicles : [];
-  const delayByTrip = new Map(trips.filter(t => t.tripId && t.delaySec !== null).map(t => [t.tripId, t.delaySec]));
-  const delays = trips.map(t => t.delaySec).filter(d => d !== null);
+
+  // 静的GTFS対応表（系統名・行先・バス停名）。取れなければ従来表示にフォールバック。
+  const staticRes = await loadStaticFor(op, cache);
+  diag.staticGtfs = staticRes.diag;
+  const st = staticRes.data;
+  const routeNameOf = routeId => (st && routeId && st.routes[routeId]) || null;
+  const tripInfoOf = tripId => (st && tripId && st.trips[tripId]) || null; // [routeId, headsign]
+
+  // 古い便が残ったフィードでは数百〜千分級の遅延が出る（2026-12-15 横浜市営で810.6分を実測）。
+  // 実運行としてあり得ない値は最大・平均・系統集計・車両表示から外し、件数だけ診断に残す。
+  const MAX_PLAUSIBLE_DELAY_SEC = 3 * 60 * 60;
+  const plausibleDelay = d => d !== null && d >= -30 * 60 && d <= MAX_PLAUSIBLE_DELAY_SEC;
+  diag.excludedDelayOutliers = trips.filter(t => t.delaySec !== null && !plausibleDelay(t.delaySec)).length;
+  const delayByTrip = new Map(trips.filter(t => t.tripId && plausibleDelay(t.delaySec)).map(t => [t.tripId, t.delaySec]));
+  const tripUpdateByTrip = new Map(trips.filter(t => t.tripId).map(t => [t.tripId, t]));
+  const delays = trips.map(t => t.delaySec).filter(plausibleDelay);
   const delayed5 = delays.filter(d => d >= 300).length;
   const delayed10 = delays.filter(d => d >= 600).length;
 
   // 系統（route_id）ごとの集計
-  // route_id が無いフィード（群馬系など）は trip_id 内の「系統XXX」を系統名として使う
-  const routeLabel = x => x.routeId || (String(x.tripId || '').match(/系統[^\s_]+/)?.[0] ?? '');
+  // route_id が無いフィード（群馬系など）は trip_id 内の「系統XXX」を系統名として使う。
+  // route_id が数字IDの事業者（京成など）は静的GTFSの系統名を routeName に入れる。
+  const routeLabel = x => x.routeId || tripInfoOf(x.tripId)?.[0] ||
+    (String(x.tripId || '').match(/系統[^\s_]+/)?.[0] ?? '');
+  const displayRouteName = x => routeNameOf(routeLabel(x)) ||
+    (String(x.tripId || '').match(/系統[^\s_]+/)?.[0] ?? null);
   const routeMap = new Map();
   const routeOf = routeId => {
     const key = routeId || '(系統不明)';
@@ -197,7 +327,7 @@ async function buildOperator(op) {
   for (const t of trips) {
     const r = routeOf(routeLabel(t));
     r.trips++;
-    if (t.delaySec !== null) {
+    if (plausibleDelay(t.delaySec)) {
       if (r.maxDelaySec === null || t.delaySec > r.maxDelaySec) r.maxDelaySec = t.delaySec;
       if (t.delaySec >= 300) r.delayed5++;
     }
@@ -208,13 +338,61 @@ async function buildOperator(op) {
     .slice(0, 10)
     .map(r => ({
       routeId: r.routeId,
+      routeName: routeNameOf(r.routeId),
       maxDelayMin: r.maxDelaySec === null ? null : round1(r.maxDelaySec / 60),
       delayed5: r.delayed5, trips: r.trips, vehicles: r.vehicles,
     }));
 
-  // 地図表示用に全車両の位置を出す（1台あたり約90バイト。
-  // 関東圏全事業者でも数千台規模で、JSONは数百KB程度に収まる見込み。
-  // 異常なフィードで肥大しないよう事業者あたり5000台を上限にする）
+  // 地図表示用に全車両の位置＋詳細（系統名・行先・次の停留所と到着予測）を出す。
+  // 詳細は Mini Tokyo 3D 風ポップアップ用。次の停留所は最大3停＋終点に絞って
+  // サイズを抑える（1台あたり詳細込みで約250バイト、2600台で約650KB見込み）。
+  // 異常なフィードで肥大しないよう事業者あたり5000台を上限にする。
+  const nowSec = Math.floor(Date.now() / 1000);
+  const detailOf = v => {
+    const info = tripInfoOf(v.tripId);
+    const tu = tripUpdateByTrip.get(v.tripId);
+    const stopName = id => (st && id && st.stops[id]) || null;
+    let nextStops = [];
+    let destName = info?.[1] || (st && v.tripId && st.tripDest[v.tripId]) || null;
+    let destTime = null;
+    if (tu?.stopUpdates?.length) {
+      const upcoming = tu.stopUpdates
+        .map(su => ({ name: stopName(su.stopId), time: su.arrTime ?? su.depTime }))
+        .filter(su => su.name && su.time && su.time >= nowSec - 180);
+      nextStops = upcoming.slice(0, 3);
+      const last = tu.stopUpdates[tu.stopUpdates.length - 1];
+      destName = destName || stopName(last.stopId);
+      destTime = last.arrTime ?? last.depTime ?? null;
+      // 終点が次の3停に入っていれば重複させない（フロント側でも判定する）
+    }
+    // RTが遅延しか出さない事業者（群馬系など）は、静的stop_timesの定刻＋遅延で予測する
+    if (!nextStops.length && st?.tripStops?.[v.tripId]) {
+      const list = st.tripStops[v.tripId];
+      const curSeq = v.currentSeq ?? tu?.stopUpdates?.[0]?.seq ?? null;
+      const delaySec = delayByTrip.get(v.tripId) ?? 0;
+      const jst = new Date(Date.now() + 9 * 3600 * 1000);
+      const epochOf = hhmm => {
+        const [h, m] = hhmm.split(':').map(Number);
+        if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+        return Math.floor(Date.UTC(jst.getUTCFullYear(), jst.getUTCMonth(), jst.getUTCDate(), h - 9, m) / 1000) + delaySec;
+      };
+      const upcoming = list
+        .filter(([seq]) => curSeq === null || seq >= curSeq)
+        .map(([, name, hhmm]) => ({ name, time: epochOf(hhmm) }))
+        .filter(su => su.time && su.time >= nowSec - 180);
+      nextStops = upcoming.slice(0, 3);
+      const lastStop = list[list.length - 1];
+      destName = destName || lastStop?.[1] || null;
+      destTime = destTime ?? (lastStop ? epochOf(lastStop[2]) : null);
+    }
+    return {
+      routeName: displayRouteName(v),
+      headsign: destName,
+      nextStops,
+      destTime,
+      hasPrediction: !!tu,
+    };
+  };
   const positions = vehicles
     .filter(v => v.lat !== null && v.lon !== null)
     .slice(0, 5000)
@@ -224,6 +402,7 @@ async function buildOperator(op) {
       routeId: routeLabel(v),
       delayMin: delayByTrip.has(v.tripId) ? round1(delayByTrip.get(v.tripId) / 60) : null,
       timestamp: v.timestamp,
+      ...detailOf(v),
     }));
 
   return {
@@ -246,12 +425,13 @@ async function main() {
     process.exit(2);
   }
   const operators = [], diagnostics = [];
+  const cache = await loadStaticCache();
   // 同時実行を絞って提供元に優しく（事業者単位で4並列）
   const queue = [...targets];
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (queue.length) {
       const op = queue.shift();
-      const { diag, operator } = await buildOperator(op);
+      const { diag, operator } = await buildOperator(op, cache);
       diagnostics.push(diag);
       if (operator) operators.push(operator);
       console.log(`${op.id}: ${operator
@@ -259,6 +439,9 @@ async function main() {
         : '取得できず（診断参照）'}`);
     }
   }));
+  const probeDiag = await probeKeiseiOdptBus(cache).catch(() => null);
+  if (probeDiag) diagnostics.push(probeDiag);
+  await saveStaticCache(cache);
   diagnostics.sort((a, b) => targets.findIndex(t => t.id === a.id) - targets.findIndex(t => t.id === b.id));
   operators.sort((a, b) => (b.maxDelayMin ?? -Infinity) - (a.maxDelayMin ?? -Infinity) || b.delayed10 - a.delayed10);
 

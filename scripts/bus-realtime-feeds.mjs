@@ -12,13 +12,18 @@
 //
 // 2026-12-15 ローカル実測（キー不要）: 群馬バス・関越交通・群馬中央バス・上信観光バス・永井運輸・
 // 京成バス千葉ウエスト・清瀬市きよバスは public で200・protobuf確認（上信は取得時0件）。
+//
+// staticGtfs: 系統名・行先・バス停名の対応表を作る静的GTFSの取得先（任意）。
+//   省略時は sources の先頭で files/odpt/<id>/AllLines.zip?date=current を試す。
+//   形式は [{source, path}] の候補リスト（先に成功したものを使う）。
 
 export const REALTIME_OPERATORS = [
   // ---- 東京 ----
   { id: 'Toei', name: '都営バス（東京都交通局）', prefectures: ['東京'],
     // 単一フィード（VehiclePositionのみ・trip_updateなし）。遅延は取れず位置のみ。
     tripFeed: null, vehicleFeed: 'ToeiBus',
-    sources: ['public'], verified: true },
+    sources: ['public'], verified: true,
+    staticGtfs: [{ source: 'public', path: 'files/Toei/data/ToeiBus-GTFS.zip' }] },
   { id: 'KantoBus', name: '関東バス', prefectures: ['東京'],
     tripFeed: 'odpt_KantoBus_AllLines_trip_update', vehicleFeed: 'odpt_KantoBus_AllLines_vehicle',
     sources: ['standard'], verified: true },
@@ -27,7 +32,8 @@ export const REALTIME_OPERATORS = [
     sources: ['standard'], verified: true },
   { id: 'SeibuBus', name: '西武バス', prefectures: ['東京', '埼玉'],
     tripFeed: 'SeibuBus_trip_update', vehicleFeed: 'SeibuBus_vehicle',
-    sources: ['standard'], verified: true },
+    sources: ['standard'], verified: true,
+    staticGtfs: [{ source: 'standard', path: 'files/SeibuBus/data/SeibuBus-GTFS.zip' }] },
   { id: 'TokyuBus', name: '東急バス', prefectures: ['東京', '神奈川'],
     tripFeed: 'odpt_TokyuBus_AllLines_trip_update', vehicleFeed: 'odpt_TokyuBus_AllLines_vehicle',
     sources: ['standard', 'challenge'], verified: false },
@@ -36,7 +42,8 @@ export const REALTIME_OPERATORS = [
     sources: ['standard', 'challenge'], verified: false },
   { id: 'NishiTokyoBus', name: '西東京バス', prefectures: ['東京'],
     tripFeed: 'odpt_NishiTokyoBus_NTBus_trip_update', vehicleFeed: 'odpt_NishiTokyoBus_NTBus_vehicle',
-    sources: ['standard'], verified: true },
+    sources: ['standard'], verified: true,
+    staticGtfs: [{ source: 'standard', path: 'files/odpt/NishiTokyoBus/NTBus.zip?date=current' }] },
   { id: 'TobuBus', name: '東武バス', prefectures: ['東京', '埼玉', '千葉', '栃木'],
     tripFeed: 'odpt_TobuBus_AllLines_trip_update', vehicleFeed: 'odpt_TobuBus_AllLines_vehicle',
     sources: ['challenge', 'standard'], verified: false },
@@ -50,7 +57,12 @@ export const REALTIME_OPERATORS = [
   // ---- 神奈川 ----
   { id: 'YokohamaMunicipal', name: '横浜市営バス（横浜市交通局）', prefectures: ['神奈川'],
     tripFeed: 'YokohamaMunicipalBus_trip_update', vehicleFeed: 'YokohamaMunicipalBus_vehicle',
-    sources: ['standard'], verified: true },
+    sources: ['standard'], verified: true,
+    staticGtfs: [
+      { source: 'standard', path: 'files/odpt/YokohamaMunicipal/AllLines.zip?date=current' },
+      { source: 'standard', path: 'files/YokohamaMunicipal/data/YokohamaMunicipalBus-GTFS.zip' },
+      { source: 'standard', path: 'files/odpt/YokohamaMunicipalBus/AllLines.zip?date=current' },
+    ] },
   { id: 'TransportationBureau_CityOfKawasaki', name: '川崎市バス（川崎市交通局）', prefectures: ['神奈川'],
     tripFeed: 'odpt_TransportationBureau_CityOfKawasaki_AllLines_trip_update',
     vehicleFeed: 'odpt_TransportationBureau_CityOfKawasaki_AllLines_vehicle',
@@ -77,6 +89,18 @@ export const REALTIME_OPERATORS = [
     tripFeed: 'odpt_KeiseiBusChibaCentral_AllLines_trip_update',
     vehicleFeed: 'odpt_KeiseiBusChibaCentral_AllLines_vehicle',
     sources: ['standard', 'challenge'], verified: false },
+  // 本八幡北口（市川営業所 本11/本31等）の探査プローブ。
+  // ODPTカタログの京成バス関連は塩浜営業所分（KeiseiTransitBus）のみで、
+  // 市川営業所分のデータセットは確認できていない（2026-12-15調査）。
+  // 命名推測で叩き、結果は diagnostics に残す。取れればボードにも出る。
+  { id: 'KeiseiBusChibaWestProbe', name: '京成バス千葉ウエスト（市川営業所・探査）', prefectures: ['千葉'],
+    tripFeed: 'odpt_KeiseiBusChibaWest_AllLines_trip_update',
+    vehicleFeed: 'odpt_KeiseiBusChibaWest_AllLines_vehicle',
+    sources: ['standard', 'challenge'], verified: false },
+  { id: 'KeiseiBusProbe', name: '京成バス（探査）', prefectures: ['千葉', '東京'],
+    tripFeed: 'odpt_KeiseiBus_AllLines_trip_update',
+    vehicleFeed: 'odpt_KeiseiBus_AllLines_vehicle',
+    sources: ['standard', 'challenge'], verified: false },
 
   // ---- 茨城・栃木 ----
   { id: 'IbarakiKotsu', name: '茨城交通', prefectures: ['茨城'],
@@ -88,7 +112,8 @@ export const REALTIME_OPERATORS = [
 
   { id: 'KiyoseCity', name: '清瀬市コミュニティバス（きよバス）', prefectures: ['東京'],
     tripFeed: 'odpt_KiyoseCity_KiyoBus_trip_update', vehicleFeed: 'odpt_KiyoseCity_KiyoBus_vehicle',
-    sources: ['public'], verified: true },
+    sources: ['public'], verified: true,
+    staticGtfs: [{ source: 'public', path: 'files/odpt/KiyoseCity/KiyoBus.zip?date=current' }] },
 
   // ---- 群馬（キー不要フィードを実測確認） ----
   { id: 'GunmaBus', name: '群馬バス', prefectures: ['群馬'],
