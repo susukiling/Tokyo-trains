@@ -1,125 +1,191 @@
+/* Tokyo-trains電車版（../css/style.css）と同じMaterial 3トークン＋質感。
+   変数定義・テーマ方式（data-theme属性＋prefers-color-scheme）は電車版から流用。 */
 :root {
-  --bg: #f4f6f8;
-  --card: #ffffff;
-  --text: #1c2733;
-  --muted: #5b6b7a;
-  --accent: #0b6e4f;
-  --accent-dark: #08543c;
-  --border: #d7dee5;
-  --warn-bg: #fff4d6;
-  --warn-border: #e3b505;
+  color-scheme: light dark;
+  --p:#00696b; --on-p:#fff; --pc:#9cf1f2; --on-pc:#002020;
+  --sc:#cce8e8; --on-sc:#051f20;
+  --s:#f4fafa; --sc-low:#eef5f5; --sc-mid:#e8efef; --sc-high:#e2e9e9;
+  --on-s:#161d1d; --on-sv:#3f4949; --ol:#6f7979; --olv:#bec8c8;
+  --err:#ba1a1a; --warn:#b26a00; --ok:#1b7a3c; --info:#2f5fa8;
+  --delay:#f59e0b; --susp:#e5383b; --resumed:#e08a00; --other:#4f7cc4; --unk:#8a9494;
+  --glass: rgba(255,255,255,.62); --glass-b: rgba(255,255,255,.7);
+  --r-xl: 28px; --r-l: 20px; --r-m: 14px;
+  --spring: cubic-bezier(.34,1.4,.5,1);
+  --font: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Segoe UI', system-ui, sans-serif;
+  /* バス版用の別名（電車版トークンへ対応付け） */
+  --bg: var(--s); --card: var(--sc-low); --text: var(--on-s); --muted: var(--on-sv);
+  --accent: var(--p); --border: var(--olv);
+  --warn-bg: color-mix(in srgb, var(--delay) 16%, var(--s));
+  --warn-border: var(--delay); --warn-text: var(--on-s);
 }
-* { box-sizing: border-box; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --p:#4fd8da; --on-p:#003737; --pc:#004f50; --on-pc:#9cf1f2;
+  --sc:#324b4b; --on-sc:#cce8e8;
+  --s:#0e1415; --sc-low:#161d1d; --sc-mid:#1a2121; --sc-high:#252b2c;
+  --on-s:#dde4e4; --on-sv:#bec8c8; --ol:#899392; --olv:#3f4949;
+  --err:#ffb4ab; --warn:#ffb95c; --ok:#6fdc8c; --info:#a9c7ff;
+  --glass: rgba(30,40,42,.55); --glass-b: rgba(255,255,255,.14);
+}}
+:root[data-theme="dark"] {
+  --p:#4fd8da; --on-p:#003737; --pc:#004f50; --on-pc:#9cf1f2;
+  --sc:#324b4b; --on-sc:#cce8e8;
+  --s:#0e1415; --sc-low:#161d1d; --sc-mid:#1a2121; --sc-high:#252b2c;
+  --on-s:#dde4e4; --on-sv:#bec8c8; --ol:#899392; --olv:#3f4949;
+  --err:#ffb4ab; --warn:#ffb95c; --ok:#6fdc8c; --info:#a9c7ff;
+  --glass: rgba(30,40,42,.55); --glass-b: rgba(255,255,255,.14);
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.55;
+  margin: 0; font-family: var(--font); background: var(--s); color: var(--on-s);
+  line-height: 1.5; -webkit-font-smoothing: antialiased;
 }
-.site-header {
-  background: var(--accent);
-  color: #fff;
-  padding: 20px 16px 16px;
+a { color: var(--p); }
+button { font: inherit; }
+button:active:not(:disabled) { transform: scale(.97); }
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-b);
+  box-shadow: 0 8px 32px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.35);
 }
-.site-header h1 { margin: 0; font-size: 1.6rem; }
+
+/* ヘッダー（電車版 .top 風: Large Title＋右にテーマ切替） */
+.site-header { max-width: 860px; margin: 0 auto; padding: 20px 16px 4px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.site-header h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.01em; }
 .badge {
-  font-size: .75rem; vertical-align: middle;
-  background: #fff; color: var(--accent-dark);
-  border-radius: 999px; padding: 2px 10px;
+  font-size: 12px; font-weight: 700; vertical-align: middle;
+  background: var(--sc); color: var(--on-sc);
+  border-radius: 999px; padding: 3px 10px;
 }
-.tagline { margin: 4px 0 8px; opacity: .92; }
+.tagline { margin: 4px 0 0; color: var(--on-sv); font-size: 14px; }
+.backlink { margin: 6px 0 0; font-size: 14px; }
 .data-status {
-  margin: 0; font-size: .9rem;
-  background: rgba(255,255,255,.16);
-  border-radius: 8px; padding: 8px 10px;
+  margin: 12px 0 0; font-size: 13px; color: var(--on-sv);
+  background: var(--sc-mid); border-radius: var(--r-m); padding: 8px 12px;
 }
-.data-status.sample {
-  background: var(--warn-bg); color: #6b5300;
-  border: 1px solid var(--warn-border);
-  font-weight: 700;
+.data-status.sample, .delay-status.sample {
+  background: var(--warn-bg); color: var(--warn-text);
+  border: 1px solid var(--warn-border); font-weight: 700;
 }
+
+/* テーマ切替（電車版 .seg） */
+.seg { display: inline-flex; background: var(--sc-high); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button {
+  padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 500;
+  background: none; border: 0; color: var(--on-s); cursor: pointer;
+  transition: background .25s var(--spring);
+}
+.seg button.on { background: var(--s); box-shadow: 0 1px 4px rgba(0,0,0,.18); font-weight: 700; }
+
 main { max-width: 860px; margin: 0 auto; padding: 16px 12px 8px; }
 .card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 16px;
-  margin-bottom: 16px;
+  background: var(--sc-low); border-radius: var(--r-xl);
+  padding: 18px 16px; margin-bottom: 16px;
 }
-.card h2 { margin: 0 0 10px; font-size: 1.15rem; }
-label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 4px; }
+.card h2 { margin: 0 0 10px; font-size: 20px; font-weight: 700; }
+label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 4px; color: var(--on-sv); }
 input[type="search"], select {
-  width: 100%; font-size: 1rem;
-  padding: 10px 12px;
-  border: 1px solid var(--border); border-radius: 10px;
-  background: #fff; color: var(--text);
+  width: 100%; font: inherit; font-size: 16px;
+  padding: 10px 14px; border: 0; border-radius: var(--r-m);
+  background: var(--sc-high); color: var(--on-s);
 }
-input:focus, select:focus, button:focus-visible { outline: 3px solid #9fd8c3; outline-offset: 1px; }
+input:focus, select:focus, button:focus-visible { outline: 3px solid var(--pc); outline-offset: 1px; }
 .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.muted { color: var(--muted); font-size: .9rem; }
-.direct-grid {
-  display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: end;
-  margin-bottom: 12px;
-}
+.muted { color: var(--on-sv); font-size: 14px; }
+.direct-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: end; margin-bottom: 12px; }
 #swap-btn {
-  font-size: 1.2rem; padding: 8px 10px;
-  border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer;
+  font-size: 20px; padding: 8px 10px; border: 0; border-radius: var(--r-m);
+  background: var(--sc-high); color: var(--on-s); cursor: pointer;
 }
 button.primary {
-  width: 100%; font-size: 1.05rem; font-weight: 700;
-  padding: 12px; border: 0; border-radius: 10px;
-  background: var(--accent); color: #fff; cursor: pointer;
+  width: 100%; font-size: 16px; font-weight: 700; padding: 12px;
+  border: 0; border-radius: 999px; background: var(--p); color: var(--on-p); cursor: pointer;
 }
-button.primary:active { background: var(--accent-dark); }
 .suggest {
   list-style: none; margin: 4px 0 0; padding: 4px;
-  border: 1px solid var(--border); border-radius: 10px; background: #fff;
+  border-radius: var(--r-m); background: var(--sc-mid);
   max-height: 220px; overflow: auto;
 }
-.suggest li { padding: 8px; border-radius: 6px; cursor: pointer; }
-.suggest li:hover, .suggest li:focus { background: #e8f4ef; }
+.suggest li { padding: 8px; border-radius: 8px; cursor: pointer; }
+.suggest li:hover, .suggest li:focus { background: var(--sc); color: var(--on-sc); }
 .result-list { list-style: none; margin: 12px 0 0; padding: 0; }
-.result-list > li {
-  border: 1px solid var(--border); border-radius: 10px;
-  padding: 10px 12px; margin-bottom: 8px; background: #fff;
-}
+.result-list > li { background: var(--s); border-radius: var(--r-m); padding: 12px; margin-bottom: 8px; }
 .result-list button.link {
-  all: unset; cursor: pointer; font-weight: 700; color: var(--accent-dark);
+  all: unset; cursor: pointer; font-weight: 700; color: var(--p);
 }
 .result-list button.link:hover { text-decoration: underline; }
-.meta { color: var(--muted); font-size: .85rem; }
-.next-bus { font-weight: 700; color: var(--accent-dark); }
-.detail {
-  margin-top: 14px; border-top: 2px solid var(--border); padding-top: 12px;
-}
+.meta { color: var(--on-sv); font-size: 13px; }
+.next-bus { font-weight: 700; color: var(--p); }
+.detail { margin-top: 14px; border-top: 1px solid var(--olv); padding-top: 12px; }
 .detail h3 { margin: 0 0 6px; }
 /* 縦1本ライン（Tokyo-trains風） */
 .route-line { list-style: none; margin: 12px 0; padding: 0 0 0 26px; position: relative; }
 .route-line::before {
   content: ""; position: absolute; left: 9px; top: 8px; bottom: 8px;
-  width: 4px; border-radius: 2px; background: var(--accent);
+  width: 4px; border-radius: 2px; background: var(--p);
 }
 .route-line li { position: relative; padding: 6px 0 6px 8px; }
 .route-line li::before {
   content: ""; position: absolute; left: -24px; top: 12px;
   width: 12px; height: 12px; border-radius: 50%;
-  background: #fff; border: 3px solid var(--accent);
+  background: var(--s); border: 3px solid var(--p);
 }
 .route-line li.terminal { font-weight: 700; }
-.route-line li.terminal::before { background: var(--accent); }
-.route-line li.highlight { background: #e8f4ef; border-radius: 8px; font-weight: 700; }
+.route-line li.terminal::before { background: var(--p); }
+.route-line li.highlight { background: var(--sc); color: var(--on-sc); border-radius: 8px; font-weight: 700; }
 .toggle-stops {
-  border: 1px solid var(--border); background: #fff; border-radius: 999px;
-  padding: 6px 14px; cursor: pointer; font-size: .9rem;
+  border: 1px solid var(--ol); background: none; color: var(--on-s); border-radius: 999px;
+  padding: 6px 14px; cursor: pointer; font-size: 14px;
 }
-footer {
-  max-width: 860px; margin: 0 auto; padding: 8px 16px 32px;
-  font-size: .88rem; color: var(--muted);
-}
+footer { max-width: 860px; margin: 0 auto; padding: 8px 16px 32px; font-size: 13px; color: var(--on-sv); }
 @media (max-width: 560px) {
   .filter-row { grid-template-columns: 1fr; }
   .direct-grid { grid-template-columns: 1fr; }
   #swap-btn { justify-self: center; transform: rotate(90deg); }
-  .site-header h1 { font-size: 1.35rem; }
+  .site-header h1 { font-size: 28px; }
 }
+
+/* 遅延ボード */
+.delay-status { font-size: 13px; margin: 0 0 12px; color: var(--on-sv); }
+.delay-status.sample { border-radius: var(--r-m); padding: 8px 12px; }
+.delay-card { background: var(--s); border-radius: var(--r-l); padding: 14px; margin-bottom: 10px; }
+.delay-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.delay-card-head h3 { margin: 0; font-size: 16px; }
+.delay-card .meta { margin: 6px 0 0; }
+/* バッジは電車版 .pill 方式（状態色 --k の18%背景＋状態色文字） */
+.delay-badge {
+  --k: var(--unk);
+  display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
+  border-radius: 13px; font-size: 13px; font-weight: 700; white-space: nowrap;
+  background: color-mix(in srgb, var(--k) 18%, transparent); color: var(--k);
+}
+.delay-badge.ok { --k: var(--ok); }
+.delay-badge.slight { --k: var(--resumed); }
+.delay-badge.warn { --k: var(--warn); }
+.delay-badge.bad { --k: var(--err); }
+.delay-badge.small { font-size: 12px; height: 22px; padding: 0 8px; }
+.delay-routes { list-style: none; margin: 10px 0 0; padding: 0; }
+.delay-routes li { padding: 4px 0; font-size: 14px; }
+
+/* 地図 */
+.map-toolbar { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-bottom: 10px; }
+.map-toolbar .grow { flex: 1; min-width: 180px; }
+.map-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--on-sv); padding: 4px 0; }
+.map-legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+#bus-map {
+  height: min(62dvh, 520px); min-height: 320px;
+  border-radius: var(--r-xl); overflow: hidden; background: var(--sc-mid);
+  z-index: 0;
+}
+.leaflet-container { font-family: var(--font); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: var(--s); color: var(--on-s);
+}
+.leaflet-popup-content { font-size: 14px; line-height: 1.5; }
+.leaflet-bar a { background: var(--s); color: var(--on-s); border-color: var(--olv); }
+.leaflet-control-attribution { background: var(--glass) !important; color: var(--on-sv); font-size: 10px; }
+.leaflet-control-attribution a { color: var(--on-sv); }
