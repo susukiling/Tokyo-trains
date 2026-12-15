@@ -189,3 +189,17 @@ footer { max-width: 860px; margin: 0 auto; padding: 8px 16px 32px; font-size: 13
 .leaflet-bar a { background: var(--s); color: var(--on-s); border-color: var(--olv); }
 .leaflet-control-attribution { background: var(--glass) !important; color: var(--on-sv); font-size: 10px; }
 .leaflet-control-attribution a { color: var(--on-sv); }
+
+/* 車両詳細ポップアップ（Mini Tokyo 3D風） */
+.leaflet-popup-content { margin: 12px 14px; min-width: 200px; }
+.bus-popup-route { font-size: 16px; font-weight: 700; color: var(--on-s); }
+.bus-popup-op { font-size: 12px; color: var(--on-sv); margin-top: 1px; }
+.bus-popup-delay { font-size: 14px; font-weight: 600; color: var(--p); margin-top: 6px; }
+.bus-popup-stops { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--olv); }
+.bus-popup-stops li {
+  display: flex; justify-content: space-between; gap: 16px;
+  padding: 3px 0; font-size: 14px; color: var(--on-s);
+}
+.bus-popup-stop-time { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.bus-popup-dest { margin-top: 8px; font-size: 13px; color: var(--on-sv); }
+.bus-popup-meta { margin-top: 6px; font-size: 11px; color: var(--on-sv); }
