@@ -105,14 +105,35 @@ function renderMap(data) {
         radius: 6, weight: 1.5, color: '#fff',
         fillColor: pointColor(pos.delayMin), fillOpacity: 0.92,
       });
-      const popup = el('div', '');
-      popup.append(el('strong', '', op.name));
-      popup.append(el('div', '', `系統: ${pos.routeId || '不明'}`));
-      popup.append(el('div', '', pos.delayMin === null || pos.delayMin === undefined
-        ? '遅れ: データなし'
-        : pos.delayMin >= 1 ? `遅れ: 約${pos.delayMin}分` : 'ほぼ定刻'));
+      const popup = el('div', 'bus-popup');
+      const fmtTime = epoch => new Date(epoch * 1000)
+        .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+      const routeName = pos.routeName || pos.routeId || '系統不明';
+      popup.append(el('div', 'bus-popup-route',
+        pos.headsign ? `${routeName} ${pos.headsign}行き` : routeName));
+      popup.append(el('div', 'bus-popup-op', op.name));
+      popup.append(el('div', 'bus-popup-delay',
+        pos.delayMin === null || pos.delayMin === undefined
+          ? (pos.hasPrediction ? '遅れ: データなし' : '遅延・到着予測データなし（位置のみ配信）')
+          : pos.delayMin >= 1 ? `約${pos.delayMin}分遅れ` : 'ほぼ定刻'));
+      const nextStops = pos.nextStops || [];
+      if (nextStops.length) {
+        const list = el('ul', 'bus-popup-stops');
+        nextStops.forEach((s, i) => {
+          const li = el('li', '');
+          li.append(el('span', 'bus-popup-stop-name', `${i === 0 ? '次は ' : ''}${s.name}`));
+          li.append(el('span', 'bus-popup-stop-time', fmtTime(s.time)));
+          list.append(li);
+        });
+        popup.append(list);
+      }
+      if (pos.destTime && pos.headsign &&
+          !nextStops.some(s => s.name === pos.headsign && s.time === pos.destTime)) {
+        popup.append(el('div', 'bus-popup-dest', `終点 ${pos.headsign} ${fmtTime(pos.destTime)}着予定`));
+      }
       if (pos.timestamp) {
-        popup.append(el('div', '', `位置更新: ${new Date(pos.timestamp * 1000).toLocaleTimeString('ja-JP')}`));
+        popup.append(el('div', 'bus-popup-meta',
+          `位置更新: ${new Date(pos.timestamp * 1000).toLocaleTimeString('ja-JP')}`));
       }
       marker.bindPopup(popup);
       marker.addTo(busLayer);
@@ -185,7 +206,7 @@ function renderBoard(data, isSample) {
       for (const r of routes) {
         const li = el('li', '');
         li.append(el('span', `delay-badge small ${delayClass(r.maxDelayMin)}`, fmtMin(r.maxDelayMin)));
-        li.append(document.createTextNode(` ${r.routeId}（5分以上遅れ ${r.delayed5}便 / 走行中 ${r.vehicles}台）`));
+        li.append(document.createTextNode(` ${r.routeName || r.routeId}（5分以上遅れ ${r.delayed5}便 / 走行中 ${r.vehicles}台）`));
         list.append(li);
       }
       card.append(list);
