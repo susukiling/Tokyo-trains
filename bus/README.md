@@ -120,6 +120,21 @@ main の `bus/data/` にコミットする形にした。
   （`ODPT_TOKEN`）、チャレンジAPI（`ODPT_CHALLENGE_TOKEN`）。
   429を受けた提供元はその実行では以降叩かない。
   全事業者で取得できなかった場合は既存の `bus-delay.json` を壊さずエラー終了する。
+- 系統名・行先・バス停名は静的GTFS（routes/trips/stops/stop_times）との突合で付ける
+  （`scripts/bus-static-gtfs.mjs`、ZIP/CSV自前解析）。対応表は
+  `/tmp/bus-static-cache.json` に12時間キャッシュし、毎分は取り直さない。
+  地図のバスを押すと系統名・行先・遅れ・次の停留所（最大3停）と到着予測・
+  終点到着予定が出る（Mini Tokyo 3D風ポップアップ）。
+  RTが遅延しか出さない事業者（群馬系）は定刻＋遅延で予測し、
+  都営（位置のみ）は系統名・行先までで予測時刻は出ない。
+  2026-12-15実測: キー不要8事業者723台で `bus-delay.json` 約177KB
+  （詳細込み1台あたり約245バイト。2600台規模では約640KB見込み）。
+- 本八幡北口の系統（京成バス千葉ウエスト市川営業所 本11/本31等）は、
+  ODPTカタログに市川営業所分のデータセットが無く（京成バス関連は塩浜営業所分の
+  `keisei_transit_bus_all_lines` / `odpt_keisei_transit_bus_all_lines` のみ、
+  2026-12-15調査）、現状は配信なし。命名推測のGTFS-RTプローブ2件と
+  `odpt:Bus` JSON探査（12時間に1回）を診断に残す形で追加済みで、
+  Actions実行時の `diagnostics` で結果を確認できる。
 
 ### フィードの検証状態（2026-12-15時点）
 
