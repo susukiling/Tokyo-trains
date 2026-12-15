@@ -18,8 +18,9 @@ jobs:
       # 約50分間、1分ごとにGTFS-RT（遅延・位置）を取得して専用ブランチ bus-data に公開。
       # 既存の data ブランチ（電車用）には触らない。終わったら自分自身を再起動して途切れさせない。
       # 注意: update-delay と並行して常時動くため、Actionsの実行分数は電車版の約2倍になる。
+      # 静的GTFS（系統名・行先の対応表）は /tmp のキャッシュに12時間保持し、毎分は取り直さない。
       - name: fetch and publish every minute
-        env: { ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}', ODPT_CHALLENGE_TOKEN: '${{ secrets.ODPT_CHALLENGE_TOKEN }}' }
+        env: { ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}', ODPT_CHALLENGE_TOKEN: '${{ secrets.ODPT_CHALLENGE_TOKEN }}', BUS_STATIC_CACHE: /tmp/bus-static-cache.json }
         run: |
           end=$((SECONDS + 3000))
           while [ $SECONDS -lt $end ]; do
