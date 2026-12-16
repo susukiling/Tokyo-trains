@@ -502,6 +502,7 @@ const plow = () => { const a = S.blangs.filter(x => x.on).map(x => x.id); return
 const SEV = { suspended: 0, delay: 1, resumed: 2, other: 3, normal: 4, unknown: 5 };
 
 function statusOf(id) {
+  if (id === 'jr-keiyo-nishifuna') id = 'jr-keiyo';   // 支線の遅延は京葉線の情報で見る
   const l = LINE_BY_ID[id], d = S.data?.lines?.[id];
   if (d) return (d.u && !S.showUnann && d.s === 'delay') ? 'normal' : d.s;
   // データに項目が無い路線は「情報なし」。(項目なし=平常とみなすのは、有志の遅延JSONが生きているときだけ)
@@ -1557,9 +1558,20 @@ function nextTrainList(r, base) {
   const loop = S.net?.loops?.includes(sg.line);
   const now = new Date(), dow = now.getDay(), cal = (dow === 0 || dow === 6) ? 'h' : 'w';
   const out = [];
+  // 行き先がこの路線の駅順に無い直通列車(例: 東京発府中本町行は京葉線支線経由)も拾う。
+  // 海浜幕張発東京行は本線経由なので武蔵野線区間の次の電車には出さない。
+  const throughOk = dn => {
+    // 京葉線支線(東京〜西船橋)⇔武蔵野線(西船橋〜府中本町)の直通だけ明示的に許可する。
+    // 海浜幕張発東京行は本線経由で武蔵野線区間には入らないので、武蔵野線側は西船橋より西から来る区間だけ。
+    if (!S.net || !dn) return false;
+    const idx = (line, n) => (S.net.lines[line] || []).map(stNorm).indexOf(stNorm(n));
+    if (sg.line === 'jr-keiyo-nishifuna' && j > i) { const k = idx('jr-musashino', dn); return k >= 0 && k < idx('jr-musashino', '西船橋'); }
+    if (sg.line === 'jr-musashino' && j > i && idx('jr-musashino', sg.stations.at(-1)) <= idx('jr-musashino', '西船橋')) { const k = idx('jr-keiyo-nishifuna', dn); return k >= 0 && k < idx('jr-keiyo-nishifuna', '西船橋'); }
+    return false;
+  };
   for (const [dn, c, enc] of rows) {
     if (c !== cal) continue; const k = order.indexOf(stNorm(dn));
-    if (!loop) { if (k < 0 || i < 0 || j < 0) continue; if ((j > i) !== (k > i)) continue; }
+    if (!loop && !((k >= 0 && i >= 0 && j >= 0 && (j > i) === (k > i)) || throughOk(dn))) continue;
     let m = 0; for (const d of enc.split(',').map(Number)) { m += d; if (m >= base) out.push([m, dn]); }
   }
   out.sort((a, b) => a[0] - b[0]);

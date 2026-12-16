@@ -253,6 +253,8 @@ P('daiyuzan','izuhakone','大雄山線','Daiyuzan Line','#0067c0',{cov:false});
 }
 export const LINES = raw;
 export const LINE_BY_ID = Object.fromEntries(raw.map(l => [l.id, l]));
+// 経路検索用の支線(京葉線 東京〜西船橋)。運行情報一覧には出さないので LINES には入れず、名前・色だけ京葉線と共通にする
+if (LINE_BY_ID['jr-keiyo']) LINE_BY_ID['jr-keiyo-nishifuna'] = { ...LINE_BY_ID['jr-keiyo'], id: 'jr-keiyo-nishifuna' };
 export const displayName = (l, lang = 'ja') => {
   const c = COMPANIES[l.co];
   if (lang === 'ja') return l.co === 'jre' ? l.ja : l.ja;
