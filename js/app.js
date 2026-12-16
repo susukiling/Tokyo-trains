@@ -17,7 +17,7 @@ import { FARE_URL } from './config.js';
 import { officialUrl } from './officialurls.js';
 import * as RM from './remote.js';
 import { indexFare, fare } from './jrfare.js';
-import { registerCauses, CAUSES } from './causes.js';
+import { registerCauses, CAUSES, sentence } from './causes.js';
 import { zhConv, lineName, companyLabel } from './names.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -172,6 +172,186 @@ const U = {
     kantoWx:'간토 날씨', kantoTT:'간토 날씨 ・ 오늘과 내일', kantoWeekly:'간토 주간 날씨(위: 최고 기온 / 아래: 최저 기온 ℃)', today:'오늘', tomorrow:'내일', pop:'강수 확률', minMax:'최저/최고', sourceJma:'출처: 일본 기상청',
     tokyoHigh:'최고 {0}℃' },
 };
+// 全画面共通の追加辞書(ホーム・運行情報・走行位置・駅表示・設定・メニュー・モーダル・通知)
+const U2 = {
+  ja: { trains:'走行位置', menu:'メニュー', officialInfo:'公式の運行情報', officialNoData:'この路線は、このアプリでは情報を取得できていません。公式でご確認ください。',
+    officialJrLine:'この路線の公式運行情報(JR東日本)', officialJrList:'JR東日本 運行情報一覧', keiseiInfo:'京成電鉄の運行情報',
+    keiseiNote:'京成電鉄は、ODPTに運行情報データがありません。公式Xの投稿を表示します(X公式の埋め込み。表示するとXのスクリプトを読み込みます)。',
+    xShow:'公式Xの投稿を表示', xHide:'投稿を閉じる', xOpen:'Xで開く', keiseiOfficial:'京成電鉄 公式の運行情報', officialOf:'{0} 公式の運行情報',
+    unannNote:'原因:JR未発表(列車の位置情報から遅れを判定しています)', furiTitle:'振替輸送のお知らせ', furiSrc:'出典: 各社の運行情報', furiSrcStaff:'、駅係員の設定',
+    newsTitle:'お知らせ ・ 運転見合わせと気象情報', aiSummary:'AI要約', aiNote:'AI要約(誤りを含む場合があります)。出典: ', gsearch:'Google検索', srcJmaG:'出典: 気象庁、Google検索',
+    wxInfoTag:'気象情報 {0}', issuedAt:'({0}日{1}発表)', furiDoing:'{0}では、振替輸送を実施しています。詳しくは各社の案内をご確認ください。', suspDoing:'{0}は運転を見合わせています。',
+    bPrev:'前へ', bPlay:'再生/一時停止', bNext:'次へ', bFull:'全画面', bSound:'通知音', bSoundTitle:'通知音のオン・オフ', bVads:'動画広告', bVadsTitle:'動画広告(この端末のみ)',
+    bPip:'ピクチャーインピクチャー', bPipTitle:'小窓で表示', bRemote:'リモコン', bRemoteTitle:'リモコン・広告', linesCount:'{0}路線',
+    trainsLoading:'走行位置を読み込み中…', netLoading:'路線のデータを読み込み中…', posNone:'いま表示できる走行位置がありません(データの取得後に出ます)。',
+    trainsCount:'{0}本が走行中。', asOf:'{0} 時点', trainsNote2:'(1分ごとに更新。最大5分ほど遅れて反映されます)',
+    trainsNote:'丸い印が列車です。「+5分」は遅れ。位置データを公開している会社(JR東日本・都営・横浜市営・京王・東武・京急)の路線だけ出ます。京急は遅れの分数は出ません。直通運転や支線は、この路線の駅だけを表示します。',
+    orient:'向き', vert:'縦', horiz:'横', inner:'内回り', outer:'外回り', boundSide:'{0}方面', sideTop:'上', sideBottom:'下', sideLeft:'左', sideRight:'右', delayPlus:'+{0}分', trainCount:'{0}本',
+    theme:'画面の明るさ', themeAuto:'自動', themeLight:'ライト', themeDark:'ダーク', on:'オン', off:'オフ',
+    demoMode:'デモモード(ダミーデータで表示を確認)', demoReal:'実データ', demoDelay:'遅延', demoSuspend:'運転見合わせ', demoNormal:'全線平常', demoQuake:'地震',
+    quakeAuto:'地震情報の自動表示(関東・震度3以上)', unannShow:'鉄道会社が発表していない遅延も表示',
+    unannShowNote:'列車の位置データだけで判定した遅延(原因は「〇〇未発表」。位置データを公開している会社のみ)',
+    boardLangs:'駅表示の言語(下段・上段は常に日本語)', boardLangsNote:'オンの言語が順番に切り替わります。▲▼で順番を変更', mt:'機械翻訳', moveUp:'上へ', moveDown:'下へ',
+    aiCause:'AI翻訳で原因文を補う', aiCauseNote:'辞書にない案内文だけを、下段の言語へAIが翻訳(誤訳の可能性あり・「AI」と表示)',
+    aiAddLang:'好きな言語を追加(AI)', langName:'言語名', add:'追加', aiAddNote:'固定文言をAIがまとめて翻訳し、この端末に保存します',
+    aiOffTitle:'AI翻訳(Firebase AI Logic)', aiOffNote:'Firebaseを設定すると、好きな言語の追加と、案内文のAI翻訳が使えます',
+    vadsSet:'動画広告(この端末のみ)', vadsSetNote:'音あり・30秒まで・表示期間を設定できます。他の端末とは同期されません', open:'開く',
+    soundSet:'通知音', soundSetNote:'地震・警報・注意報・運転見合わせが出たときに鳴ります(画面を一度タップすると有効になります)', soundOnOff:'オン/オフ', soundTest:'テスト再生',
+    remoteSet:'駅表示のリモコンと広告画像', remoteSetNote:'別の端末から操作するコード・QR、全画面に出す広告画像の追加と削除',
+    credit:'運行情報: 公共交通オープンデータセンター(東京都交通局・横浜市交通局・首都圏新都市鉄道・東京メトロ・JR東日本ほか) / 地震情報: P2P地震情報 / 天気: 気象庁 / 営業キロ・駅名データ: ',
+    creditLink:'きっぷナビ', creditTail:'(JR時刻表を参照)',
+    pushTitle:'プッシュ通知(アプリを閉じていても届きます)',
+    pushNote:'地震(関東・震度3以上)、気象警報・注意報(関東)、登録した路線の遅延・運転見合わせをお知らせします。iPhone・iPadは「ホーム画面に追加」したアプリから使えます。',
+    pushOn:'通知をオンにする', pushOff:'通知をオフにする', pushQuake:'地震', pushWarn:'警報・注意報', pushDelay:'登録路線の遅延',
+    pushLines:'通知を出す路線(ここで登録した路線だけ)', pushNone:'まだ登録していません', pushAddLine:'路線を追加',
+    pushTestLocal:'この端末で表示テスト', pushTestServer:'サーバーから送るテスト', pushServerNote:'サーバーからのテストは、最大1〜2分ほどで届きます。',
+    pushShown:'この端末に通知を出しました。表示されない場合は、端末の通知設定を確認してください。', pushSent:'送信を依頼しました。1〜2分ほどで届きます。',
+    soundOffAlert:'通知音がオフです。先にオンにしてください。', soundFailAlert:'音を出せません。画面をもう一度タップしてから押してください。',
+    pipIos:'iPhone・iPadでは、この小窓表示は使えません。iPadの「Split View / Slide Over」をお使いください。', pipPrep:'準備中です。もう一度押してください。', pipPrepWait:'準備中です。数秒後にもう一度押してください。',
+    pipFail:'iPhone・iPadでは、この小窓表示(ピクチャーインピクチャー)は使えません。iOSの制限で、動画以外の画面は小窓にできないためです。\n代わりに、iPadの「Split View / Slide Over」(画面を分けて別のアプリと並べる機能)をお使いください。\nPCのChrome・Edgeでは使える場合があります。\n',
+    pipNoSupport:'このブラウザは小窓表示に対応していません。', pipOpenFail:'小窓を開けませんでした: ', fbNotSet:'Firebaseが未設定です。',
+    aiTranslating:'AIが「{0}」に翻訳しています…', aiAdded:'「{0}」を追加しました(AI翻訳)', aiAddFail:'追加できませんでした。Firebase AI Logic の設定と言語名を確認してください。',
+    vadsNote1:'この端末のブラウザにだけ保存されます。', vadsNote1b:'他の端末やリモコンとは同期されません。ブラウザのデータを消すと無くなります。表示するのは、駅表示を開いたこの端末です。',
+    vadsLimits:'{0}秒まで・{1}MBまで・mp4(H.264)がおすすめ。音ありで再生します(画面を一度タップしたあと)。', vadsPeriod:'表示の期間(空欄なら常に表示)',
+    vadsNone:'まだありません', vadsAdd:'動画を追加', vadsSec:'{0}秒', vadsNoPeriod:'期間なし', vadsOutPeriod:' (いまは期間外)', vadsOnly:'この端末のみ', vadsDelConfirm:'この動画を削除しますか?', adding:'追加中…',
+    remoteTitle:'リモコン', remoteNote:'別の端末で下のQRを読み取るか、リモコンのページでコードを入力します。', remoteNewCode:'新しいコードにする',
+    adsTitle:'広告画像', adsNote:'全画面の表示に、遅延・天気と一緒に切り替えて出ます。画像は自動で縮小します。', adsAdd:'画像を追加',
+    qrFail:'(QRを作れませんでした。URLかコードを使ってください)', fbConnFail:'Firebaseに接続できません。',
+    codeConfirm:'今のコードは使えなくなります。よろしいですか?', reloadNote:'ページを再読み込みしてから、もう一度開いてください。', extNote:'※運行情報・ニュースの本文は日本語のまま表示される場合があります。' },
+  en: { trains:'Train positions', menu:'Menu', officialInfo:'Official service information', officialNoData:'This app cannot obtain information for this line. Please check the official source.',
+    officialJrLine:'Official information for this line (JR East)', officialJrList:'JR East service information list', keiseiInfo:'Keisei Electric Railway information',
+    keiseiNote:'Keisei does not provide service data via ODPT. Showing posts from its official X account (official X embed; loading it loads X scripts).',
+    xShow:'Show official X posts', xHide:'Hide posts', xOpen:'Open in X', keiseiOfficial:'Keisei official service information', officialOf:'{0} official service information',
+    unannNote:'Cause: not announced by JR yet (delay estimated from train positions)', furiTitle:'Transfer transport notice', furiSrc:'Source: operator service information', furiSrcStaff:', station staff settings',
+    newsTitle:'Notices · Suspensions and weather', aiSummary:'AI summary', aiNote:'AI summary (may contain errors). Source: ', gsearch:'Google Search', srcJmaG:'Source: JMA, Google Search',
+    wxInfoTag:'Weather {0}', issuedAt:'(issued {1} on day {0})', furiDoing:'Transfer transport is in effect on the {0}. Please check operator announcements for details.', suspDoing:'Services on the {0} are suspended.',
+    bPrev:'Previous', bPlay:'Play / pause', bNext:'Next', bFull:'Fullscreen', bSound:'Notification sound', bSoundTitle:'Toggle notification sound', bVads:'Video ads', bVadsTitle:'Video ads (this device only)',
+    bPip:'Picture in picture', bPipTitle:'Show in a small window', bRemote:'Remote', bRemoteTitle:'Remote and ads', linesCount:'{0} lines',
+    trainsLoading:'Loading train positions…', netLoading:'Loading line data…', posNone:'No train positions to show right now (they appear once data is fetched).',
+    trainsCount:'{0} trains running. ', asOf:'As of {0}', trainsNote2:' (updated every minute; may lag by up to about 5 minutes)',
+    trainsNote:'The round marks are trains. "+5 min" is the delay. Only lines of operators that publish position data (JR East, Toei, Yokohama Municipal, Keio, Tobu, Keikyu) are shown. Keikyu does not show delay minutes. Through services and branches show only this line\u2019s stations.',
+    orient:'Orientation', vert:'Vertical', horiz:'Horizontal', inner:'Inner loop', outer:'Outer loop', boundSide:'for {0}', sideTop:'Top', sideBottom:'Bottom', sideLeft:'Left', sideRight:'Right', delayPlus:'+{0} min', trainCount:'{0} trains',
+    theme:'Appearance', themeAuto:'Auto', themeLight:'Light', themeDark:'Dark', on:'On', off:'Off',
+    demoMode:'Demo mode (check display with dummy data)', demoReal:'Real data', demoDelay:'Delay', demoSuspend:'Suspended', demoNormal:'All normal', demoQuake:'Earthquake',
+    quakeAuto:'Show earthquake info automatically (Kanto, intensity 3+)', unannShow:'Also show delays not announced by operators',
+    unannShowNote:'Delays judged from train position data only (cause shown as "not announced"; only operators publishing position data)',
+    boardLangs:'Station board languages (lower row; upper row always Japanese)', boardLangsNote:'Enabled languages cycle in order. Use ▲▼ to reorder', mt:'Machine translation', moveUp:'Move up', moveDown:'Move down',
+    aiCause:'Fill in cause text with AI translation', aiCauseNote:'Only notices not in the dictionary are AI-translated into the lower-row language (may mistranslate; marked "AI")',
+    aiAddLang:'Add a language you like (AI)', langName:'Language name', add:'Add', aiAddNote:'AI translates the fixed phrases and saves them on this device',
+    aiOffTitle:'AI translation (Firebase AI Logic)', aiOffNote:'With Firebase configured, you can add languages and AI-translate notices',
+    vadsSet:'Video ads (this device only)', vadsSetNote:'With sound, up to 30 seconds, display period can be set. Not synced with other devices', open:'Open',
+    soundSet:'Notification sound', soundSetNote:'Sounds for earthquakes, warnings, advisories and suspensions (tap the screen once to enable)', soundOnOff:'On / Off', soundTest:'Test playback',
+    remoteSet:'Station board remote and ad images', remoteSetNote:'Code and QR to control from another device; add/remove ad images shown fullscreen',
+    credit:'Service information: Public Transportation Open Data Center (Tokyo Metropolitan Bureau of Transportation, Yokohama City Transportation Bureau, Metropolitan Intercity Railway, Tokyo Metro, JR East, etc.) / Earthquakes: P2P Earthquake Information / Weather: JMA / Operating km and station data: ',
+    creditLink:'Kippu Navi', creditTail:' (based on the JR timetable)',
+    pushTitle:'Push notifications (arrive even when the app is closed)',
+    pushNote:'Notifies earthquakes (Kanto, intensity 3+), weather warnings/advisories (Kanto), and delays/suspensions on registered lines. On iPhone/iPad, use the app added to the Home Screen.',
+    pushOn:'Turn notifications on', pushOff:'Turn notifications off', pushQuake:'Earthquakes', pushWarn:'Warnings / advisories', pushDelay:'Delays on registered lines',
+    pushLines:'Lines to notify (only lines registered here)', pushNone:'None registered yet', pushAddLine:'Add line',
+    pushTestLocal:'Display test on this device', pushTestServer:'Test sent from server', pushServerNote:'The server test arrives within about 1–2 minutes.',
+    pushShown:'Sent a notification to this device. If it does not appear, check the device notification settings.', pushSent:'Requested sending. It arrives within about 1–2 minutes.',
+    soundOffAlert:'The notification sound is off. Turn it on first.', soundFailAlert:'Cannot play sound. Tap the screen again, then press.',
+    pipIos:'This small-window display cannot be used on iPhone/iPad. Use iPad Split View / Slide Over.', pipPrep:'Preparing. Press again.', pipPrepWait:'Preparing. Press again in a few seconds.',
+    pipFail:'This small-window display (picture in picture) cannot be used on iPhone/iPad, due to iOS restrictions.\nInstead, use iPad Split View / Slide Over.\nIt may work in Chrome/Edge on PC.\n',
+    pipNoSupport:'This browser does not support the small-window display.', pipOpenFail:'Could not open the small window: ', fbNotSet:'Firebase is not configured.',
+    aiTranslating:'AI is translating into "{0}"…', aiAdded:'Added "{0}" (AI translation)', aiAddFail:'Could not add it. Check the Firebase AI Logic settings and the language name.',
+    vadsNote1:'Saved only in this device\u2019s browser. ', vadsNote1b:'Not synced with other devices or the remote. Clearing browser data deletes them. They are shown on this device when the station board is open.',
+    vadsLimits:'Up to {0} seconds, {1} MB; mp4 (H.264) recommended. Plays with sound (after tapping the screen once).', vadsPeriod:'Display period (blank = always)',
+    vadsNone:'None yet', vadsAdd:'Add video', vadsSec:'{0} sec', vadsNoPeriod:'No period', vadsOutPeriod:' (outside period now)', vadsOnly:'This device only', vadsDelConfirm:'Delete this video?', adding:'Adding…',
+    remoteTitle:'Remote', remoteNote:'Scan the QR below with another device, or enter the code on the remote page.', remoteNewCode:'Use a new code',
+    adsTitle:'Ad images', adsNote:'Shown in rotation with delays and weather on the fullscreen display. Images are resized automatically.', adsAdd:'Add image',
+    qrFail:'(Could not create the QR. Use the URL or code.)', fbConnFail:'Cannot connect to Firebase.',
+    codeConfirm:'The current code will stop working. OK?', reloadNote:'Reload the page, then open it again.', extNote:'Note: service information and news text may remain in Japanese.' },
+  zh: { trains:'列车位置', menu:'菜单', officialInfo:'官方运行信息', officialNoData:'本应用无法获取此线路的信息，请查看官方信息。',
+    officialJrLine:'此线路的官方运行信息（JR东日本）', officialJrList:'JR东日本 运行信息一览', keiseiInfo:'京成电铁运行信息',
+    keiseiNote:'京成电铁在ODPT上没有运行信息数据。显示其官方X的帖子（X官方嵌入，显示时会加载X的脚本）。',
+    xShow:'显示官方X帖子', xHide:'关闭帖子', xOpen:'在X中打开', keiseiOfficial:'京成电铁 官方运行信息', officialOf:'{0} 官方运行信息',
+    unannNote:'原因：JR尚未发布（根据列车位置判定延误）', furiTitle:'换乘运输通知', furiSrc:'来源：各公司运行信息', furiSrcStaff:'、车站工作人员设置',
+    newsTitle:'通知 ・ 暂停运行与气象信息', aiSummary:'AI摘要', aiNote:'AI摘要（可能有误）。来源：', gsearch:'Google搜索', srcJmaG:'来源：日本气象厅、Google搜索',
+    wxInfoTag:'气象信息 {0}', issuedAt:'（{0}日{1}发布）', furiDoing:'{0}正在实施换乘运输，详情请查看各公司公告。', suspDoing:'{0}暂停运行。',
+    bPrev:'上一页', bPlay:'播放/暂停', bNext:'下一页', bFull:'全屏', bSound:'通知音', bSoundTitle:'通知音开关', bVads:'视频广告', bVadsTitle:'视频广告（仅此设备）',
+    bPip:'画中画', bPipTitle:'小窗显示', bRemote:'遥控器', bRemoteTitle:'遥控器・广告', linesCount:'{0}条线路',
+    trainsLoading:'正在加载列车位置…', netLoading:'正在加载线路数据…', posNone:'目前没有可显示的列车位置（获取数据后显示）。',
+    trainsCount:'{0}列运行中。', asOf:'截至{0}', trainsNote2:'（每分钟更新，最多延迟约5分钟反映）',
+    trainsNote:'圆点标记是列车。「+5分钟」是延误。仅显示公开位置数据的公司（JR东日本・都营・横滨市营・京王・东武・京急）的线路。京急不显示延误分钟。直通运行和支线只显示本线路的车站。',
+    orient:'方向', vert:'纵向', horiz:'横向', inner:'内环', outer:'外环', boundSide:'开往{0}', sideTop:'上', sideBottom:'下', sideLeft:'左', sideRight:'右', delayPlus:'+{0}分钟', trainCount:'{0}列',
+    theme:'画面明暗', themeAuto:'自动', themeLight:'浅色', themeDark:'深色', on:'开', off:'关',
+    demoMode:'演示模式（用虚拟数据确认显示）', demoReal:'真实数据', demoDelay:'延误', demoSuspend:'暂停运行', demoNormal:'全线正常', demoQuake:'地震',
+    quakeAuto:'自动显示地震信息（关东・震度3以上）', unannShow:'也显示铁路公司未发布的延误',
+    unannShowNote:'仅根据列车位置数据判定的延误（原因显示为「〇〇未发布」，仅限公开位置数据的公司）',
+    boardLangs:'车站显示语言（下段・上段始终为日语）', boardLangsNote:'开启的语言依次切换。用▲▼更改顺序', mt:'机器翻译', moveUp:'上移', moveDown:'下移',
+    aiCause:'用AI翻译补充原因文', aiCauseNote:'仅将词典中没有的公告文用AI翻译成下段语言（可能误译，标示「AI」）',
+    aiAddLang:'添加喜欢的语言（AI）', langName:'语言名', add:'添加', aiAddNote:'AI批量翻译固定文言并保存在此设备',
+    aiOffTitle:'AI翻译（Firebase AI Logic）', aiOffNote:'设置Firebase后，可添加喜欢的语言并AI翻译公告文',
+    vadsSet:'视频广告（仅此设备）', vadsSetNote:'有声音・最长30秒・可设置显示期间。不与其他设备同步', open:'打开',
+    soundSet:'通知音', soundSetNote:'地震・警报・注意报・暂停运行时响起（点按一次画面后生效）', soundOnOff:'开/关', soundTest:'测试播放',
+    remoteSet:'车站显示遥控器与广告图片', remoteSetNote:'从其他设备操作的代码・二维码，全屏显示的广告图片添加与删除',
+    credit:'运行信息：公共交通开放数据中心（东京都交通局・横滨市交通局・首都圈新都市铁道・东京地铁・JR东日本等）/ 地震信息：P2P地震信息 / 天气：日本气象厅 / 营业公里・站名数据：',
+    creditLink:'きっぷナビ', creditTail:'（参照JR时刻表）',
+    pushTitle:'推送通知（关闭应用也能收到）',
+    pushNote:'通知地震（关东・震度3以上）、气象警报・注意报（关东）、已注册线路的延误・暂停运行。iPhone・iPad请使用「添加到主屏幕」的应用。',
+    pushOn:'开启通知', pushOff:'关闭通知', pushQuake:'地震', pushWarn:'警报・注意报', pushDelay:'注册线路延误',
+    pushLines:'发送通知的线路（仅此处注册的线路）', pushNone:'尚未注册', pushAddLine:'添加线路',
+    pushTestLocal:'在此设备显示测试', pushTestServer:'从服务器发送测试', pushServerNote:'服务器测试最多约1～2分钟送达。',
+    pushShown:'已在此设备显示通知。如未显示，请确认设备通知设置。', pushSent:'已请求发送，约1～2分钟送达。',
+    soundOffAlert:'通知音已关闭，请先开启。', soundFailAlert:'无法播放声音。请再点按一次画面后按下。',
+    pipIos:'iPhone・iPad无法使用此小窗显示，请使用iPad的「分屏 / 侧拉」。', pipPrep:'准备中，请再按一次。', pipPrepWait:'准备中，请几秒后再按一次。',
+    pipFail:'iPhone・iPad无法使用此小窗显示（画中画），因iOS限制，非视频画面不能小窗化。\n请改用iPad的「分屏 / 侧拉」。\nPC的Chrome・Edge可能可用。\n',
+    pipNoSupport:'此浏览器不支持小窗显示。', pipOpenFail:'无法打开小窗：', fbNotSet:'Firebase未设置。',
+    aiTranslating:'AI正在翻译为「{0}」…', aiAdded:'已添加「{0}」（AI翻译）', aiAddFail:'无法添加，请确认Firebase AI Logic设置和语言名。',
+    vadsNote1:'仅保存在此设备的浏览器中。', vadsNote1b:'不与其他设备或遥控器同步。清除浏览器数据会消失。在打开车站显示的此设备上显示。',
+    vadsLimits:'最长{0}秒・{1}MB・推荐mp4（H.264）。有声音播放（点按一次画面后）。', vadsPeriod:'显示期间（留空则始终显示）',
+    vadsNone:'尚无', vadsAdd:'添加视频', vadsSec:'{0}秒', vadsNoPeriod:'无期间', vadsOutPeriod:'（目前不在期间内）', vadsOnly:'仅此设备', vadsDelConfirm:'删除此视频吗？', adding:'添加中…',
+    remoteTitle:'遥控器', remoteNote:'用其他设备扫描下方二维码，或在遥控器页面输入代码。', remoteNewCode:'换新代码',
+    adsTitle:'广告图片', adsNote:'在全屏显示中与延误・天气轮流显示。图片自动缩小。', adsAdd:'添加图片',
+    qrFail:'（无法生成二维码，请使用URL或代码）', fbConnFail:'无法连接Firebase。',
+    codeConfirm:'当前代码将失效，可以吗？', reloadNote:'请重新加载页面后再打开。', extNote:'※运行信息・新闻正文可能仍以日语显示。' },
+  ko: { trains:'열차 위치', menu:'메뉴', officialInfo:'공식 운행 정보', officialNoData:'이 앱에서는 이 노선 정보를 가져올 수 없습니다. 공식 정보를 확인해 주세요.',
+    officialJrLine:'이 노선의 공식 운행 정보(JR 동일본)', officialJrList:'JR 동일본 운행 정보 목록', keiseiInfo:'게이세이 전철 운행 정보',
+    keiseiNote:'게이세이 전철은 ODPT에 운행 정보 데이터가 없습니다. 공식 X 게시물을 표시합니다(X 공식 임베드. 표시하면 X 스크립트를 불러옵니다).',
+    xShow:'공식 X 게시물 표시', xHide:'게시물 닫기', xOpen:'X에서 열기', keiseiOfficial:'게이세이 전철 공식 운행 정보', officialOf:'{0} 공식 운행 정보',
+    unannNote:'원인: JR 미발표(열차 위치 정보로 지연 판정)', furiTitle:'대체 수송 안내', furiSrc:'출처: 각 회사 운행 정보', furiSrcStaff:', 역무원 설정',
+    newsTitle:'안내 ・ 운행 중단과 기상 정보', aiSummary:'AI 요약', aiNote:'AI 요약(오류가 있을 수 있습니다). 출처: ', gsearch:'Google 검색', srcJmaG:'출처: 일본 기상청, Google 검색',
+    wxInfoTag:'기상 정보 {0}', issuedAt:'({0}일 {1} 발표)', furiDoing:'{0}에서는 대체 수송을 실시하고 있습니다. 자세한 내용은 각 회사 안내를 확인해 주세요.', suspDoing:'{0} 운행을 중단하고 있습니다.',
+    bPrev:'이전', bPlay:'재생/일시정지', bNext:'다음', bFull:'전체 화면', bSound:'알림음', bSoundTitle:'알림음 켜기/끄기', bVads:'동영상 광고', bVadsTitle:'동영상 광고(이 기기만)',
+    bPip:'화면 속 화면', bPipTitle:'작은 창으로 표시', bRemote:'리모컨', bRemoteTitle:'리모컨・광고', linesCount:'{0}개 노선',
+    trainsLoading:'열차 위치를 불러오는 중…', netLoading:'노선 데이터를 불러오는 중…', posNone:'지금 표시할 수 있는 열차 위치가 없습니다(데이터 취득 후 표시).',
+    trainsCount:'{0}편 운행 중. ', asOf:'{0} 시점', trainsNote2:'(1분마다 업데이트. 최대 5분 정도 늦게 반영됩니다)',
+    trainsNote:'둥근 표시가 열차입니다. 「+5분」은 지연입니다. 위치 데이터를 공개하는 회사(JR 동일본・도영・요코하마 시영・게이오・도부・게이큐)의 노선만 표시됩니다. 게이큐는 지연 분수가 나오지 않습니다. 직통 운행이나 지선은 이 노선의 역만 표시합니다.',
+    orient:'방향', vert:'세로', horiz:'가로', inner:'내선 순환', outer:'외선 순환', boundSide:'{0} 방면', sideTop:'위', sideBottom:'아래', sideLeft:'왼쪽', sideRight:'오른쪽', delayPlus:'+{0}분', trainCount:'{0}편',
+    theme:'화면 밝기', themeAuto:'자동', themeLight:'라이트', themeDark:'다크', on:'켜짐', off:'꺼짐',
+    demoMode:'데모 모드(더미 데이터로 표시 확인)', demoReal:'실데이터', demoDelay:'지연', demoSuspend:'운행 중단', demoNormal:'전선 평상', demoQuake:'지진',
+    quakeAuto:'지진 정보 자동 표시(간토・진도 3 이상)', unannShow:'철도 회사가 발표하지 않은 지연도 표시',
+    unannShowNote:'열차 위치 데이터만으로 판정한 지연(원인은 「○○ 미발표」. 위치 데이터를 공개하는 회사만)',
+    boardLangs:'역 표시 언어(하단・상단은 항상 일본어)', boardLangsNote:'켜진 언어가 순서대로 바뀝니다. ▲▼로 순서 변경', mt:'기계 번역', moveUp:'위로', moveDown:'아래로',
+    aiCause:'AI 번역으로 원인 문장 보완', aiCauseNote:'사전에 없는 안내문만 하단 언어로 AI가 번역(오역 가능성 있음・「AI」로 표시)',
+    aiAddLang:'좋아하는 언어 추가(AI)', langName:'언어명', add:'추가', aiAddNote:'고정 문구를 AI가 한꺼번에 번역해 이 기기에 저장합니다',
+    aiOffTitle:'AI 번역(Firebase AI Logic)', aiOffNote:'Firebase를 설정하면 좋아하는 언어 추가와 안내문 AI 번역을 쓸 수 있습니다',
+    vadsSet:'동영상 광고(이 기기만)', vadsSetNote:'소리 있음・30초까지・표시 기간 설정 가능. 다른 기기와 동기화되지 않습니다', open:'열기',
+    soundSet:'알림음', soundSetNote:'지진・경보・주의보・운행 중단이 나오면 울립니다(화면을 한 번 탭하면 유효)', soundOnOff:'켜기/끄기', soundTest:'테스트 재생',
+    remoteSet:'역 표시 리모컨과 광고 이미지', remoteSetNote:'다른 기기에서 조작하는 코드・QR, 전체 화면에 나오는 광고 이미지 추가와 삭제',
+    credit:'운행 정보: 공공교통 오픈데이터 센터(도쿄도 교통국・요코하마시 교통국・수도권 신도시 철도・도쿄 메트로・JR 동일본 등) / 지진 정보: P2P 지진 정보 / 날씨: 일본 기상청 / 영업 km・역명 데이터: ',
+    creditLink:'きっぷナビ', creditTail:'(JR 시간표 참조)',
+    pushTitle:'푸시 알림(앱을 닫아도 도착)',
+    pushNote:'지진(간토・진도 3 이상), 기상 경보・주의보(간토), 등록한 노선의 지연・운행 중단을 알려줍니다. iPhone・iPad는 「홈 화면에 추가」한 앱에서 사용하세요.',
+    pushOn:'알림 켜기', pushOff:'알림 끄기', pushQuake:'지진', pushWarn:'경보・주의보', pushDelay:'등록 노선 지연',
+    pushLines:'알림을 보낼 노선(여기서 등록한 노선만)', pushNone:'아직 등록하지 않았습니다', pushAddLine:'노선 추가',
+    pushTestLocal:'이 기기에서 표시 테스트', pushTestServer:'서버에서 보내는 테스트', pushServerNote:'서버 테스트는 최대 1~2분 정도면 도착합니다.',
+    pushShown:'이 기기에 알림을 표시했습니다. 표시되지 않으면 기기 알림 설정을 확인해 주세요.', pushSent:'전송을 요청했습니다. 1~2분 정도면 도착합니다.',
+    soundOffAlert:'알림음이 꺼져 있습니다. 먼저 켜 주세요.', soundFailAlert:'소리를 낼 수 없습니다. 화면을 다시 탭한 뒤 눌러 주세요.',
+    pipIos:'iPhone・iPad에서는 이 작은 창 표시를 쓸 수 없습니다. iPad의 「Split View / Slide Over」를 사용하세요.', pipPrep:'준비 중입니다. 다시 눌러 주세요.', pipPrepWait:'준비 중입니다. 몇 초 후 다시 눌러 주세요.',
+    pipFail:'iPhone・iPad에서는 이 작은 창 표시(화면 속 화면)를 쓸 수 없습니다. iOS 제한으로 동영상 외 화면은 작은 창으로 만들 수 없기 때문입니다.\n대신 iPad의 「Split View / Slide Over」를 사용하세요.\nPC Chrome・Edge에서는 쓸 수 있는 경우가 있습니다.\n',
+    pipNoSupport:'이 브라우저는 작은 창 표시를 지원하지 않습니다.', pipOpenFail:'작은 창을 열 수 없었습니다: ', fbNotSet:'Firebase가 설정되지 않았습니다.',
+    aiTranslating:'AI가 「{0}」로 번역 중…', aiAdded:'「{0}」를 추가했습니다(AI 번역)', aiAddFail:'추가할 수 없었습니다. Firebase AI Logic 설정과 언어명을 확인해 주세요.',
+    vadsNote1:'이 기기의 브라우저에만 저장됩니다. ', vadsNote1b:'다른 기기나 리모컨과 동기화되지 않습니다. 브라우저 데이터를 지우면 없어집니다. 역 표시를 연 이 기기에서 표시됩니다.',
+    vadsLimits:'{0}초까지・{1}MB까지・mp4(H.264) 권장. 소리 있게 재생합니다(화면을 한 번 탭한 뒤).', vadsPeriod:'표시 기간(비우면 항상 표시)',
+    vadsNone:'아직 없습니다', vadsAdd:'동영상 추가', vadsSec:'{0}초', vadsNoPeriod:'기간 없음', vadsOutPeriod:' (지금은 기간 외)', vadsOnly:'이 기기만', vadsDelConfirm:'이 동영상을 삭제할까요?', adding:'추가 중…',
+    remoteTitle:'리모컨', remoteNote:'다른 기기로 아래 QR을 읽거나, 리모컨 페이지에서 코드를 입력하세요.', remoteNewCode:'새 코드로 바꾸기',
+    adsTitle:'광고 이미지', adsNote:'전체 화면 표시에 지연・날씨와 함께 번갈아 나옵니다. 이미지는 자동으로 축소합니다.', adsAdd:'이미지 추가',
+    qrFail:'(QR을 만들 수 없었습니다. URL이나 코드를 사용하세요)', fbConnFail:'Firebase에 연결할 수 없습니다.',
+    codeConfirm:'지금 코드는 쓸 수 없게 됩니다. 괜찮을까요?', reloadNote:'페이지를 다시 불러온 뒤 다시 열어 주세요.', extNote:'※운행 정보・뉴스 본문은 일본어 그대로 표시될 수 있습니다.' },
+};
+for (const k of Object.keys(U2)) Object.assign(U[k], U2[k]);
 const u = k => (U[S.lang] || U.ja)[k] ?? U.ja[k] ?? k;
 const uf = (k, ...a) => a.reduce((s, v, i) => s.split(`{${i}}`).join(v), u(k));
 // 駅名のローマ字併記(駅ID由来。無ければ日本語のまま)
@@ -226,13 +406,13 @@ async function addAiLang(name) {
   name = name.trim(); if (!name) return;
   const id = 'ai:' + name;
   if (S.blangs.some(x => x.id === id)) return;
-  S.aiMsg = `AIが「${name}」に翻訳しています…`; mount();
+  S.aiMsg = uf('aiTranslating', name); mount();
   try {
     const causesEn = Object.fromEntries(CAUSES.map(c => [c.id, c.t.en]));
     const dict = await AI.buildDict(name, causesEn);
     const list = store.get('customLangs', []); list.push({ id, dict }); store.set('customLangs', list);
-    registerCustom(); S.blangs.push({ id, on: true }); savePrefs(); S.aiMsg = `「${dict.label}」を追加しました(AI翻訳)`;
-  } catch (e) { console.warn(e); S.aiMsg = '追加できませんでした。Firebase AI Logic の設定と言語名を確認してください。'; }
+    registerCustom(); S.blangs.push({ id, on: true }); savePrefs(); S.aiMsg = uf('aiAdded', dict.label);
+  } catch (e) { console.warn(e); S.aiMsg = u('aiAddFail'); }
   mount();
 }
 function delAiLang(id) {
@@ -249,7 +429,7 @@ function statusOf(id) {
   if (!S.data?.ok || !l?.cov || !S.data.sources?.includes('rti-giken')) return 'unknown';
   return 'normal';
 }
-const noteOf = (id, lang) => { const d = S.data?.lines?.[id]; if (!d) return ''; return lang === 'en' ? (d.te || causeText(d.t, 'en') || d.t || '') : (d.t || ''); };
+const noteOf = (id, lang) => { const d = S.data?.lines?.[id]; if (!d) return ''; if (lang === 'en') return d.te || causeText(d.t, 'en') || d.t || ''; if (lang === 'zh' || lang === 'ko') { const st = statusOf(id); return st === 'normal' ? tr(lang, 'allNormal') : sentence(lang, st, lineName(LINE_BY_ID[id], lang), causeText(d.t, lang)); } return d.t || ''; };
 // 区間: ODPTの範囲があればそれ、なければ文中の「○○〜△△間」。無ければ全線
 const sectionOf = id => {
   const d = S.data?.lines?.[id]; if (!d) return '';
@@ -272,8 +452,8 @@ const sectionIn = (id, lang) => {
 };
 const fmtTime = iso => { try { return new Date(iso).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const sorted = ids => [...ids].sort((a, b) => SEV[statusOf(a)] - SEV[statusOf(b)]);
-const lname = (l, lang = S.lang) => lang === 'ja' ? l.ja : (l.en || l.ja);
-const coName = l => companyName(l, S.lang === 'ja' ? 'ja' : 'en');
+const lname = (l, lang = S.lang) => lang === 'ja' ? l.ja : (lang === 'zh' || lang === 'ko') ? lineName(l, lang) : (l.en || l.ja);
+const coName = l => (S.lang === 'zh' || S.lang === 'ko') ? companyLabel(l.co, S.lang) : companyName(l, S.lang === 'ja' ? 'ja' : 'en');
 const pill = (s, lang = S.lang) => `<span class="pill s-${s}"><i>${STATUS_ICON[s]}</i>${esc(statusLabel(lang, s))}</span>`;
 const heart = id => `<button class="heart${S.favs.has(id) ? ' on' : ''}" data-fav="${id}" aria-label="${esc(S.favs.has(id) ? t('favDel') : t('favAdd'))}" aria-pressed="${S.favs.has(id)}">${icon('heart')}</button>`;
 
@@ -300,7 +480,7 @@ async function toggleFav(id) {
   paint();
 }
 // ---------- 画面骨格 ----------
-const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ['trains', 'pos', '走行位置'], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
+const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ['trains', 'pos', u('trains')], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
 function navHtml() {
   return `<nav class="nav ${S.desktop ? 'rail' : 'bar glass'}" aria-label="main">${NAV().map(([v, ic, lb]) =>
     `<button class="navitem${S.view === v ? ' on' : ''}" data-view="${v}"><span class="pillind">${icon(ic)}</span><span class="lb">${esc(lb)}</span></button>`).join('')}</nav>`;
@@ -328,7 +508,7 @@ function mount() {
 function homeView() {
   return `<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <section class="home">
-    <header class="top home-top"><button class="icon menubtn" data-menu="1" aria-label="メニュー" aria-expanded="false">${icon('menu')}</button><div class="homet"><p class="eyebrow">${esc(new Date().toLocaleDateString(S.lang === 'en' ? 'en-US' : 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p><h1>${esc(t('appTitle'))}</h1></div>${S.desktop ? langSeg() : ''}</header>
+    <header class="top home-top"><button class="icon menubtn" data-menu="1" aria-label="${esc(u('menu'))}" aria-expanded="false">${icon('menu')}</button><div class="homet"><p class="eyebrow">${esc(new Date().toLocaleDateString({ en:'en-US', zh:'zh-CN', ko:'ko-KR' }[S.lang] || 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p><h1>${esc(t('appTitle'))}</h1></div>${S.desktop ? langSeg() : ''}</header>
     <div id="homeSummary" class="glass card summary"></div>
     <h2 class="sec">${esc(t('favorites'))}</h2>
     <div id="homeFav" class="favgrid"></div>
@@ -364,7 +544,7 @@ function statusBanner() {
 
 // ---------- 運行情報(一覧・地図・操作型) ----------
 function statusView() {
-  const groups = Object.keys(GROUPS).map(g => `<button class="fchip${S.group === g ? ' on' : ''}" data-group="${g}">${esc(GROUPS[g][S.lang === 'en' ? 'en' : 'ja'])}</button>`).join('');
+  const groups = Object.keys(GROUPS).map(g => `<button class="fchip${S.group === g ? ' on' : ''}" data-group="${g}">${esc((g === 'jr' || g === 'metro' || g === 'private') ? t(g) : GROUPS[g][S.lang === 'ja' ? 'ja' : 'en'])}</button>`).join('');
   const toolbar = `<div class="toolbar"><div class="chips">${groups}<button class="fchip${S.only ? ' on' : ''}" data-only="1">${esc(t('delayedOnly'))}</button></div>
     <label class="search">${icon('search')}<input id="q" type="search" placeholder="${esc(t('search'))}" value="${esc(S.q)}" autocomplete="off"></label></div>`;
   if (S.desktop) {
@@ -389,11 +569,11 @@ function rowHtml(id) {
 function officialHtml(id) {
   const l = LINE_BY_ID[id]; if (!l) return '';
   const noData = !S.data?.lines?.[id];
-  if (l.co === 'jre') return `<div class="official"><h4>公式の運行情報</h4>${noData ? '<p class="note">この路線は、このアプリでは情報を取得できていません。公式でご確認ください。</p>' : ''}<a class="btn tonal" href="${officialUrl(l)}" target="_blank" rel="noopener noreferrer">この路線の公式運行情報(JR東日本)</a> <a class="btn" href="https://www.jreast.co.jp/t_i/" target="_blank" rel="noopener noreferrer">JR東日本 運行情報一覧</a></div>`;
-  if (l.co === 'keisei') return `<div class="official"><h4>京成電鉄の運行情報</h4><p class="note">京成電鉄は、ODPTに運行情報データがありません。公式Xの投稿を表示します(X公式の埋め込み。表示するとXのスクリプトを読み込みます)。</p>
-    <div class="xrow"><button class="btn tonal" data-xembed="keiseirailway">${S.xopen ? '投稿を閉じる' : '公式Xの投稿を表示'}</button><a class="btn" href="https://x.com/keiseirailway" target="_blank" rel="noopener noreferrer">Xで開く</a></div><p><a class="btn tonal" href="${officialUrl(l)}" target="_blank" rel="noopener noreferrer">京成電鉄 公式の運行情報</a></p><div id="xbox" class="xbox"></div></div>`;
-  const u = officialUrl(l);
-  return u ? `<div class="official"><h4>公式の運行情報</h4><a class="btn tonal" href="${u}" target="_blank" rel="noopener noreferrer">${esc(coName(l))} 公式の運行情報</a></div>` : '';
+  if (l.co === 'jre') return `<div class="official"><h4>${esc(u('officialInfo'))}</h4>${noData ? `<p class="note">${esc(u('officialNoData'))}</p>` : ''}<a class="btn tonal" href="${officialUrl(l)}" target="_blank" rel="noopener noreferrer">${esc(u('officialJrLine'))}</a> <a class="btn" href="https://www.jreast.co.jp/t_i/" target="_blank" rel="noopener noreferrer">${esc(u('officialJrList'))}</a></div>`;
+  if (l.co === 'keisei') return `<div class="official"><h4>${esc(u('keiseiInfo'))}</h4><p class="note">${esc(u('keiseiNote'))}</p>
+    <div class="xrow"><button class="btn tonal" data-xembed="keiseirailway">${esc(S.xopen ? u('xHide') : u('xShow'))}</button><a class="btn" href="https://x.com/keiseirailway" target="_blank" rel="noopener noreferrer">${esc(u('xOpen'))}</a></div><p><a class="btn tonal" href="${officialUrl(l)}" target="_blank" rel="noopener noreferrer">${esc(u('keiseiOfficial'))}</a></p><div id="xbox" class="xbox"></div></div>`;
+  const ou = officialUrl(l);
+  return ou ? `<div class="official"><h4>${esc(u('officialInfo'))}</h4><a class="btn tonal" href="${ou}" target="_blank" rel="noopener noreferrer">${esc(uf('officialOf', coName(l)))}</a></div>` : '';
 }
 function mountX() {
   const box = $('#xbox'); if (!box) return;
@@ -406,7 +586,7 @@ function mountX() {
 function detailHtml(id) {
   if (!id) return `<p class="hint">${esc(t('pickLine'))}</p>`;
   const l = LINE_BY_ID[id], s = statusOf(id), n = noteOf(id, S.lang);
-  return `<div class="dh" style="--c:${l.color}"><span class="bar"></span><div><small>${esc(coName(l))}</small><h3>${esc(lname(l))}</h3></div>${heart(id)}</div>${pill(s)}<h4>${esc(t('reason'))}</h4><p>${esc(n || t('noReason'))}</p>${unann(id) ? `<p class="note">${esc(S.lang === 'en' ? 'Cause: not announced by JR yet (delay estimated from train positions).' : '原因:JR未発表(列車の位置情報から遅れを判定しています)')}</p>` : ''}${officialHtml(id)}`;
+  return `<div class="dh" style="--c:${l.color}"><span class="bar"></span><div><small>${esc(coName(l))}</small><h3>${esc(lname(l))}</h3></div>${heart(id)}</div>${pill(s)}<h4>${esc(t('reason'))}</h4><p>${esc(n || t('noReason'))}</p>${unann(id) ? `<p class="note">${esc(u('unannNote'))}</p>` : ''}${officialHtml(id)}`;
 }
 
 function paintStatus() {
@@ -423,10 +603,10 @@ function boardItems() {
 // お知らせ: 運転見合わせ中の路線 + 気象庁の警報・注意報の見出し
 function newsItems() {
   const out = [];
-  for (const l of LINES) if (statusOf(l.id) === 'suspended' && (S.boardGroup === 'all' || l.grp === S.boardGroup)) out.push({ tag: '運転見合わせ', text: `${l.ja}は運転を見合わせています。`, cls: 'bad' });
-  for (const w of S.warn || []) if (w.text) out.push({ tag: `気象情報 ${w.n}`, text: `${w.text}(${new Date(w.at).getDate()}日${String(new Date(w.at).getHours()).padStart(2, '0')}:${String(new Date(w.at).getMinutes()).padStart(2, '0')}発表)`, cls: 'warn' });
+  for (const l of LINES) if (statusOf(l.id) === 'suspended' && (S.boardGroup === 'all' || l.grp === S.boardGroup)) out.push({ tag: u('suspended'), text: uf('suspDoing', lname(l)), cls: 'bad' });
+  for (const w of S.warn || []) if (w.text) out.push({ tag: uf('wxInfoTag', cityName(w.n)), text: `${wxText(w.text)}${uf('issuedAt', new Date(w.at).getDate(), String(new Date(w.at).getHours()).padStart(2, '0') + ':' + String(new Date(w.at).getMinutes()).padStart(2, '0'))}`, cls: 'warn' });
   const ok = new Set(S.newsOk || []);
-  for (const n of S.aiNews?.items || []) if (ok.has(n.id)) out.push({ tag: 'AI要約', text: `${n.title}: ${n.summary}`, cls: 'ai', ai: true });
+  for (const n of S.aiNews?.items || []) if (ok.has(n.id)) out.push({ tag: u('aiSummary'), text: `${n.title}: ${n.summary}`, cls: 'ai', ai: true });
   return out;
 }
 // 振替輸送: 運行情報の文章に「振替輸送」とある路線(自動) + リモコンで手動指定した路線
@@ -439,14 +619,14 @@ function furiItems() {
     const t = noteOf(l.id, 'ja'), auto = FURI_RE.test(t || ''), man = S.furi.includes(l.id);
     if (!auto && !man) continue;
     const sent = (t || '').split(/(?<=。)/).find(x => FURI_RE.test(x));
-    out.push({ id: l.id, l, text: auto && sent ? sent.trim() : `${l.ja}では、振替輸送を実施しています。詳しくは各社の案内をご確認ください。`, man });
+    out.push({ id: l.id, l, text: auto && sent ? sent.trim() : uf('furiDoing', lname(l)), man });
   }
   return out;
 }
 const furiTick = () => furiItems().map(f => `＜${esc(f.l.ja)}振替輸送＞ ${esc(f.text)}`);
 function furiPage() {
   const it = furiItems().slice(0, 6);
-  return `<div class="pnl wxd"><div class="pbody"><small class="psec">振替輸送のお知らせ</small><ul class="newsl">${it.map(f => `<li class="warn"><b>${esc(f.l.ja)}</b><span>${esc(f.text)}</span></li>`).join('')}</ul><small class="src">出典: 各社の運行情報${it.some(f => f.man) ? '、駅係員の設定' : ''}</small></div></div>`;
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">${esc(u('furiTitle'))}</small><ul class="newsl">${it.map(f => `<li class="warn"><b>${esc(lname(f.l))}</b><span>${esc(f.text)}</span></li>`).join('')}</ul><small class="src">${esc(u('furiSrc'))}${it.some(f => f.man) ? esc(u('furiSrcStaff')) : ''}</small></div></div>`;
 }
 const newsTick = () => newsItems().filter(n => !n.ai).map(n => n.cls === 'bad' ? `＜<em class="tk-bad">${esc(n.tag)}</em>＞ ${esc(n.text)}` : `＜${esc(n.tag)}＞ ${esc(n.text)}`);
 // 下の流れる文章(HTML)。＜＞の中の状態の文字だけを色付けする: 運転見合わせは赤の点滅、遅延は橙(点滅なし)
@@ -460,7 +640,7 @@ const adStrip = () => { const a = adNow(); return a ? `<div class="adstrip"><img
 const wxWrap = html => `<div id="bleft" class="pgrid wxpage${adNow() ? ' hasad' : ''}">${html}${adStrip()}</div>`;
 function newsPage() {
   const it = newsItems().slice(0, 6);
-  return `<div class="pnl wxd"><div class="pbody"><small class="psec">お知らせ ・ 運転見合わせと気象情報</small><ul class="newsl">${it.map(n => `<li class="${n.cls}"><b>${esc(n.tag)}</b><span>${esc(n.text)}</span></li>`).join('')}</ul>${it.some(n => n.ai) ? `<small class="src">AI要約(誤りを含む場合があります)。出典: ${esc((S.aiNews?.sources || []).slice(0, 4).map(x => x.t).filter(Boolean).join(' / '))}</small>${S.aiNews?.entry ? `<iframe class="gse" sandbox srcdoc="${esc(S.aiNews.entry)}" title="Google検索"></iframe>` : ''}` : ''}<small class="src">出典: 気象庁${it.some(n => n.ai) ? '、Google検索' : ''}</small></div></div>`;
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">${esc(u('newsTitle'))}</small><ul class="newsl">${it.map(n => `<li class="${n.cls}"><b>${esc(n.tag)}</b><span>${esc(n.text)}</span></li>`).join('')}</ul>${it.some(n => n.ai) ? `<small class="src">${esc(u('aiNote'))}${esc((S.aiNews?.sources || []).slice(0, 4).map(x => x.t).filter(Boolean).join(' / '))}</small>${S.aiNews?.entry ? `<iframe class="gse" sandbox srcdoc="${esc(S.aiNews.entry)}" title="${esc(u('gsearch'))}"></iframe>` : ''}` : ''}<small class="src">${esc(it.some(n => n.ai) ? u('srcJmaG') : u('sourceJma'))}</small></div></div>`;
 }
 function boardPages() {
   const ids = boardItems(), pages = [];
@@ -474,9 +654,9 @@ function boardPages() {
   return pages;
 }
 function boardView() {
-  const gs = ['all', ...Object.keys(GROUPS)].map(g => `<button class="fchip${S.boardGroup === g ? ' on' : ''}" data-bgroup="${g}">${esc(g === 'all' ? t('all') : GROUPS[g][S.lang === 'en' ? 'en' : 'ja'])}</button>`).join('');
+  const gs = ['all', ...Object.keys(GROUPS)].map(g => `<button class="fchip${S.boardGroup === g ? ' on' : ''}" data-bgroup="${g}">${esc(g === 'all' ? t('all') : (g === 'jr' || g === 'metro' || g === 'private') ? t(g) : GROUPS[g][S.lang === 'ja' ? 'ja' : 'en'])}</button>`).join('');
   return `${topbar(t('board'))}<div class="boardctl"><div class="chips">${gs}</div><div class="bbtns">
-    <button class="icon" data-b="prev" aria-label="prev">${icon('prev')}</button><button class="icon" data-b="play" aria-label="play/pause">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="next">${icon('next')}</button><button class="icon" data-b="full" aria-label="fullscreen">${icon('full')}</button>${`<button class="icon" data-b="sound" aria-label="通知音" title="通知音のオン・オフ">${icon(SND.isOn() ? 'bell' : 'bellx')}</button><button class="icon" data-b="vads" aria-label="動画広告" title="動画広告(この端末のみ)">${icon('film')}</button><button class="icon" data-b="pip" aria-label="ピクチャーインピクチャー" title="小窓で表示">${icon('pip')}</button>`}<button class="icon" data-b="remote" aria-label="remote" title="リモコン・広告">${icon('cast')}</button></div></div>
+    <button class="icon" data-b="prev" aria-label="${esc(u('bPrev'))}">${icon('prev')}</button><button class="icon" data-b="play" aria-label="${esc(u('bPlay'))}">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="${esc(u('bNext'))}">${icon('next')}</button><button class="icon" data-b="full" aria-label="${esc(u('bFull'))}">${icon('full')}</button>${`<button class="icon" data-b="sound" aria-label="${esc(u('bSound'))}" title="${esc(u('bSoundTitle'))}">${icon(SND.isOn() ? 'bell' : 'bellx')}</button><button class="icon" data-b="vads" aria-label="${esc(u('bVads'))}" title="${esc(u('bVadsTitle'))}">${icon('film')}</button><button class="icon" data-b="pip" aria-label="${esc(u('bPip'))}" title="${esc(u('bPipTitle'))}">${icon('pip')}</button>`}<button class="icon" data-b="remote" aria-label="${esc(u('bRemote'))}" title="${esc(u('bRemoteTitle'))}">${icon('cast')}</button></div></div>
     <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright" hidden></div><div id="bfoot" class="bfoot"></div></div>`;
 }
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
@@ -510,7 +690,7 @@ function tickerHtml(id) {
   if (s === 'other') return `${tag('お知らせ')}${esc(l.ja)}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
   return `${tag(unann(id) ? '一部列車遅延' : '遅延', 'tk-warn')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}一部列車に遅れが出ています。`;
 }
-const logo = (co, id) => { const svg = symbolSvg(id); return svg ? `<span class="psym">${svg}</span>` : `<span class="plogo"><b>${esc((companyLabel(co, 'ja') || '?')[0])}</b></span>`; };
+const logo = (co, id) => { const svg = symbolSvg(id); return svg ? `<span class="psym">${svg}</span>` : `<span class="plogo"><b>${esc((companyLabel(co, S.lang === 'ja' ? 'ja' : S.lang) || '?')[0])}</b></span>`; };
 const PIC = {
   delay: '<svg viewBox="0 0 48 48"><path d="M24 4 L46 43 H2 Z" fill="#ff7a00" stroke="#ff7a00" stroke-width="3" stroke-linejoin="round"/><path d="M24 16 L35 36 H13 Z" fill="#fff"/></svg>',
   suspended: '<svg viewBox="0 0 48 48"><path d="M8 8 L40 40 M40 8 L8 40" stroke="#e60012" stroke-width="9" stroke-linecap="butt" fill="none"/></svg>',
@@ -573,29 +753,29 @@ function trainDiagram(id, orient) {
     const pos = `${x.at * H + H / 2}px`, off = `${6 + x.k * 34}px`;
     const bad = x.d >= 5 ? 'bad' : x.d >= 1 ? 'warn' : '';
     const st = orient === 'h' ? `left:${pos};${x.dir > 0 ? 'top' : 'bottom'}:${off}` : `top:${pos};${x.dir > 0 ? 'left' : 'right'}:${off}`;
-    return `<span class="trm${x.between ? ' mv' : ''}" style="${st}" title="${esc(l.ja)} ${esc(x.no)}">${icon('train')}${x.d >= 1 ? `<b class="trd ${bad}">+${x.d}分</b>` : ''}</span>`;
+    return `<span class="trm${x.between ? ' mv' : ''}" style="${st}" title="${esc(lname(l))} ${esc(x.no)}">${icon('train')}${x.d >= 1 ? `<b class="trd ${bad}">${esc(uf('delayPlus', x.d))}</b>` : ''}</span>`;
   };
-  const side = d => loop ? (d > 0 ? '内回り' : '外回り') : `${d > 0 ? L[n - 1] : L[0]}方面`;
-  const names = L.map((nm, i) => `<span class="trn" style="${orient === 'h' ? `left:${i * H}px;width:${H}px` : `top:${i * H}px;height:${H}px`}"><i></i><em>${esc(nm)}</em></span>`).join('');
-  const head = `<div class="trhead"><span>${orient === 'h' ? '上' : '左'}: ${esc(side(-1))}</span><span>${orient === 'h' ? '下' : '右'}: ${esc(side(1))}</span></div>`;
+  const side = d => loop ? (d > 0 ? u('inner') : u('outer')) : uf('boundSide', stName(d > 0 ? L[n - 1] : L[0]));
+  const names = L.map((nm, i) => `<span class="trn" style="${orient === 'h' ? `left:${i * H}px;width:${H}px` : `top:${i * H}px;height:${H}px`}"><i></i><em>${esc(stName(nm))}</em></span>`).join('');
+  const head = `<div class="trhead"><span>${esc(orient === 'h' ? u('sideTop') : u('sideLeft'))}: ${esc(side(-1))}</span><span>${esc(orient === 'h' ? u('sideBottom') : u('sideRight'))}: ${esc(side(1))}</span></div>`;
   return `${head}<div class="trwrap ${orient === 'h' ? 'trh' : 'trv'}" style="--c:${l.color};${orient === 'h' ? `width:${n * H}px` : `height:${n * H}px`}"><div class="trs"></div>${names}<div class="trl a">${tr.filter(x => x.dir < 0).map(mark).join('')}</div><div class="trl b">${tr.filter(x => x.dir > 0).map(mark).join('')}</div></div>`;
 }
 function trainsBody() {
-  if (!S.pos) return '<p class="note">走行位置を読み込み中…</p>';
-  if (!S.net) return `<p class="note">${S.netLoading ? '路線のデータを読み込み中…' : '路線のデータがまだありません(取得後に使えます)。'}</p>`;
+  if (!S.pos) return `<p class="note">${esc(u('trainsLoading'))}</p>`;
+  if (!S.net) return `<p class="note">${esc(S.netLoading ? u('netLoading') : u('noStationData'))}</p>`;
   const ids = posLines();
-  if (!ids.length) return '<p class="note">いま表示できる走行位置がありません(データの取得後に出ます)。</p>';
+  if (!ids.length) return `<p class="note">${esc(u('posNone'))}</p>`;
   if (!ids.includes(S.pLine)) S.pLine = ids.includes('jr-yamanote') ? 'jr-yamanote' : ids[0];
   const cnt = id => (S.pos.lines[id] || []).length, at = new Date(S.pos.at);
   const groups = {}; ids.forEach(id => (groups[coName(LINE_BY_ID[id])] ||= []).push(id));
-  const sel = `<select id="trSel" aria-label="路線">${Object.entries(groups).map(([c, a]) => `<optgroup label="${esc(c)}">${a.map(id => `<option value="${id}"${id === S.pLine ? ' selected' : ''}>${esc(LINE_BY_ID[id].ja)}(${cnt(id)}本)</option>`).join('')}</optgroup>`).join('')}</select>`;
+  const sel = `<select id="trSel" aria-label="${esc(u('line'))}">${Object.entries(groups).map(([c, a]) => `<optgroup label="${esc(c)}">${a.map(id => `<option value="${id}"${id === S.pLine ? ' selected' : ''}>${esc(lname(LINE_BY_ID[id]))}(${esc(uf('trainCount', cnt(id)))})</option>`).join('')}</optgroup>`).join('')}</select>`;
   const orient = store.get('torient', 'v');
-  return `<div class="trbar">${sel}<div class="seg" role="group" aria-label="向き"><button data-torient="v" class="${orient === 'v' ? 'on' : ''}">縦</button><button data-torient="h" class="${orient === 'h' ? 'on' : ''}">横</button></div></div>
-    <p class="note">${cnt(S.pLine)}本が走行中。${isNaN(at) ? '' : `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} 時点`}(1分ごとに更新。最大5分ほど遅れて反映されます)</p>
+  return `<div class="trbar">${sel}<div class="seg" role="group" aria-label="${esc(u('orient'))}"><button data-torient="v" class="${orient === 'v' ? 'on' : ''}">${esc(u('vert'))}</button><button data-torient="h" class="${orient === 'h' ? 'on' : ''}">${esc(u('horiz'))}</button></div></div>
+    <p class="note">${esc(uf('trainsCount', cnt(S.pLine)))}${isNaN(at) ? '' : esc(uf('asOf', String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0')))}${esc(u('trainsNote2'))}</p>
     <div class="trscroll${orient === 'h' ? ' h' : ''}">${trainDiagram(S.pLine, orient)}</div>
-    <p class="note">丸い印が列車です。「+5分」は遅れ。位置データを公開している会社(JR東日本・都営・横浜市営・京王・東武・京急)の路線だけ出ます。京急は遅れの分数は出ません。直通運転や支線は、この路線の駅だけを表示します。</p>`;
+    <p class="note">${esc(u('trainsNote'))}</p>`;
 }
-function trainsView() { loadNet(); if (!S.pos) loadPos(); return `${topbar('走行位置')}<div class="trview"><div id="trbody">${trainsBody()}</div></div>`; }
+function trainsView() { loadNet(); if (!S.pos) loadPos(); return `${topbar(u('trains'))}<div class="trview"><div id="trbody">${trainsBody()}</div></div>`; }
 function paintTrains() { const b = $('#trbody'); if (b) { const sc = b.querySelector('.trscroll'), top = sc?.scrollTop, left = sc?.scrollLeft; b.innerHTML = trainsBody(); const n = b.querySelector('.trscroll'); if (n && sc) { n.scrollTop = top; n.scrollLeft = left; } } }
 function weatherView() {
   const warn = (S.warn || []).filter(w => w.text);
@@ -622,7 +802,7 @@ function normalCompanies() {
   }
   const rows = Object.entries(by).map(([co, ls]) => {
     const syms = [...new Set(ls.map(l => symbolSvg(l.id)).filter(Boolean))].slice(0, 3).map(v => `<span class="psym">${v}</span>`).join('') || logo(co, ls[0].id);
-    return `<li>${syms}<b>${esc(companyLabel(co, 'ja'))}</b><small>${ls.length}路線</small></li>`;
+    return `<li>${syms}<b>${esc(companyLabel(co, 'ja'))}</b><small>${esc(uf('linesCount', ls.length))}</small></li>`;
   }).join('');
   return rows ? `<ul class="pnorm">${rows}</ul>` : '';
 }
@@ -727,7 +907,7 @@ function drawPip(cv) {
     g.fillStyle = l.color || '#888'; g.fillRect(x + 2, y + 2, 14, h);
     g.textBaseline = 'top'; g.fillStyle = '#111'; g.font = `700 44px ${F}`; g.fillText(l.ja, x + 34, y + 16, w - 50);
     g.fillStyle = COL[st] || '#ff7a00'; g.font = `700 38px ${F}`; g.fillText(stLabel('ja', st, id), x + 34, y + 76, w - 50);
-    g.fillStyle = '#333'; g.font = `400 26px ${F}`; g.fillText(causeIn(id, 'ja') ? '原因: ' + causeIn(id, 'ja') : '', x + 34, y + 130, w - 50);
+    g.fillStyle = '#333'; g.font = `400 26px ${F}`; g.fillText(causeIn(id, 'ja') ? boardText(S.lang, 'cause') + ': ' + causeIn(id, S.lang === 'ja' ? 'ja' : S.lang) : '', x + 34, y + 130, w - 50);
   });
   // 下の流れる文字
   g.fillStyle = '#0a0a0a'; g.fillRect(0, H - 90, W, 90);
@@ -757,14 +937,14 @@ function pipPrep() {
 }
 function startPip() {
   if (document.pictureInPictureElement) { document.exitPictureInPicture().catch(() => {}); return; }
-  const v = pipVideo; if (!v) { pipPrep(); alert(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iPhone・iPadでは、この小窓表示は使えません。iPadの「Split View / Slide Over」をお使いください。' : '準備中です。もう一度押してください。'); return; }
-  if (v.readyState < 1) { alert('準備中です。数秒後にもう一度押してください。'); return; }
+  const v = pipVideo; if (!v) { pipPrep(); alert(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? u('pipIos') : u('pipPrep')); return; }
+  if (v.readyState < 1) { alert(u('pipPrepWait')); return; }
   try {
     window.__pipAc?.resume?.();
     if (v.webkitSupportsPresentationMode?.('picture-in-picture') && v.webkitSetPresentationMode) { v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture'); pipActive = true; }
-    else if (v.requestPictureInPicture) v.requestPictureInPicture().then(() => { pipActive = true; }).catch(e => { alert('iPhone・iPadでは、この小窓表示(ピクチャーインピクチャー)は使えません。iOSの制限で、動画以外の画面は小窓にできないためです。\n代わりに、iPadの「Split View / Slide Over」(画面を分けて別のアプリと並べる機能)をお使いください。\nPCのChrome・Edgeでは使える場合があります。\n(' + (e.message || e) + ')'); });
-    else alert('このブラウザは小窓表示に対応していません。');
-  } catch (e) { alert('小窓を開けませんでした: ' + (e.message || e)); }
+    else if (v.requestPictureInPicture) v.requestPictureInPicture().then(() => { pipActive = true; }).catch(e => { alert(u('pipFail') + '(' + (e.message || e) + ')'); });
+    else alert(u('pipNoSupport'));
+  } catch (e) { alert(u('pipOpenFail') + (e.message || e)); }
 }
 let stepT = 0;
 function boardStep(d = 1) {
@@ -793,7 +973,7 @@ let hostCode = '', hostOn = false, lastCmd = null, firstSnap = true, hostT = 0;
 const bcode = () => { let c = ''; try { c = localStorage.getItem('bcode') || ''; } catch {} if (!RM.validCode(c)) { c = RM.newCode(); try { localStorage.setItem('bcode', c); } catch {} } return c; };
 function hostState() {
   return { page: S.pageInfo || '', playing: !!S.boardPlay, kinds: S.kinds, group: S.boardGroup, lang: S.boardLang % plow().length,
-    langs: plow().map(l => LANG_LABEL[l] || l), furi: S.furi, snd: { on: SND.isOn(), ready: SND.ready() }, lines: LINES.map(l => ({ id: l.id, n: l.ja })), groups: [{ id: 'all', n: 'すべて' }, ...Object.keys(GROUPS).map(k => ({ id: k, n: GROUPS[k].ja }))] };
+    langs: plow().map(l => LANG_LABEL[l] || l), furi: S.furi, snd: { on: SND.isOn(), ready: SND.ready() }, lines: LINES.map(l => ({ id: l.id, n: lname(l) })), groups: [{ id: 'all', n: 'すべて' }, ...Object.keys(GROUPS).map(k => ({ id: k, n: GROUPS[k].ja }))] };
 }
 function hostPush() { if (hostOn) RM.pushState(hostCode, hostState()).catch(() => {}); }
 async function startHost() {
@@ -823,45 +1003,45 @@ async function startHost() {
 async function openVideoAds() {
   await loadVads();
   const m = document.createElement('div'); m.className = 'rmodal';
-  m.innerHTML = `<div class="rbox"><button class="ib rx" aria-label="閉じる">✕</button><h3>動画広告</h3>
-    <p class="note"><b>この端末のブラウザにだけ保存されます。</b>他の端末やリモコンとは同期されません。ブラウザのデータを消すと無くなります。表示するのは、駅表示を開いたこの端末です。</p>
-    <p class="note">${LA.MAX_SEC}秒まで・${LA.MAX_MB}MBまで・mp4(H.264)がおすすめ。音ありで再生します(画面を一度タップしたあと)。</p>
-    <div class="vrow"><label>表示の期間(空欄なら常に表示)<br><input type="date" class="vfrom"> 〜 <input type="date" class="vto"></label></div>
-    <div class="radlist vlist"></div><input type="file" accept="video/*" hidden class="vfile"><button class="btn tonal" data-vadd>動画を追加</button><p class="err verr"></p></div>`;
+  m.innerHTML = `<div class="rbox"><button class="ib rx" aria-label="${esc(u('close'))}">✕</button><h3>${esc(u('bVads'))}</h3>
+    <p class="note"><b>${esc(u('vadsNote1'))}</b>${esc(u('vadsNote1b'))}</p>
+    <p class="note">${esc(uf('vadsLimits', LA.MAX_SEC, LA.MAX_MB))}</p>
+    <div class="vrow"><label>${esc(u('vadsPeriod'))}<br><input type="date" class="vfrom"> 〜 <input type="date" class="vto"></label></div>
+    <div class="radlist vlist"></div><input type="file" accept="video/*" hidden class="vfile"><button class="btn tonal" data-vadd>${esc(u('vadsAdd'))}</button><p class="err verr"></p></div>`;
   document.body.appendChild(m);
-  const paint = () => { m.querySelector('.vlist').innerHTML = (S.vads || []).map(v => `<div class="vitem"><b>${esc(v.name)}</b><small>${Math.round(v.dur)}秒 ・ ${(v.size / 1048576).toFixed(1)}MB ・ ${v.from || v.to ? `${esc(v.from || '')}〜${esc(v.to || '')}` : '期間なし'}${LA.active(v) ? '' : ' (いまは期間外)'}</small><span class="vbadge">この端末のみ</span><button data-vdel="${esc(v.id)}">削除</button></div>`).join('') || '<small>まだありません</small>'; };
+  const paint = () => { m.querySelector('.vlist').innerHTML = (S.vads || []).map(v => `<div class="vitem"><b>${esc(v.name)}</b><small>${esc(uf('vadsSec', Math.round(v.dur)))} ・ ${(v.size / 1048576).toFixed(1)}MB ・ ${v.from || v.to ? `${esc(v.from || '')}〜${esc(v.to || '')}` : esc(u('vadsNoPeriod'))}${LA.active(v) ? '' : esc(u('vadsOutPeriod'))}</small><span class="vbadge">${esc(u('vadsOnly'))}</span><button data-vdel="${esc(v.id)}">${esc(u('del'))}</button></div>`).join('') || `<small>${esc(u('vadsNone'))}</small>`; };
   paint();
   m.addEventListener('click', async e => {
     if (e.target === m || e.target.closest('.rx')) return m.remove();
     if (e.target.closest('[data-vadd]')) return m.querySelector('.vfile').click();
-    const d = e.target.closest('[data-vdel]'); if (d && confirm('この動画を削除しますか?')) { await LA.remove(d.dataset.vdel); URL.revokeObjectURL(vurl[d.dataset.vdel]); delete vurl[d.dataset.vdel]; await loadVads(); paint(); }
+    const d = e.target.closest('[data-vdel]'); if (d && confirm(u('vadsDelConfirm'))) { await LA.remove(d.dataset.vdel); URL.revokeObjectURL(vurl[d.dataset.vdel]); delete vurl[d.dataset.vdel]; await loadVads(); paint(); }
   });
   m.querySelector('.vfile').addEventListener('change', async e => {
     const er = m.querySelector('.verr'); er.textContent = '';
-    for (const f of e.target.files) { try { er.textContent = '追加中…'; await LA.add(f, m.querySelector('.vfrom').value, m.querySelector('.vto').value); er.textContent = ''; await loadVads(); paint(); } catch (x) { er.textContent = x.message || String(x); } }
+    for (const f of e.target.files) { try { er.textContent = u('adding'); await LA.add(f, m.querySelector('.vfrom').value, m.querySelector('.vto').value); er.textContent = ''; await loadVads(); paint(); } catch (x) { er.textContent = x.message || String(x); } }
     e.target.value = '';
   });
 }
 async function openRemote() {
-  if (!RM.configured) return alert('Firebaseが未設定です。');
+  if (!RM.configured) return alert(u('fbNotSet'));
   startHost();
   const code = hostCode || bcode(), url = new URL(`remote.html?c=${code}`, location.href).href;
   const m = document.createElement('div'); m.className = 'rmodal';
-  m.innerHTML = `<div class="rbox"><button class="ib rx" aria-label="閉じる">✕</button><h3>リモコン</h3>
-    <p>別の端末で下のQRを読み取るか、リモコンのページでコードを入力します。</p>
+  m.innerHTML = `<div class="rbox"><button class="ib rx" aria-label="${esc(u('close'))}">✕</button><h3>${esc(u('remoteTitle'))}</h3>
+    <p>${esc(u('remoteNote'))}</p>
     <div class="rcode">${code}</div><div class="rqr"></div><p><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>
-    <button class="btn tonal" data-rnew>新しいコードにする</button>
-    <h3>広告画像</h3><p class="note">全画面の表示に、遅延・天気と一緒に切り替えて出ます。画像は自動で縮小します。</p>
-    <div class="radlist"></div><input type="file" accept="image/*" multiple hidden class="rfile"><button class="btn tonal" data-radd>画像を追加</button><p class="err rerr"></p></div>`;
+    <button class="btn tonal" data-rnew>${esc(u('remoteNewCode'))}</button>
+    <h3>${esc(u('adsTitle'))}</h3><p class="note">${esc(u('adsNote'))}</p>
+    <div class="radlist"></div><input type="file" accept="image/*" multiple hidden class="rfile"><button class="btn tonal" data-radd>${esc(u('adsAdd'))}</button><p class="err rerr"></p></div>`;
   document.body.appendChild(m);
-  RM.qrSvg(url).then(v => { m.querySelector('.rqr').innerHTML = v; }).catch(() => { m.querySelector('.rqr').textContent = '(QRを作れませんでした。URLかコードを使ってください)'; });
-  const paintAds = () => { m.querySelector('.radlist').innerHTML = S.ads.map(a => `<span class="rad"><img src="${a.d}" alt=""><button data-rdel="${esc(a.id)}">削除</button></span>`).join('') || '<small>まだありません</small>'; };
+  RM.qrSvg(url).then(v => { m.querySelector('.rqr').innerHTML = v; }).catch(() => { m.querySelector('.rqr').textContent = u('qrFail'); });
+  const paintAds = () => { m.querySelector('.radlist').innerHTML = S.ads.map(a => `<span class="rad"><img src="${a.d}" alt=""><button data-rdel="${esc(a.id)}">${esc(u('del'))}</button></span>`).join('') || `<small>${esc(u('vadsNone'))}</small>`; };
   paintAds();
   let un = null; const close = () => { un && un(); m.remove(); };
-  RM.watchAds(hostCode, list => { if (list) { S.ads = list; paintAds(); } }).then(u => { un = u; }).catch(() => { m.querySelector('.rerr').textContent = 'Firebaseに接続できません。'; });
+  RM.watchAds(hostCode, list => { if (list) { S.ads = list; paintAds(); } }).then(u => { un = u; }).catch(() => { m.querySelector('.rerr').textContent = u('fbConnFail'); });
   m.addEventListener('click', async e => {
     if (e.target === m || e.target.closest('.rx')) return close();
-    if (e.target.closest('[data-rnew]')) { if (confirm('今のコードは使えなくなります。よろしいですか?')) { try { localStorage.setItem('bcode', RM.newCode()); } catch {} close(); alert('ページを再読み込みしてから、もう一度開いてください。'); location.reload(); } return; }
+    if (e.target.closest('[data-rnew]')) { if (confirm(u('codeConfirm'))) { try { localStorage.setItem('bcode', RM.newCode()); } catch {} close(); alert(u('reloadNote')); location.reload(); } return; }
     if (e.target.closest('[data-radd]')) return m.querySelector('.rfile').click();
     const d = e.target.closest('[data-rdel]'); if (d) RM.delAd(hostCode, d.dataset.rdel);
   });
@@ -1263,36 +1443,36 @@ const applyTheme = v => { const r = document.documentElement; v === 'auto' ? r.r
 applyTheme(THEME());
 function pushBox() {
   const p = PUSH.loadPrefs(), on = p.on;
-  const sw = (k, n) => `<button class="fchip${p[k] ? ' on' : ''}" data-pushopt="${k}">${n}: ${p[k] ? 'オン' : 'オフ'}</button>`;
-  return `<div class="groupbox"><div class="gl col"><span>プッシュ通知(アプリを閉じていても届きます)</span>
-    <small>地震(関東・震度3以上)、気象警報・注意報(関東)、登録した路線の遅延・運転見合わせをお知らせします。iPhone・iPadは「ホーム画面に追加」したアプリから使えます。</small>
-    <div class="chips"><button class="btn ${on ? 'tonal' : 'filled'}" data-push="${on ? 'off' : 'on'}">${on ? '通知をオフにする' : '通知をオンにする'}</button></div>
-    ${on ? `<div class="chips">${sw('quake', '地震')}${sw('warn', '警報・注意報')}${sw('delay', '登録路線の遅延')}</div>
-    <small>通知を出す路線(ここで登録した路線だけ)</small>
-    <div class="chips">${p.lines.map(id => `<button class="fchip on" data-pushdel="${esc(id)}">${esc(LINE_BY_ID[id]?.ja || id)} ✕</button>`).join('') || '<small>まだ登録していません</small>'}</div>
-    <div class="addlang"><select id="pushSel" aria-label="路線">${LINES.map(l => `<option value="${l.id}">${esc(companyName(l) + ' ' + l.ja)}</option>`).join('')}</select><button class="btn tonal" data-push="add">路線を追加</button></div>
-    <div class="chips"><button class="btn tonal" data-push="tl">この端末で表示テスト</button><button class="btn tonal" data-push="ts">サーバーから送るテスト</button></div>
-    <small>サーバーからのテストは、最大1〜2分ほどで届きます。</small>` : ''}
+  const sw = (k, n) => `<button class="fchip${p[k] ? ' on' : ''}" data-pushopt="${k}">${esc(n)}: ${esc(p[k] ? u('on') : u('off'))}</button>`;
+  return `<div class="groupbox"><div class="gl col"><span>${esc(u('pushTitle'))}</span>
+    <small>${esc(u('pushNote'))}</small>
+    <div class="chips"><button class="btn ${on ? 'tonal' : 'filled'}" data-push="${on ? 'off' : 'on'}">${esc(on ? u('pushOff') : u('pushOn'))}</button></div>
+    ${on ? `<div class="chips">${sw('quake', u('pushQuake'))}${sw('warn', u('pushWarn'))}${sw('delay', u('pushDelay'))}</div>
+    <small>${esc(u('pushLines'))}</small>
+    <div class="chips">${p.lines.map(id => `<button class="fchip on" data-pushdel="${esc(id)}">${esc(LINE_BY_ID[id] ? lname(LINE_BY_ID[id]) : id)} ✕</button>`).join('') || `<small>${esc(u('pushNone'))}</small>`}</div>
+    <div class="addlang"><select id="pushSel" aria-label="${esc(u('line'))}">${LINES.map(l => `<option value="${l.id}">${esc(coName(l) + ' ' + lname(l))}</option>`).join('')}</select><button class="btn tonal" data-push="add">${esc(u('pushAddLine'))}</button></div>
+    <div class="chips"><button class="btn tonal" data-push="tl">${esc(u('pushTestLocal'))}</button><button class="btn tonal" data-push="ts">${esc(u('pushTestServer'))}</button></div>
+    <small>${esc(u('pushServerNote'))}</small>` : ''}
     <small class="err" id="pushMsg">${esc(S.pushMsg || '')}</small></div></div>`;
 }
 function settingsView() {
-  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>画面の明るさ</span><div class="seg" role="group" aria-label="画面の明るさ">${[['auto', '自動'], ['light', 'ライト'], ['dark', 'ダーク']].map(([k, n]) => `<button data-themeset="${k}" class="${THEME() === k ? 'on' : ''}">${n}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
+  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>${esc(u('theme'))}</span><div class="seg" role="group" aria-label="${esc(u('theme'))}">${[['auto', u('themeAuto')], ['light', u('themeLight')], ['dark', u('themeDark')]].map(([k, n]) => `<button data-themeset="${k}" class="${THEME() === k ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
   <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
-  <div class="groupbox"><div class="gl col"><span>デモモード(ダミーデータで表示を確認)</span><div class="chips">${[['off', '実データ'], ['delay', '遅延'], ['suspend', '運転見合わせ'], ['normal', '全線平常'], ['quake', '地震']].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${n}</button>`).join('')}</div></div>
-  <div class="gl"><span>地震情報の自動表示(関東・震度3以上)</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${S.quakeOn ? 'オン' : 'オフ'}</button></div></div>
-  <div class="groupbox"><div class="gl"><span>鉄道会社が発表していない遅延も表示<br><small>列車の位置データだけで判定した遅延(原因は「〇〇未発表」。位置データを公開している会社のみ)</small></span><button class="switch${S.showUnann ? ' on' : ''}" role="switch" aria-checked="${S.showUnann}" data-unann="1"><i></i></button></div></div>
-  <div class="groupbox"><div class="gl col"><span>駅表示の言語(下段・上段は常に日本語)</span><small>オンの言語が順番に切り替わります。▲▼で順番を変更</small></div>${langRows()}</div>
-  ${AI.aiAvailable ? `<div class="groupbox"><div class="gl"><span>AI翻訳で原因文を補う<br><small>辞書にない案内文だけを、下段の言語へAIが翻訳(誤訳の可能性あり・「AI」と表示)</small></span><button class="switch${S.aiText ? ' on' : ''}" role="switch" aria-checked="${S.aiText}" data-aitext="1"><i></i></button></div>
-  <div class="gl col"><span>好きな言語を追加(AI)</span><div class="addlang"><input id="aiLangName" placeholder="例: Español / Français / हिन्दी / Tagalog" aria-label="言語名"><button class="btn tonal" data-addlang="1">追加</button></div><small>${esc(S.aiMsg || '固定文言をAIがまとめて翻訳し、この端末に保存します')}</small></div></div>` : '<div class="groupbox"><div class="gl col"><span>AI翻訳(Firebase AI Logic)</span><small>Firebaseを設定すると、好きな言語の追加と、案内文のAI翻訳が使えます</small></div></div>'}
-  <div class="groupbox"><div class="gl"><span>動画広告(この端末のみ)<br><small>音あり・30秒まで・表示期間を設定できます。他の端末とは同期されません</small></span><button class="btn tonal" data-b="vads">開く</button></div></div>
-  <div class="groupbox"><div class="gl"><span>通知音<br><small>地震・警報・注意報・運転見合わせが出たときに鳴ります(画面を一度タップすると有効になります)</small></span><span class="setbtns"><button class="btn tonal" data-b="sound">オン/オフ</button><button class="btn tonal" data-soundtest="1">テスト再生</button></span></div></div>
-  <div class="groupbox"><div class="gl"><span>駅表示のリモコンと広告画像<br><small>別の端末から操作するコード・QR、全画面に出す広告画像の追加と削除</small></span><button class="btn tonal" data-b="remote">開く</button></div></div>
-  <p class="credit">運行情報: 公共交通オープンデータセンター(東京都交通局・横浜市交通局・首都圏新都市鉄道・東京メトロ・JR東日本ほか) / 地震情報: P2P地震情報 / 天気: 気象庁 / 営業キロ・駅名データ: <a href="https://kippu-navi.com/" target="_blank" rel="noopener">きっぷナビ</a>(JR時刻表を参照)</p>`;
+  <div class="groupbox"><div class="gl col"><span>${esc(u('demoMode'))}</span><div class="chips">${[['off', u('demoReal')], ['delay', u('demoDelay')], ['suspend', u('demoSuspend')], ['normal', u('demoNormal')], ['quake', u('demoQuake')]].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${esc(n)}</button>`).join('')}</div></div>
+  <div class="gl"><span>${esc(u('quakeAuto'))}</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${esc(S.quakeOn ? u('on') : u('off'))}</button></div></div>
+  <div class="groupbox"><div class="gl"><span>${esc(u('unannShow'))}<br><small>${esc(u('unannShowNote'))}</small></span><button class="switch${S.showUnann ? ' on' : ''}" role="switch" aria-checked="${S.showUnann}" data-unann="1"><i></i></button></div></div>
+  <div class="groupbox"><div class="gl col"><span>${esc(u('boardLangs'))}</span><small>${esc(u('boardLangsNote'))}</small></div>${langRows()}</div>
+  ${AI.aiAvailable ? `<div class="groupbox"><div class="gl"><span>${esc(u('aiCause'))}<br><small>${esc(u('aiCauseNote'))}</small></span><button class="switch${S.aiText ? ' on' : ''}" role="switch" aria-checked="${S.aiText}" data-aitext="1"><i></i></button></div>
+  <div class="gl col"><span>${esc(u('aiAddLang'))}</span><div class="addlang"><input id="aiLangName" placeholder="例: Español / Français / हिन्दी / Tagalog" aria-label="${esc(u('langName'))}"><button class="btn tonal" data-addlang="1">${esc(u('add'))}</button></div><small>${esc(S.aiMsg || u('aiAddNote'))}</small></div></div>` : `<div class="groupbox"><div class="gl col"><span>${esc(u('aiOffTitle'))}</span><small>${esc(u('aiOffNote'))}</small></div></div>`}
+  <div class="groupbox"><div class="gl"><span>${esc(u('vadsSet'))}<br><small>${esc(u('vadsSetNote'))}</small></span><button class="btn tonal" data-b="vads">${esc(u('open'))}</button></div></div>
+  <div class="groupbox"><div class="gl"><span>${esc(u('soundSet'))}<br><small>${esc(u('soundSetNote'))}</small></span><span class="setbtns"><button class="btn tonal" data-b="sound">${esc(u('soundOnOff'))}</button><button class="btn tonal" data-soundtest="1">${esc(u('soundTest'))}</button></span></div></div>
+  <div class="groupbox"><div class="gl"><span>${esc(u('remoteSet'))}<br><small>${esc(u('remoteSetNote'))}</small></span><button class="btn tonal" data-b="remote">${esc(u('open'))}</button></div></div>
+  <p class="credit">${esc(u('credit'))}<a href="https://kippu-navi.com/" target="_blank" rel="noopener">${esc(u('creditLink'))}</a>${esc(u('creditTail'))}</p>`;
 }
 function langRows() {
-  return `<ul class="langlist">${S.blangs.map((x, i) => `<li><span class="ln">${esc(LANG_LABEL[x.id] || x.id)}${(x.id in EXTRA && EXTRA[x.id].mt !== false) || ['ko', 'mn', 'az'].includes(x.id) || x.id.startsWith('ai:') ? '<small>機械翻訳</small>' : ''}</span>
-    <button class="ib" data-lmove="${i}:-1" aria-label="上へ"${i === 0 ? ' disabled' : ''}>▲</button><button class="ib" data-lmove="${i}:1" aria-label="下へ"${i === S.blangs.length - 1 ? ' disabled' : ''}>▼</button>
-    ${x.id.startsWith('ai:') ? `<button class="ib" data-ldel="${esc(x.id)}" aria-label="削除">✕</button>` : ''}<button class="switch${x.on ? ' on' : ''}" role="switch" aria-checked="${x.on}" aria-label=""${esc(LANG_LABEL[x.id] || x.id)}" data-ltoggle="${i}"><i></i></button></li>`).join('')}</ul>`;
+  return `<ul class="langlist">${S.blangs.map((x, i) => `<li><span class="ln">${esc(LANG_LABEL[x.id] || x.id)}${(x.id in EXTRA && EXTRA[x.id].mt !== false) || ['ko', 'mn', 'az'].includes(x.id) || x.id.startsWith('ai:') ? `<small>${esc(u('mt'))}</small>` : ''}</span>
+    <button class="ib" data-lmove="${i}:-1" aria-label="${esc(u('moveUp'))}"${i === 0 ? ' disabled' : ''}>▲</button><button class="ib" data-lmove="${i}:1" aria-label="${esc(u('moveDown'))}"${i === S.blangs.length - 1 ? ' disabled' : ''}>▼</button>
+    ${x.id.startsWith('ai:') ? `<button class="ib" data-ldel="${esc(x.id)}" aria-label="${esc(u('del'))}">✕</button>` : ''}<button class="switch${x.on ? ' on' : ''}" role="switch" aria-checked="${x.on}" aria-label=""${esc(LANG_LABEL[x.id] || x.id)}" data-ltoggle="${i}"><i></i></button></li>`).join('')}</ul>`;
 }
 function savePrefs() {
   store.set('blangs', S.blangs); store.set('showUnann', S.showUnann);
@@ -1329,8 +1509,8 @@ document.addEventListener('click', async e => {
         if (a === 'on') { await PUSH.enable(); say(''); mount(); }
         else if (a === 'off') { await PUSH.disable(); say(''); mount(); }
         else if (a === 'add') { const p = PUSH.loadPrefs(), id = $('#pushSel').value; if (!p.lines.includes(id)) p.lines.push(id); await PUSH.sync(p); mount(); }
-        else if (a === 'tl') { await PUSH.testLocal(); say('この端末に通知を出しました。表示されない場合は、端末の通知設定を確認してください。'); }
-        else if (a === 'ts') { await PUSH.testServer(); say('送信を依頼しました。1〜2分ほどで届きます。'); }
+        else if (a === 'tl') { await PUSH.testLocal(); say(u('pushShown')); }
+        else if (a === 'ts') { await PUSH.testServer(); say(u('pushSent')); }
       } catch (err) { say(err.message || String(err)); }
     })();
     return;
@@ -1352,7 +1532,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-rtoptdone]'))) { S.rtOpt.via = $('#rtVia')?.value.trim() || ''; S.rtOpt.stay = +($('#rtStay')?.value || 60); S.rtOpt.viaDep = $('#rtViaDep')?.value || ''; saveRtOpt(); S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') S.rtOpt.arr = $('#rtDep')?.value || ''; else S.rtDep = $('#rtDep')?.value || ''; saveRtOpt(); mount(); return renderRtOut(); }
   if ((x = g('[data-rtoptclose]')) && (x.tagName === 'BUTTON' || !e.target.closest('[data-rtoptpanel]'))) { const sh = $('#rtOptSheet'); if (sh) sh.innerHTML = ''; return; }
   if ((x = g('[data-rswap]'))) { const a = $('#rtFrom').value; $('#rtFrom').value = $('#rtTo').value; $('#rtTo').value = a; S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; return renderRtOut(); }
-  if ((x = g('[data-soundtest]'))) { SND.unlock(); if (!SND.isOn()) alert('通知音がオフです。先にオンにしてください。'); else if (!SND.play('advisory')) alert('音を出せません。画面をもう一度タップしてから押してください。'); return; }
+  if ((x = g('[data-soundtest]'))) { SND.unlock(); if (!SND.isOn()) alert(u('soundOffAlert')); else if (!SND.play('advisory')) alert(u('soundFailAlert')); return; }
   if ((x = g('[data-rgo]'))) { S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') { S.rtOpt.arr = $('#rtDep')?.value || ''; saveRtOpt(); } else S.rtDep = $('#rtDep')?.value || ''; return renderRtOut(); }
   if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, S.rt.from, S.rt.to); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.view = 'myroute'; mount(); } return; }
   if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.view = 'route'; return mount(); }
@@ -1383,7 +1563,7 @@ document.addEventListener('click', async e => {
     else if (b === 'play') { S.boardPlay = !S.boardPlay; mount(); }
     else if (b === 'remote') openRemote();
     else if (b === 'pip') startPip();
-    else if (b === 'sound') { SND.setOn(!SND.isOn()); SND.unlock(); if (x.classList.contains('icon')) x.innerHTML = icon(SND.isOn() ? 'bell' : 'bellx'); if (SND.isOn()) { if (!SND.play('advisory')) alert('音を出せません。画面をもう一度タップしてから押してください。'); } }
+    else if (b === 'sound') { SND.setOn(!SND.isOn()); SND.unlock(); if (x.classList.contains('icon')) x.innerHTML = icon(SND.isOn() ? 'bell' : 'bellx'); if (SND.isOn()) { if (!SND.play('advisory')) alert(u('soundFailAlert')); } }
     else if (b === 'vads') openVideoAds();
     else if (b === 'full') { const el = $('#board'); const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches; if (document.fullscreenElement) document.exitFullscreen(); else if (S.pseudoFs) { S.pseudoFs = false; el?.classList.remove('fs', 'pseudo'); } else if (standalone || !el?.requestFullscreen) { S.pseudoFs = true; el?.classList.add('fs', 'pseudo'); } else el.requestFullscreen(); }
     return;
@@ -1429,7 +1609,7 @@ function showQuake(e) {
   SND.play('quake');
   $('#quake')?.remove(); clearTimeout(quakeTimer);
   const d = document.createElement('div'); d.id = 'quake'; d.className = 'quake'; d.setAttribute('role', 'alert');
-  d.innerHTML = `<div class="qk-box">${quakeHtml(e)}<button class="qk-x" data-qclose="1">閉じる</button></div>`;
+  d.innerHTML = `<div class="qk-box">${quakeHtml(e, S.lang)}<button class="qk-x" data-qclose="1">${esc(u('close'))}</button></div>`;
   placeQuake(d);
   quakeTimer = setTimeout(() => d.remove(), 15 * 60_000);
 }
@@ -1458,10 +1638,10 @@ refreshWarn(); setInterval(refreshWarn, 5 * 60_000);
 // ---------- ハンバーガーメニュー(ホーム) ----------
 function openMenu() {
   closeMenu();
-  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ['trains', 'pos', '走行位置'], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
+  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ['trains', 'pos', u('trains')], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
     .map(([v, ic, n]) => `<button class="mi${S.view === v ? ' on' : ''}" data-view="${v}" data-mclose="1">${icon(ic)}<span>${esc(n)}</span></button>`).join('');
   const d = document.createElement('div'); d.id = 'menu'; d.className = 'menu';
-  d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="メニュー"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="閉じる">${icon('close')}</button></div>${items}<div class="mlang">${langSeg()}</div></nav>`;
+  d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="${esc(u('menu'))}"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="${esc(u('close'))}">${icon('close')}</button></div>${items}<div class="mlang">${langSeg()}</div></nav>`;
   document.body.appendChild(d);
   document.querySelector('.menubtn')?.setAttribute('aria-expanded', 'true');
 }
