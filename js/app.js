@@ -60,6 +60,145 @@ const DATA_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data
 const BOARD_MS = 9000;
 
 const t = k => tr(S.lang, k);
+// ルート検索・マイルート・天気のUI文言(日本語/English/中文/한국어)。
+// 駅名・路線名はローマ字併記まで(中国語・韓国語表記は作らない)。
+const U = {
+  ja: { route:'ルート検索', myroute:'マイルート', weather:'天気', loadingStations:'駅のデータを読み込み中…', noStationData:'駅のデータがまだありません(取得後に使えます)。',
+    fromPh:'出発駅', toPh:'到着駅', swap:'入れ替え', timeSpec:'時刻指定', dep:'出発', arr:'到着', arrWish:'到着希望', depTime:'出発時刻', blankNote:'空欄なら所要時間のみ',
+    options:'オプション', viaPrefix:'経由', search:'検索', rtNote:'乗換え回数と駅数が少ない経路を探します。所要時間は駅数からの目安です。同じ名前の駅は乗換えできるとみなします。急行・直通は考慮していません。',
+    stationAirport:'駅/空港', moreLines:'他{0}路線', myCreate:'マイルートを作る(路線を選ぶ)', myNamePh:'名前(例: 通勤)', name:'名前', line:'路線', addLine:'路線を追加', save:'保存',
+    myEmpty:'まだありません。「ルート検索」の結果から保存するか、下で路線を選んで作れます。', searchThis:'この区間を検索', del:'削除', remove:'外す', saveMy:'マイルートに保存', myDefault:'マイルート',
+    mode_best:'最適な経路', mode_transfers:'乗換回数が少ない', mode_walk:'徒歩が少ない', mode_wheelchair:'車椅子対応', mode_cheap:'料金が安い', mode_fast:'最も到着が早い', mode_simple:'わかりやすい経路', mode_slow:'ゆっくり乗り換え',
+    sub_wheelchair:'階段ではなくエレベーターを使う', sub_simple:'乗換えが少なく、主要路線を通る', sub_slow:'乗換えに約10分の余裕を見る',
+    note_walk:'徒歩距離のデータが未対応のため、乗換え回数が少ない経路で代替しています。', note_wheelchair:'バリアフリー情報が未対応のため、乗換え回数が少ない経路で代替しています。エレベーターの有無は各駅でご確認ください。',
+    note_slow:'乗換え1回あたり約10分の余裕を見て所要時間・到着目安を計算しています。', cheapNote:'この区間は運賃が計算できない(会社をまたぐ等)ため、最適な経路を表示しています。',
+    rtOptions:'経路オプション', close:'閉じる', viaTitle:'途中でご飯(経由駅)', viaStation:'経由駅', viaPh:'例: 池袋(空欄なら経由なし)', viaDep:'経由駅を出発', stay:'滞在時間', stayMin:'約{0}分',
+    viaNote:'経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。', searchWith:'この条件で検索',
+    departure:'出発', transfer:'乗換え', wait:'待ち約{0}分', stopsMin:'{0}駅・約{1}分', showMid:'途中{0}駅を表示', hideMid:'途中駅を隠す', arrival:'到着', midAria:'途中{0}駅を表示・非表示',
+    suspended:'運転見合わせ', delayMax:'最大約{0}分の遅れ', delayUnknown:'遅れあり(遅れ時間は未公表)', delayWord:'遅れ',
+    specDep:'出発指定', nextTrain:'次の電車', stayEst:'滞在後の目安', noDepData:'発時刻データなし', arrCalc:'到着希望から逆算', viaDepCalc:'経由駅出発から逆算', viaDepSpec:'経由駅出発指定',
+    duration:'所要', about:'約', min:'分', depSuffix:'発', arrSuffix:'着', arrEst:'{0}・到着は目安', noDepText:'発時刻は時刻表データ未対応', durationOnly:'所要時間のみ表示しています',
+    stopsTransfers:'{0}駅 ・ 乗換え{1}回', delayIncl:'遅れ込み 約{0}分', gmaps:'Googleマップで開く', badgeNext:'次の電車 {0}発', badgeDep:'{0}発',
+    noteNone:'この出発駅・路線は時刻表データ未対応のため、発時刻は表示していません。所要時間は駅数からの目安です。', notePlan:'発時刻は指定時刻または出発駅の時刻表(次の電車)に基づきます。所要時間・到着時刻は駅数からの目安です。',
+    notFound:'経路が見つかりませんでした。駅名を候補から選んでください({0}はデータにありません)。', legTitle:'{0}区間目 {1} → {2}', affected:'影響あり', altRoute:'迂回ルート(影響のある路線を避ける)',
+    altNone:'影響のある路線を避けた迂回ルートは見つかりませんでした。', stayAt:'{0}で約{1}分滞在', stayTimes:'({0}着 → {1}発の目安)', total:'合計 約{0}分(滞在約{1}分込み・目安)',
+    timeNoteArr:'{0}着の希望から逆算した出発目安です(所要時間は駅数からの目安計算で、時刻表に基づくものではありません)。', timeNoteArrStay:'{0}着の希望から、滞在約{1}分込みで逆算した出発目安です(所要時間は駅数からの目安計算です)。',
+    viaDepEarly:'経由駅の出発時刻が、到着目安より前になっています。時刻を見直してください。', viaDepLate:'経由駅を{0}に出発すると、到着は約{1}で希望時刻を過ぎる目安です。',
+    boundFor:'{0}行', depFrom:'{0}発', weekday:'平日', holiday:'土休日', diaNote:'{0}ダイヤ・祝日は未判定',
+    fare:'運賃', fareLoading:'運賃: 取得中、または未対応です。', fareNASection:'運賃: この区間は未対応です。', fareAdult:'大人 きっぷ {0}円 / IC {1}円', fareCross:'運賃: 会社をまたぐ経路は未対応です。',
+    fareNoJr:'運賃: JRの運賃データが未設定です。', fareNA:'運賃: この区間は未対応です(101km以上など)。', fareJr:'JR東日本・大人・2026/3改定後 きっぷ {0}円', fareIc:' / IC {0}円', fareSpecial:'(特定運賃)',
+    warnings:'気象警報・注意報', todayTomorrow:'今日と明日', weekly:'週間天気', wxLoading:'天気を読み込み中です…', wxSource:'出典: 気象庁。今日の気温は、夕方以降は発表されません。',
+    kantoWx:'関東の天気', kantoTT:'関東の天気 ・ 今日と明日', kantoWeekly:'関東の週間天気(上: 最高気温 / 下: 最低気温 ℃)', today:'今日', tomorrow:'明日', pop:'降水確率', minMax:'最低/最高', sourceJma:'出典: 気象庁',
+    tokyoHigh:'最高{0}℃' },
+  en: { route:'Route search', myroute:'My routes', weather:'Weather', loadingStations:'Loading station data…', noStationData:'Station data is not available yet.',
+    fromPh:'From station', toPh:'To station', swap:'Swap', timeSpec:'Time', dep:'Depart', arr:'Arrive', arrWish:'Arrive by', depTime:'Departure time', blankNote:'Leave blank for duration only',
+    options:'Options', viaPrefix:'Via', search:'Search', rtNote:'Finds a route with few transfers and stops. Times are estimated from the number of stops. Stations with the same name are treated as transferable. Express and through services are not considered.',
+    stationAirport:'Stations', moreLines:'+{0} more lines', myCreate:'Create a route (choose lines)', myNamePh:'Name (e.g. Commute)', name:'Name', line:'Line', addLine:'Add line', save:'Save',
+    myEmpty:'None yet. Save from a route search result, or build one below.', searchThis:'Search this section', del:'Delete', remove:'Remove', saveMy:'Save to My routes', myDefault:'My route',
+    mode_best:'Best route', mode_transfers:'Fewest transfers', mode_walk:'Less walking', mode_wheelchair:'Wheelchair accessible', mode_cheap:'Cheapest fare', mode_fast:'Earliest arrival', mode_simple:'Easy-to-understand route', mode_slow:'Relaxed transfers',
+    sub_wheelchair:'Use elevators instead of stairs', sub_simple:'Few transfers, major lines', sub_slow:'Allow about 10 min per transfer',
+    note_walk:'Walking-distance data is not available, so a route with fewer transfers is shown instead.', note_wheelchair:'Accessibility data is not available, so a route with fewer transfers is shown instead. Please check elevator availability at each station.',
+    note_slow:'Duration and arrival are estimated allowing about 10 minutes per transfer.', cheapNote:'Fares cannot be calculated for this section (e.g. across companies), so the best route is shown.',
+    rtOptions:'Route options', close:'Close', viaTitle:'Stop over for a meal (via station)', viaStation:'Via station', viaPh:'e.g. Ikebukuro (blank = no stopover)', viaDep:'Leave via station at', stay:'Stay', stayMin:'About {0} min',
+    viaNote:'Get off at the via station and continue after your stay. Setting a departure time from the via station fixes the restart time (takes priority over stay length).', searchWith:'Search with these options',
+    departure:'Depart', transfer:'Transfer', wait:'Wait ~{0} min', stopsMin:'{0} stops · ~{1} min', showMid:'Show {0} stops', hideMid:'Hide stops', arrival:'Arrive', midAria:'Show or hide {0} intermediate stops',
+    suspended:'Suspended', delayMax:'Delays up to ~{0} min', delayUnknown:'Delayed (delay time not announced)', delayWord:'Delayed',
+    specDep:'Specified departure', nextTrain:'Next train', stayEst:'Estimate after stay', noDepData:'No departure data', arrCalc:'Back-calculated from arrival', viaDepCalc:'Back-calculated from via departure', viaDepSpec:'Specified via departure',
+    duration:'Duration', about:'~', min:'min', depSuffix:' dep', arrSuffix:' arr', arrEst:'{0} · arrival is an estimate', noDepText:'No timetable data for departure time', durationOnly:'Showing duration only',
+    stopsTransfers:'{0} stops · {1} transfers', delayIncl:'~{0} min incl. delay', gmaps:'Open in Google Maps', badgeNext:'Next train {0}', badgeDep:'Dep {0}',
+    noteNone:'No timetable data for this station/line, so no departure time is shown. Duration is estimated from the number of stops.', notePlan:'Departure is based on the specified time or the station timetable (next train). Duration and arrival are estimates from the number of stops.',
+    notFound:'No route found. Please choose station names from the suggestions ({0} not in the data).', legTitle:'Leg {0}: {1} → {2}', affected:'affected', altRoute:'Detour (avoiding affected lines)',
+    altNone:'No detour avoiding the affected lines was found.', stayAt:'Stay about {1} min at {0}', stayTimes:'(arr {0} → dep {1}, estimate)', total:'Total ~{0} min (incl. ~{1} min stay, estimate)',
+    timeNoteArr:'Departure estimate back-calculated from your {0} arrival (duration estimated from stops, not from a timetable).', timeNoteArrStay:'Departure estimate back-calculated from your {0} arrival including a ~{1} min stay (duration estimated from stops).',
+    viaDepEarly:'The via-station departure is before the estimated arrival. Please check the times.', viaDepLate:'Leaving the via station at {0} gives an estimated arrival of {1}, past your desired time.',
+    boundFor:'for {0}', depFrom:'from {0}', weekday:'Weekday', holiday:'Weekend/holiday', diaNote:'{0} timetable · holidays not judged',
+    fare:'Fare', fareLoading:'Fare: loading or not supported.', fareNASection:'Fare: not supported for this section.', fareAdult:'Adult: ticket ¥{0} / IC ¥{1}', fareCross:'Fare: routes across companies are not supported.',
+    fareNoJr:'Fare: JR fare data is not set.', fareNA:'Fare: not supported for this section (e.g. over 101 km).', fareJr:'JR East, adult, after Mar 2026 revision: ticket ¥{0}', fareIc:' / IC ¥{0}', fareSpecial:' (special fare)',
+    warnings:'Weather warnings / advisories', todayTomorrow:'Today & tomorrow', weekly:'Weekly forecast', wxLoading:'Loading weather…', wxSource:'Source: Japan Meteorological Agency. Today\u2019s temperatures are not announced after the evening.',
+    kantoWx:'Kanto weather', kantoTT:'Kanto weather · Today & tomorrow', kantoWeekly:'Kanto weekly forecast (top: high / bottom: low °C)', today:'Today', tomorrow:'Tomorrow', pop:'Rain %', minMax:'Low/High', sourceJma:'Source: JMA',
+    tokyoHigh:'High {0}°C' },
+  zh: { route:'路线搜索', myroute:'我的路线', weather:'天气', loadingStations:'正在加载车站数据…', noStationData:'车站数据尚未就绪。',
+    fromPh:'出发站', toPh:'到达站', swap:'交换', timeSpec:'时间指定', dep:'出发', arr:'到达', arrWish:'希望到达', depTime:'出发时间', blankNote:'留空则只显示所需时间',
+    options:'选项', viaPrefix:'经由', search:'搜索', rtNote:'查找换乘次数和站数较少的路线。所需时间按站数估算。同名车站视为可换乘。不考虑快车和直通运行。',
+    stationAirport:'车站', moreLines:'另有{0}条线路', myCreate:'创建我的路线（选择线路）', myNamePh:'名称（例：通勤）', name:'名称', line:'线路', addLine:'添加线路', save:'保存',
+    myEmpty:'尚无路线。可从路线搜索结果保存，或在下方选择线路创建。', searchThis:'搜索此区间', del:'删除', remove:'移除', saveMy:'保存到我的路线', myDefault:'我的路线',
+    mode_best:'最佳路线', mode_transfers:'换乘最少', mode_walk:'步行较少', mode_wheelchair:'无障碍（轮椅）', mode_cheap:'票价便宜', mode_fast:'最早到达', mode_simple:'易懂路线', mode_slow:'从容换乘',
+    sub_wheelchair:'使用电梯而非楼梯', sub_simple:'换乘少，走主要线路', sub_slow:'每次换乘预留约10分钟',
+    note_walk:'暂无步行距离数据，改以换乘较少的路线代替。', note_wheelchair:'暂无无障碍信息，改以换乘较少的路线代替。电梯情况请在各站确认。',
+    note_slow:'按每次换乘预留约10分钟计算所需时间和到达估算。', cheapNote:'此区间无法计算票价（跨公司等），显示最佳路线。',
+    rtOptions:'路线选项', close:'关闭', viaTitle:'中途吃饭（经由站）', viaStation:'经由站', viaPh:'例：池袋（留空则不经由）', viaDep:'从经由站出发', stay:'停留时间', stayMin:'约{0}分钟',
+    viaNote:'在经由站下车，停留后继续显示后续路线。填写「从经由站出发」可固定再出发时间（优先于停留时间）。', searchWith:'按此条件搜索',
+    departure:'出发', transfer:'换乘', wait:'等待约{0}分钟', stopsMin:'{0}站・约{1}分钟', showMid:'显示中间{0}站', hideMid:'隐藏中间站', arrival:'到达', midAria:'显示或隐藏中间{0}站',
+    suspended:'暂停运行', delayMax:'最长约延误{0}分钟', delayUnknown:'有延误（延误时间未公布）', delayWord:'延误',
+    specDep:'指定出发', nextTrain:'下一班车', stayEst:'停留后估算', noDepData:'无出发时刻数据', arrCalc:'按希望到达倒推', viaDepCalc:'按经由站出发倒推', viaDepSpec:'指定经由站出发',
+    duration:'所需时间', about:'约', min:'分钟', depSuffix:'出发', arrSuffix:'到达', arrEst:'{0}・到达为估算', noDepText:'无时刻表数据，无法显示出发时刻', durationOnly:'仅显示所需时间',
+    stopsTransfers:'{0}站 ・ 换乘{1}次', delayIncl:'含延误约{0}分钟', gmaps:'在 Google 地图中打开', badgeNext:'下一班 {0}出发', badgeDep:'{0}出发',
+    noteNone:'该出发站・线路暂无时刻表数据，不显示出发时刻。所需时间按站数估算。', notePlan:'出发时刻基于指定时间或出发站时刻表（下一班车）。所需时间和到达时刻按站数估算。',
+    notFound:'未找到路线。请从候选里选择站名（{0}不在数据中）。', legTitle:'第{0}段 {1} → {2}', affected:'受影响', altRoute:'绕行路线（避开受影响线路）',
+    altNone:'未找到避开受影响线路的绕行路线。', stayAt:'在{0}停留约{1}分钟', stayTimes:'（{0}到达 → {1}出发，估算）', total:'合计约{0}分钟（含停留约{1}分钟，估算）',
+    timeNoteArr:'按{0}到达的希望倒推的出发估算（所需时间按站数估算，非基于时刻表）。', timeNoteArrStay:'按{0}到达的希望、含约{1}分钟停留倒推的出发估算（所需时间按站数估算）。',
+    viaDepEarly:'经由站出发时刻早于到达估算，请检查时间。', viaDepLate:'若{0}从经由站出发，预计约{1}到达，超过希望时刻。',
+    boundFor:'开往{0}', depFrom:'{0}出发', weekday:'平日', holiday:'周末/节假日', diaNote:'{0}时刻表・节假日未判定',
+    fare:'票价', fareLoading:'票价：加载中或暂不支持。', fareNASection:'票价：此区间暂不支持。', fareAdult:'成人 车票 {0}日元 / IC {1}日元', fareCross:'票价：跨公司路线暂不支持。',
+    fareNoJr:'票价：JR票价数据未设置。', fareNA:'票价：此区间暂不支持（101km以上等）。', fareJr:'JR东日本・成人・2026年3月修订后 车票 {0}日元', fareIc:' / IC {0}日元', fareSpecial:'（特定票价）',
+    warnings:'气象警报・注意报', todayTomorrow:'今天和明天', weekly:'一周天气', wxLoading:'正在加载天气…', wxSource:'来源：日本气象厅。今天的气温在傍晚以后不再发布。',
+    kantoWx:'关东天气', kantoTT:'关东天气 ・ 今天和明天', kantoWeekly:'关东一周天气（上：最高气温 / 下：最低气温 ℃）', today:'今天', tomorrow:'明天', pop:'降水概率', minMax:'最低/最高', sourceJma:'来源：日本气象厅',
+    tokyoHigh:'最高{0}℃' },
+  ko: { route:'경로 검색', myroute:'내 경로', weather:'날씨', loadingStations:'역 데이터를 불러오는 중…', noStationData:'역 데이터가 아직 없습니다.',
+    fromPh:'출발역', toPh:'도착역', swap:'바꾸기', timeSpec:'시간 지정', dep:'출발', arr:'도착', arrWish:'도착 희망', depTime:'출발 시간', blankNote:'비우면 소요 시간만 표시',
+    options:'옵션', viaPrefix:'경유', search:'검색', rtNote:'환승 횟수와 역 수가 적은 경로를 찾습니다. 소요 시간은 역 수 기준의 추정치입니다. 같은 이름의 역은 환승 가능한 것으로 봅니다. 급행·직통은 고려하지 않습니다.',
+    stationAirport:'역', moreLines:'외 {0}개 노선', myCreate:'내 경로 만들기(노선 선택)', myNamePh:'이름(예: 통근)', name:'이름', line:'노선', addLine:'노선 추가', save:'저장',
+    myEmpty:'아직 없습니다. 경로 검색 결과에서 저장하거나 아래에서 노선을 골라 만들 수 있습니다.', searchThis:'이 구간 검색', del:'삭제', remove:'제거', saveMy:'내 경로에 저장', myDefault:'내 경로',
+    mode_best:'최적 경로', mode_transfers:'환승 최소', mode_walk:'도보 적게', mode_wheelchair:'휠체어 대응', mode_cheap:'요금 저렴', mode_fast:'가장 빠른 도착', mode_simple:'알기 쉬운 경로', mode_slow:'여유로운 환승',
+    sub_wheelchair:'계단 대신 엘리베이터 사용', sub_simple:'환승이 적고 주요 노선 경유', sub_slow:'환승마다 약 10분 여유',
+    note_walk:'도보 거리 데이터가 없어 환승이 적은 경로로 대체합니다.', note_wheelchair:'배리어프리 정보가 없어 환승이 적은 경로로 대체합니다. 엘리베이터 유무는 각 역에서 확인해 주세요.',
+    note_slow:'환승 1회당 약 10분의 여유를 보고 소요 시간·도착 추정을 계산합니다.', cheapNote:'이 구간은 요금을 계산할 수 없어(회사 간 이동 등) 최적 경로를 표시합니다.',
+    rtOptions:'경로 옵션', close:'닫기', viaTitle:'중간에 식사(경유역)', viaStation:'경유역', viaPh:'예: 이케부쿠로(비우면 경유 없음)', viaDep:'경유역 출발', stay:'체류 시간', stayMin:'약 {0}분',
+    viaNote:'경유역에서 내려 체류한 뒤 이어지는 경로를 표시합니다. 「경유역 출발」을 넣으면 재출발 시간을 고정할 수 있습니다(체류 시간보다 우선).', searchWith:'이 조건으로 검색',
+    departure:'출발', transfer:'환승', wait:'대기 약 {0}분', stopsMin:'{0}역・약 {1}분', showMid:'중간 {0}역 표시', hideMid:'중간역 숨기기', arrival:'도착', midAria:'중간 {0}역 표시·숨기기',
+    suspended:'운행 중단', delayMax:'최대 약 {0}분 지연', delayUnknown:'지연 있음(지연 시간 미발표)', delayWord:'지연',
+    specDep:'출발 지정', nextTrain:'다음 열차', stayEst:'체류 후 추정', noDepData:'출발 시각 데이터 없음', arrCalc:'도착 희망에서 역산', viaDepCalc:'경유역 출발에서 역산', viaDepSpec:'경유역 출발 지정',
+    duration:'소요', about:'약 ', min:'분', depSuffix:' 출발', arrSuffix:' 도착', arrEst:'{0}・도착은 추정', noDepText:'시간표 데이터가 없어 출발 시각을 표시할 수 없음', durationOnly:'소요 시간만 표시 중',
+    stopsTransfers:'{0}역 ・ 환승 {1}회', delayIncl:'지연 포함 약 {0}분', gmaps:'Google 지도에서 열기', badgeNext:'다음 열차 {0} 출발', badgeDep:'{0} 출발',
+    noteNone:'이 출발역·노선은 시간표 데이터가 없어 출발 시각을 표시하지 않습니다. 소요 시간은 역 수 기준 추정입니다.', notePlan:'출발 시각은 지정 시간 또는 출발역 시간표(다음 열차) 기준입니다. 소요 시간·도착 시각은 역 수 기준 추정입니다.',
+    notFound:'경로를 찾지 못했습니다. 역명을 후보에서 선택해 주세요({0}은(는) 데이터에 없습니다).', legTitle:'{0}구간 {1} → {2}', affected:'영향 있음', altRoute:'우회 경로(영향 있는 노선 회피)',
+    altNone:'영향 있는 노선을 피한 우회 경로를 찾지 못했습니다.', stayAt:'{0}에서 약 {1}분 체류', stayTimes:'({0} 도착 → {1} 출발 추정)', total:'합계 약 {0}분(체류 약 {1}분 포함・추정)',
+    timeNoteArr:'{0} 도착 희망에서 역산한 출발 추정입니다(소요 시간은 역 수 기준 추정으로 시간표 기반이 아닙니다).', timeNoteArrStay:'{0} 도착 희망에서 체류 약 {1}분을 포함해 역산한 출발 추정입니다(소요 시간은 역 수 기준 추정).',
+    viaDepEarly:'경유역 출발 시간이 도착 추정보다 빠릅니다. 시간을 확인해 주세요.', viaDepLate:'경유역을 {0}에 출발하면 도착은 약 {1}로 희망 시간을 넘을 추정입니다.',
+    boundFor:'{0}행', depFrom:'{0} 출발', weekday:'평일', holiday:'토·휴일', diaNote:'{0} 시간표・공휴일 미판정',
+    fare:'요금', fareLoading:'요금: 불러오는 중이거나 미지원입니다.', fareNASection:'요금: 이 구간은 미지원입니다.', fareAdult:'성인 승차권 {0}엔 / IC {1}엔', fareCross:'요금: 회사를 넘나드는 경로는 미지원입니다.',
+    fareNoJr:'요금: JR 요금 데이터가 설정되지 않았습니다.', fareNA:'요금: 이 구간은 미지원입니다(101km 이상 등).', fareJr:'JR 동일본・성인・2026년 3월 개정 후 승차권 {0}엔', fareIc:' / IC {0}엔', fareSpecial:'(특정 요금)',
+    warnings:'기상 경보・주의보', todayTomorrow:'오늘과 내일', weekly:'주간 날씨', wxLoading:'날씨를 불러오는 중…', wxSource:'출처: 일본 기상청. 오늘 기온은 저녁 이후에는 발표되지 않습니다.',
+    kantoWx:'간토 날씨', kantoTT:'간토 날씨 ・ 오늘과 내일', kantoWeekly:'간토 주간 날씨(위: 최고 기온 / 아래: 최저 기온 ℃)', today:'오늘', tomorrow:'내일', pop:'강수 확률', minMax:'최저/최고', sourceJma:'출처: 일본 기상청',
+    tokyoHigh:'최고 {0}℃' },
+};
+const u = k => (U[S.lang] || U.ja)[k] ?? U.ja[k] ?? k;
+const uf = (k, ...a) => a.reduce((s, v, i) => s.split(`{${i}}`).join(v), u(k));
+// 駅名のローマ字併記(駅ID由来。無ければ日本語のまま)
+const stName = n => {
+  if (S.lang === 'ja' || !n) return n;
+  const e = stationEntries().find(x => x.name === stNorm(n) || x.raws.includes(n));
+  const r = e?.roma?.[0];
+  return r ? `${n} (${r[0].toUpperCase() + r.slice(1)})` : n;
+};
+const CITY_EN = { '東京':'Tokyo', '横浜':'Yokohama', 'さいたま':'Saitama', '千葉':'Chiba', '水戸':'Mito', '宇都宮':'Utsunomiya', '前橋':'Maebashi',
+  '東京都':'Tokyo', '神奈川県':'Kanagawa', '埼玉県':'Saitama', '千葉県':'Chiba', '茨城県':'Ibaraki', '栃木県':'Tochigi', '群馬県':'Gunma' };
+const cityName = n => S.lang === 'ja' ? n : (CITY_EN[n] ? `${n} (${CITY_EN[n]})` : n);
+const WD4 = { ja:['日','月','火','水','木','金','土'], en:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], zh:['日','一','二','三','四','五','六'], ko:['일','월','화','수','목','금','토'] };
+// 天気文・警報文のキーワード置換(気象庁の日本語文をそのまま機械的に置き換える。残りは日本語のまま)
+const WX_WORDS = {
+  en: [['大雨警報','heavy rain warning'],['洪水警報','flood warning'],['暴風警報','storm warning'],['大雪警報','heavy snow warning'],['波浪警報','high wave warning'],['高潮警報','storm surge warning'],['警報','warning'],['注意報','advisory'],
+    ['大雨','heavy rain'],['洪水','flood'],['暴風','storm'],['大雪','heavy snow'],['強風','strong wind'],['波浪','high waves'],['雷','thunder'],['乾燥','dry air'],['濃霧','dense fog'],['着雪','snow accretion'],['雪崩','avalanche'],['高潮','storm surge'],['融雪','snowmelt'],['低温','low temperature'],['霜','frost'],
+    ['晴れ','sunny'],['曇り','cloudy'],['雨','rain'],['雪','snow'],['霧','fog'],['所により','in places'],['時々','sometimes'],['一時','occasionally'],['のち','later'],['を伴う','with'],['伴う','with'],
+    ['明け方','dawn'],['朝','morning'],['昼前','before noon'],['昼過ぎ','afternoon'],['夕方','evening'],['夜','night'],['北の風','north wind'],['南の風','south wind'],['東の風','east wind'],['西の風','west wind'],['風','wind'],['波','waves'],['高い','high'],['低い','low'],['発表','issued'],['継続','in effect'],['解除','lifted'],['から',' from '],['まで',' until '],['・',' / '],['を',' '],['に',' '],['は',' '],['が',' '],['、',', '],['。','. ']],
+  zh: [['警報','警报'],['注意報','注意报'],['大雨','大雨'],['洪水','洪水'],['暴風','暴风'],['大雪','大雪'],['強風','强风'],['波浪','海浪'],['雷','雷'],['乾燥','干燥'],['濃霧','浓雾'],['着雪','积雪'],['雪崩','雪崩'],['高潮','风暴潮'],['融雪','融雪'],['低温','低温'],['霜','霜'],
+    ['晴れ','晴'],['曇り','多云'],['雨','雨'],['雪','雪'],['霧','雾'],['所により','局部'],['時々','有时'],['一時','短时'],['のち','之后'],['を伴う','伴有'],['伴う','伴有'],
+    ['明け方','凌晨'],['朝','早上'],['昼前','午前'],['昼過ぎ','午后'],['夕方','傍晚'],['夜','夜晚'],['北の風','北风'],['南の風','南风'],['東の風','东风'],['西の風','西风'],['風','风'],['波','浪'],['高い','高'],['低い','低'],['発表','发布'],['継続','持续'],['解除','解除'],['から','起'],['まで','至'],['・','・'],['を',''],['に',''],['は',''],['が','']],
+  ko: [['警報','경보'],['注意報','주의보'],['大雨','호우'],['洪水','홍수'],['暴風','폭풍'],['大雪','대설'],['強風','강풍'],['波浪','풍랑'],['雷','천둥'],['乾燥','건조'],['濃霧','짙은 안개'],['着雪','착설'],['雪崩','눈사태'],['高潮','폭풍해일'],['融雪','융설'],['低温','저온'],['霜','서리'],
+    ['晴れ','맑음'],['曇り','흐림'],['雨','비'],['雪','눈'],['霧','안개'],['所により','곳에 따라'],['時々','때때로'],['一時','한때'],['のち','후'],['を伴う','동반'],['伴う','동반'],
+    ['明け方','새벽'],['朝','아침'],['昼前','오전'],['昼過ぎ','오후'],['夕方','저녁'],['夜','밤'],['北の風','북풍'],['南の風','남풍'],['東の風','동풍'],['西の風','서풍'],['風','바람'],['波','파도'],['高い','높음'],['低い','낮음'],['発表','발표'],['継続','계속'],['解除','해제'],['から','부터'],['まで','까지'],['・','・'],['を','을'],['に','에'],['は','은'],['が','이']],
+};
+const wxText = s => { if (S.lang === 'ja' || !s) return s; let out = s; for (const [a, b] of WX_WORDS[S.lang] || []) out = out.split(a).join(b); return out.replace(/\s+/g, ' ').trim(); };
 // 駅表示の下段に回す言語(順番・オン/オフは設定で変更)
 function loadBlangs() {
   registerCustom();
@@ -133,8 +272,8 @@ const sectionIn = (id, lang) => {
 };
 const fmtTime = iso => { try { return new Date(iso).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const sorted = ids => [...ids].sort((a, b) => SEV[statusOf(a)] - SEV[statusOf(b)]);
-const lname = (l, lang = S.lang) => lang === 'en' ? l.en : l.ja;
-const coName = l => companyName(l, S.lang === 'en' ? 'en' : 'ja');
+const lname = (l, lang = S.lang) => lang === 'ja' ? l.ja : (l.en || l.ja);
+const coName = l => companyName(l, S.lang === 'ja' ? 'ja' : 'en');
 const pill = (s, lang = S.lang) => `<span class="pill s-${s}"><i>${STATUS_ICON[s]}</i>${esc(statusLabel(lang, s))}</span>`;
 const heart = id => `<button class="heart${S.favs.has(id) ? ' on' : ''}" data-fav="${id}" aria-label="${esc(S.favs.has(id) ? t('favDel') : t('favAdd'))}" aria-pressed="${S.favs.has(id)}">${icon('heart')}</button>`;
 
@@ -161,13 +300,13 @@ async function toggleFav(id) {
   paint();
 }
 // ---------- 画面骨格 ----------
-const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ['weather', 'sun', '天気'], ['trains', 'pos', '走行位置'], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
+const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ['trains', 'pos', '走行位置'], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
 function navHtml() {
   return `<nav class="nav ${S.desktop ? 'rail' : 'bar glass'}" aria-label="main">${NAV().map(([v, ic, lb]) =>
     `<button class="navitem${S.view === v ? ' on' : ''}" data-view="${v}"><span class="pillind">${icon(ic)}</span><span class="lb">${esc(lb)}</span></button>`).join('')}</nav>`;
 }
 function langSeg() {
-  return `<div class="seg" role="group" aria-label="${esc(t('lang'))}">${['ja', 'en'].map(l => `<button data-lang="${l}" class="${S.lang === l ? 'on' : ''}">${LANG_LABEL[l]}</button>`).join('')}</div>`;
+  return `<div class="seg" role="group" aria-label="${esc(t('lang'))}">${['ja', 'en', 'zh', 'ko'].map(l => `<button data-lang="${l}" class="${S.lang === l ? 'on' : ''}">${LANG_LABEL[l]}</button>`).join('')}</div>`;
 }
 function topbar(title) {
   return `<header class="top"><h1>${esc(title)}</h1><div class="topr"><span class="upd" id="upd"></span>${S.desktop ? langSeg() : ''}</div></header>`;
@@ -388,18 +527,17 @@ const WX_ICON = {
 // 関東の簡略図 + 主要都市の天気(ニュースの天気図のイメージ)
 function weatherMap(big) {
   const cs = S.cities; if (!cs || !cs.some(c => c.code)) return '';
-  return `<ul class="wlist${big ? ' big' : ''}">${cs.map(c => `<li><svg viewBox="0 0 48 48" class="wi">${WX_ICON[String(c.code)[0]] || WX_ICON[2]}</svg><b>${esc(c.n)}</b><span class="wt">${c.max ? esc(c.max) + '℃' : '–'}</span></li>`).join('')}</ul>`;
+  return `<ul class="wlist${big ? ' big' : ''}">${cs.map(c => `<li><svg viewBox="0 0 48 48" class="wi">${WX_ICON[String(c.code)[0]] || WX_ICON[2]}</svg><b>${esc(cityName(c.n))}</b><span class="wt">${c.max ? esc(c.max) + '℃' : '–'}</span></li>`).join('')}</ul>`;
 }
-const tokyoText = () => { const c = S.cities?.find(x => x.n === '東京'); return c?.text ? `東京 ${c.text}${c.max ? `　最高${c.max}℃` : ''}` : ''; };
-const WD = ['日', '月', '火', '水', '木', '金', '土'];
-const md = d => { const x = new Date(d + 'T00:00:00+09:00'); return `${x.getMonth() + 1}/${x.getDate()}(${WD[x.getDay()]})`; };
+const tokyoText = () => { const c = S.cities?.find(x => x.n === '東京'); return c?.text ? `${cityName('東京')} ${wxText(c.text)}${c.max ? `　${uf('tokyoHigh', c.max)}` : ''}` : ''; };
+const md = d => { const x = new Date(d + 'T00:00:00+09:00'); return `${x.getMonth() + 1}/${x.getDate()}(${(WD4[S.lang] || WD4.ja)[x.getDay()]})`; };
 const wxIc = code => `<svg viewBox="0 0 48 48" class="wi">${WX_ICON[String(code)[0]] || WX_ICON[2]}</svg>`;
 const tp = v => v == null || v === '' ? '–' : `${esc(v)}`;
 function wxDetail() {
   const rows = (S.cities || []).filter(c => c.f).map(c => { const [t, n] = c.f.days;
-    return `<tr><th>${esc(c.n)}</th><td class="wc">${wxIc(t?.code)}</td><td class="wp">${t?.pop != null ? t.pop + '%' : '–'}</td><td><span class="lo">${tp(t?.min)}</span>/<span class="hi">${tp(t?.max)}</span>℃</td>
+    return `<tr><th>${esc(cityName(c.n))}</th><td class="wc">${wxIc(t?.code)}</td><td class="wp">${t?.pop != null ? t.pop + '%' : '–'}</td><td><span class="lo">${tp(t?.min)}</span>/<span class="hi">${tp(t?.max)}</span>℃</td>
       <td class="wc">${wxIc(n?.code)}</td><td class="wp">${n?.pop != null ? n.pop + '%' : '–'}</td><td><span class="lo">${tp(n?.min)}</span>/<span class="hi">${tp(n?.max)}</span>℃</td></tr>`; }).join('');
-  return `<div class="pnl wxd"><div class="pbody"><small class="psec">関東の天気 ・ 今日と明日</small><table class="wxtbl"><thead><tr><th></th><th colspan="3">今日</th><th colspan="3">明日</th></tr><tr class="sub"><th></th><th></th><th>降水確率</th><th>最低/最高</th><th></th><th>降水確率</th><th>最低/最高</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">${esc(u('kantoTT'))}</small><table class="wxtbl"><thead><tr><th></th><th colspan="3">${esc(u('today'))}</th><th colspan="3">${esc(u('tomorrow'))}</th></tr><tr class="sub"><th></th><th></th><th>${esc(u('pop'))}</th><th>${esc(u('minMax'))}</th><th></th><th>${esc(u('pop'))}</th><th>${esc(u('minMax'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 function wxWeek() {
   const cs = (S.cities || []).filter(c => c.f?.week?.length); if (!cs.length) return '';
@@ -407,9 +545,9 @@ function wxWeek() {
   const dates = [...new Set(cs.flatMap(c => c.f.week.map(w => w.d)))].sort()
     .filter(d => cs.some(c => { const w = c.f.week.find(x => x.d === d); return w && (w.max != null || w.min != null); })).slice(0, 7);
   const head = dates.map(d => `<th>${md(d)}</th>`).join('');
-  const rows = cs.map(c => `<tr><th>${esc(c.n)}</th>${dates.map(d => { const w = c.f.week.find(x => x.d === d);
+  const rows = cs.map(c => `<tr><th>${esc(cityName(c.n))}</th>${dates.map(d => { const w = c.f.week.find(x => x.d === d);
     return w ? `<td>${wxIc(w.code)}<div class="tb"><span class="hi">${tp(w.max)}</span><span class="lo">${tp(w.min)}</span></div></td>` : '<td>–</td>'; }).join('')}</tr>`).join('');
-  return `<div class="pnl wxd"><div class="pbody"><small class="psec">関東の週間天気(上: 最高気温 / 下: 最低気温 ℃)</small><table class="wxtbl wkt"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table><small class="src">出典: 気象庁</small></div></div>`;
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">${esc(u('kantoWeekly'))}</small><table class="wxtbl wkt"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table><small class="src">${esc(u('sourceJma'))}</small></div></div>`;
 }
 // ---------- 走行位置(直線の路線図に、いまどこを走っているかを出す) ----------
 // 位置データは data ブランチの trains.json(1分ごとに更新。取得できる会社だけ)。駅の並びは network.json。
@@ -462,19 +600,19 @@ function paintTrains() { const b = $('#trbody'); if (b) { const sc = b.querySele
 function weatherView() {
   const warn = (S.warn || []).filter(w => w.text);
   const has = S.cities?.some(c => c.f);
-  return `${topbar('天気')}<div class="wxview">
-    ${warn.length ? `<section class="card wxw"><h3>気象警報・注意報</h3><ul>${warn.map(w => `<li><b>${esc(w.n)}</b> ${esc(w.text)}</li>`).join('')}</ul></section>` : ''}
-    ${has ? `<section class="card"><h3>今日と明日</h3>${wxDetail().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<\/div><\/div>$/, '')}</section>
-    <section class="card"><h3>週間天気</h3>${wxWeek().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<small class="src">.*$/, '')}</section>` : '<p class="note">天気を読み込み中です…</p>'}
-    <p class="note">出典: 気象庁。今日の気温は、夕方以降は発表されません。</p></div>`;
+  return `${topbar(u('weather'))}<div class="wxview">
+    ${warn.length ? `<section class="card wxw"><h3>${esc(u('warnings'))}</h3><ul>${warn.map(w => `<li><b>${esc(cityName(w.n))}</b> ${esc(wxText(w.text))}</li>`).join('')}</ul></section>` : ''}
+    ${has ? `<section class="card"><h3>${esc(u('todayTomorrow'))}</h3>${wxDetail().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<\/div><\/div>$/, '')}</section>
+    <section class="card"><h3>${esc(u('weekly'))}</h3>${wxWeek().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<small class="src">.*$/, '')}</section>` : `<p class="note">${esc(u('wxLoading'))}</p>`}
+    <p class="note">${esc(u('wxSource'))}</p></div>`;
 }
 function weatherPanel() {
   const m = weatherMap(false); if (!m) return '';
-  return `<div class="pnl wx"><div class="pbody"><small class="psec">関東の天気</small>${m}<div class="wxt">${esc(tokyoText())}</div></div></div>`;
+  return `<div class="pnl wx"><div class="pbody"><small class="psec">${esc(u('kantoWx'))}</small>${m}<div class="wxt">${esc(tokyoText())}</div></div></div>`;
 }
 function weatherHtml() {
   const m = weatherMap(true); if (!m) return '';
-  return `<div class="wxside"><small class="psec">関東の天気</small>${m}<div class="wxt">${esc(tokyoText())}</div></div>`;
+  return `<div class="wxside"><small class="psec">${esc(u('kantoWx'))}</small>${m}<div class="wxt">${esc(tokyoText())}</div></div>`;
 }
 function normalCompanies() {
   const by = {};
@@ -778,7 +916,7 @@ function stationEntries() {
   const entries = [...S.net.st.entries()].map(([name, occ]) => {
     const lineIds = [...new Set(occ.map(o => o.line))];
     const raws = [...new Set(occ.map(o => o.raw))].filter(r => r !== name);
-    return { name, raws, lines: lineIds.map(id => LINE_BY_ID[id]?.ja || id), roma: [...(roma.get(name) || [])], kana: toHira(name) };
+    return { name, raws, lineIds, lines: lineIds.map(id => LINE_BY_ID[id]?.ja || id), roma: [...(roma.get(name) || [])], kana: toHira(name) };
   }).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
   S.net._entries = entries;
   return entries;
@@ -806,7 +944,7 @@ function showSug(input) {
   const box = input.parentElement.querySelector('.stsug'); if (!box) return;
   const items = stationSuggest(input.value);
   if (!items.length) { closeSug(); return; }
-  box.innerHTML = `<div class="stsug-head">駅/空港</div>` + items.map((e, i) => `<button type="button" class="stsug-row${i === 0 ? ' on' : ''}" data-stsug="${esc(e.name)}" role="option" aria-selected="${i === 0}"><span class="stsug-name">${esc(e.name)}</span><small>${esc(e.lines.slice(0, 3).join('・'))}${e.lines.length > 3 ? ` 他${e.lines.length - 3}路線` : ''}</small></button>`).join('');
+  box.innerHTML = `<div class="stsug-head">${esc(u('stationAirport'))}</div>` + items.map((e, i) => `<button type="button" class="stsug-row${i === 0 ? ' on' : ''}" data-stsug="${esc(e.name)}" role="option" aria-selected="${i === 0}"><span class="stsug-name">${esc(stName(e.name))}</span><small>${esc(e.lineIds.slice(0, 3).map(id => LINE_BY_ID[id] ? lname(LINE_BY_ID[id]) : id).join('・'))}${e.lines.length > 3 ? ` ${esc(uf('moreLines', e.lines.length - 3))}` : ''}</small></button>`).join('');
   box.hidden = false;
   input.setAttribute('aria-expanded', 'true');
   sugState = { input, box, items, active: 0 };
@@ -827,40 +965,40 @@ document.addEventListener('mousedown', e => {
 });
 function routeView(tab) {
   const body = tab === 'search' ? `
-    ${S.net ? '' : `<p class="rtnote">${S.netLoading ? '駅のデータを読み込み中…' : '駅のデータがまだありません(取得後に使えます)。'}</p>`}
+    ${S.net ? '' : `<p class="rtnote">${esc(S.netLoading ? u('loadingStations') : u('noStationData'))}</p>`}
     <div class="rtform">
       <div class="rtfields">
-        <label class="rtfield"><span class="rtmark from" aria-hidden="true"></span><input id="rtFrom" data-stinput="1" placeholder="出発駅" value="${esc(S.rt.from)}" aria-label="出発駅" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
-        <label class="rtfield"><span class="rtmark to" aria-hidden="true"></span><input id="rtTo" data-stinput="1" placeholder="到着駅" value="${esc(S.rt.to)}" aria-label="到着駅" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
+        <label class="rtfield"><span class="rtmark from" aria-hidden="true"></span><input id="rtFrom" data-stinput="1" placeholder="${esc(u('fromPh'))}" value="${esc(S.rt.from)}" aria-label="${esc(u('fromPh'))}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
+        <label class="rtfield"><span class="rtmark to" aria-hidden="true"></span><input id="rtTo" data-stinput="1" placeholder="${esc(u('toPh'))}" value="${esc(S.rt.to)}" aria-label="${esc(u('toPh'))}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
       </div>
-      <button class="ib rtswap" data-rswap="1" aria-label="入れ替え"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v13.2M3.8 8.2 7 5l3.2 3.2M17 20V6.8m-3.2 10L17 20l3.2-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="ib rtswap" data-rswap="1" aria-label="${esc(u('swap'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v13.2M3.8 8.2 7 5l3.2 3.2M17 20V6.8m-3.2 10L17 20l3.2-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
-    <div class="rtbar"><div class="rtdep"><span class="rttimemode" role="group" aria-label="時刻指定"><button data-rttime="dep" class="${S.rtOpt.timeMode !== 'arr' ? 'on' : ''}" aria-pressed="${S.rtOpt.timeMode !== 'arr'}">出発</button><button data-rttime="arr" class="${S.rtOpt.timeMode === 'arr' ? 'on' : ''}" aria-pressed="${S.rtOpt.timeMode === 'arr'}">到着</button></span><label>${S.rtOpt.timeMode === 'arr' ? '到着希望' : '出発時刻'} <input type="time" id="rtDep" value="${esc(S.rtOpt.timeMode === 'arr' ? (S.rtOpt.arr || '') : (S.rtDep || ''))}"></label><small>空欄なら所要時間のみ</small></div><button class="btn tonal rtoptbtn" data-rtopt="1" aria-haspopup="dialog">オプション: ${esc(RT_MODES[S.rtOpt.mode]?.label || '最適な経路')}${S.rtOpt.via ? ` ・ 経由 ${esc(S.rtOpt.via)}` : ''}</button><button class="btn filled rtgo" data-rgo="1">検索</button></div>
+    <div class="rtbar"><div class="rtdep"><span class="rttimemode" role="group" aria-label="${esc(u('timeSpec'))}"><button data-rttime="dep" class="${S.rtOpt.timeMode !== 'arr' ? 'on' : ''}" aria-pressed="${S.rtOpt.timeMode !== 'arr'}">${esc(u('dep'))}</button><button data-rttime="arr" class="${S.rtOpt.timeMode === 'arr' ? 'on' : ''}" aria-pressed="${S.rtOpt.timeMode === 'arr'}">${esc(u('arr'))}</button></span><label>${esc(S.rtOpt.timeMode === 'arr' ? u('arrWish') : u('depTime'))} <input type="time" id="rtDep" value="${esc(S.rtOpt.timeMode === 'arr' ? (S.rtOpt.arr || '') : (S.rtDep || ''))}"></label><small>${esc(u('blankNote'))}</small></div><button class="btn tonal rtoptbtn" data-rtopt="1" aria-haspopup="dialog">${esc(u('options'))}: ${esc(u('mode_' + (RT_MODES[S.rtOpt.mode] ? S.rtOpt.mode : 'best')))}${S.rtOpt.via ? ` ・ ${esc(u('viaPrefix'))} ${esc(stName(S.rtOpt.via))}` : ''}</button><button class="btn filled rtgo" data-rgo="1">${esc(u('search'))}</button></div>
     <div id="rtOptSheet"></div>
     <datalist id="stlist">${(S.net?.names || []).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <div id="rtOut"></div>
-    <p class="rtnote">乗換え回数と駅数が少ない経路を探します。所要時間は駅数からの目安です。同じ名前の駅は乗換えできるとみなします。急行・直通は考慮していません。</p>`
-    : `<div id="myList"></div><div class="groupbox"><div class="gl col"><span>マイルートを作る(路線を選ぶ)</span>
-    <input id="myName" placeholder="名前(例: 通勤)" aria-label="名前">
-    <div class="addlang"><select id="myAdd" aria-label="路線">${LINES.map(l => `<option value="${l.id}">${esc(l.ja)}</option>`).join('')}</select><button class="btn tonal" data-myadd="1">路線を追加</button></div>
-    <div id="myDraft"></div><button class="btn" data-mysave="1">保存</button></div></div>`;
-  return `${topbar(tab === 'search' ? 'ルート検索' : 'マイルート')}${body}`;
+    <p class="rtnote">${esc(u('rtNote'))}</p>`
+    : `<div id="myList"></div><div class="groupbox"><div class="gl col"><span>${esc(u('myCreate'))}</span>
+    <input id="myName" placeholder="${esc(u('myNamePh'))}" aria-label="${esc(u('name'))}">
+    <div class="addlang"><select id="myAdd" aria-label="${esc(u('line'))}">${LINES.map(l => `<option value="${l.id}">${esc(lname(l))}</option>`).join('')}</select><button class="btn tonal" data-myadd="1">${esc(u('addLine'))}</button></div>
+    <div id="myDraft"></div><button class="btn" data-mysave="1">${esc(u('save'))}</button></div></div>`;
+  return `${topbar(tab === 'search' ? u('route') : u('myroute'))}${body}`;
 }
 const worst = ids => ids.reduce((w, id) => (SEV[statusOf(id)] < SEV[w] ? statusOf(id) : w), 'unknown');
 
 // 経路オプション(Googleマップ風)。徒歩・バリアフリーの実データは無いので、
 // 「徒歩が少ない」「車椅子対応」は乗換え回数を減らす代替として効かせ、その旨を表示する。
 const RT_MODES = {
-  best: { label: '最適な経路', transfer: 6 },
-  transfers: { label: '乗換回数が少ない', transfer: 30 },
-  walk: { label: '徒歩が少ない', transfer: 30, note: '徒歩距離のデータが未対応のため、乗換え回数が少ない経路で代替しています。' },
-  wheelchair: { label: '車椅子対応', sub: '階段ではなくエレベーターを使う', transfer: 30, note: 'バリアフリー情報が未対応のため、乗換え回数が少ない経路で代替しています。エレベーターの有無は各駅でご確認ください。' },
-  cheap: { label: '料金が安い', transfer: 6 },
-  fast: { label: '最も到着が早い', transfer: 5 / 2.2 },
+  best: { transfer: 6 },
+  transfers: { transfer: 30 },
+  walk: { transfer: 30, noteKey: 'note_walk' },
+  wheelchair: { subKey: 'sub_wheelchair', transfer: 30, noteKey: 'note_wheelchair' },
+  cheap: { transfer: 6 },
+  fast: { transfer: 5 / 2.2 },
   // わかりやすい: 乗換え最少を最優先し、次に主要路線(JR・地下鉄・環状線)を通り、途中駅が極端に多くない経路を選ぶ
-  simple: { label: 'わかりやすい経路', sub: '乗換えが少なく、主要路線を通る', transfer: 30 },
+  simple: { subKey: 'sub_simple', transfer: 30 },
   // ゆっくり乗り換え: 乗換え1回に10分の余裕を見て所要・時刻を計算し、乗換え回数も少なめに
-  slow: { label: 'ゆっくり乗り換え', sub: '乗換えに約10分の余裕を見る', transfer: 30, wait: 10, note: '乗換え1回あたり約10分の余裕を見て所要時間・到着目安を計算しています。' },
+  slow: { subKey: 'sub_slow', transfer: 30, wait: 10, noteKey: 'note_slow' },
 };
 const rtWait = () => RT_MODES[S.rtOpt.mode]?.wait || 5; // 乗換え待ちの目安(分)
 const fareValue = r => { // 計算できる場合だけ数値(円)。会社またぎ等は null
@@ -887,7 +1025,7 @@ function searchOpt(from, to, avoid = new Set()) {
     cands.sort((a, b) => score(a) - score(b));
     return { r: cands[0] || null, note: '' };
   }
-  if (S.rtOpt.mode !== 'cheap') return { r: routeSearch(S.net, from, to, { avoid, transfer: mode.transfer }), note: mode.note || '' };
+  if (S.rtOpt.mode !== 'cheap') return { r: routeSearch(S.net, from, to, { avoid, transfer: mode.transfer }), note: mode.noteKey ? u(mode.noteKey) : '' };
   // 料金が安い: 重み違い・迂回で候補を作り、運賃が計算できるものの中で最安を選ぶ
   const cands = [], seen = new Set();
   const add = r => { if (!r) return; const k = r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/'); if (!seen.has(k)) { seen.add(k); cands.push(r); } };
@@ -896,21 +1034,21 @@ function searchOpt(from, to, avoid = new Set()) {
   if (base) for (const id of [...new Set(base.segs.map(x => x.line))]) add(routeSearch(S.net, from, to, { avoid: new Set([...avoid, id]), transfer: 6 }));
   const priced = cands.map(r => [fareValue(r), r]).filter(([v]) => v != null).sort((a, b) => a[0] - b[0] || estMin(a[1]) - estMin(b[1]));
   if (priced.length) return { r: priced[0][1], note: '' };
-  return { r: base || null, note: 'この区間は運賃が計算できない(会社をまたぐ等)ため、最適な経路を表示しています。' };
+  return { r: base || null, note: u('cheapNote') };
 }
 function rtOptSheetHtml() {
   const o = S.rtOpt;
-  return `<div class="rtsheet-bg" data-rtoptclose="1"><div class="rtsheet" role="dialog" aria-modal="true" aria-label="経路オプション" data-rtoptpanel="1">
-    <div class="rtsheet-head"><h3>経路オプション</h3><button class="ib" data-rtoptclose="1" aria-label="閉じる">✕</button></div>
-    ${Object.entries(RT_MODES).map(([k, m]) => `<button class="rtopt-row${o.mode === k ? ' on' : ''}" data-rtmode="${k}" aria-pressed="${o.mode === k}"><span>${esc(m.label)}${m.sub ? `<small>${esc(m.sub)}</small>` : ''}</span><span class="rtopt-check" aria-hidden="true">${o.mode === k ? '✓' : ''}</span></button>`).join('')}
+  return `<div class="rtsheet-bg" data-rtoptclose="1"><div class="rtsheet" role="dialog" aria-modal="true" aria-label="${esc(u('rtOptions'))}" data-rtoptpanel="1">
+    <div class="rtsheet-head"><h3>${esc(u('rtOptions'))}</h3><button class="ib" data-rtoptclose="1" aria-label="${esc(u('close'))}">✕</button></div>
+    ${Object.entries(RT_MODES).map(([k, m]) => `<button class="rtopt-row${o.mode === k ? ' on' : ''}" data-rtmode="${k}" aria-pressed="${o.mode === k}"><span>${esc(u('mode_' + k))}${m.subKey ? `<small>${esc(u(m.subKey))}</small>` : ''}</span><span class="rtopt-check" aria-hidden="true">${o.mode === k ? '✓' : ''}</span></button>`).join('')}
     <div class="rtopt-via">
-      <h4>途中でご飯(経由駅)</h4>
-      <label class="rtvialabel">経由駅 <input id="rtVia" data-stinput="1" placeholder="例: 池袋(空欄なら経由なし)" value="${esc(o.via || '')}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
-      <label>経由駅を出発 <input type="time" id="rtViaDep" value="${esc(o.viaDep || '')}"></label>
-      <label>滞在時間 <select id="rtStay">${[30, 45, 60, 90, 120].map(n => `<option value="${n}"${+o.stay === n ? ' selected' : ''}>約${n}分</option>`).join('')}</select></label>
-      <small>経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。</small>
+      <h4>${esc(u('viaTitle'))}</h4>
+      <label class="rtvialabel">${esc(u('viaStation'))} <input id="rtVia" data-stinput="1" placeholder="${esc(u('viaPh'))}" value="${esc(o.via || '')}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
+      <label>${esc(u('viaDep'))} <input type="time" id="rtViaDep" value="${esc(o.viaDep || '')}"></label>
+      <label>${esc(u('stay'))} <select id="rtStay">${[30, 45, 60, 90, 120].map(n => `<option value="${n}"${+o.stay === n ? ' selected' : ''}>${esc(uf('stayMin', n))}</option>`).join('')}</select></label>
+      <small>${esc(u('viaNote'))}</small>
     </div>
-    <button class="btn filled rtopt-done" data-rtoptdone="1">この条件で検索</button>
+    <button class="btn filled rtopt-done" data-rtoptdone="1">${esc(u('searchWith'))}</button>
   </div></div>`;
 }
 const saveRtOpt = () => store.set('rtOpt', S.rtOpt);
@@ -927,18 +1065,18 @@ function verticalHtml(r, t0, dm = 0) {
     const pc = i ? LINE_BY_ID[r.segs[i - 1].line].color : l.color;
     const segMin = segMins[i];
     const head = i === 0
-      ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(sg.from)}</span><span class="rtv-tag">出発</span></div>`
-      : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(sg.from)}</span><span class="rtxfer">乗換え</span><span class="rtv-wait">待ち約${rtWait()}分</span></div>`;
+      ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(stName(sg.from))}</span><span class="rtv-tag">${esc(u('departure'))}</span></div>`
+      : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span><span class="rtv-wait">${esc(uf('wait', rtWait()))}</span></div>`;
     if (i) cum += rtWait();
-    const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span><span class="rtline-name"><span class="psym">${symbolSvg(sg.line) || ''}</span>${esc(lname(l))}</span><span class="rtstops">${sg.stops}駅・約${segMin}分</span>${pill(st)}</div>`;
+    const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span><span class="rtline-name"><span class="psym">${symbolSvg(sg.line) || ''}</span>${esc(lname(l))}</span><span class="rtstops">${esc(uf('stopsMin', sg.stops, segMin))}</span>${pill(st)}</div>`;
     const midNames = sg.stations.slice(1, -1);
     const midRows = midNames.map((n, j) =>
-      `<div class="rtv-row rtv-mid">${time(cum + Math.round(segMin * (j + 1) / sg.stops))}<span class="rtv-rail"><i class="rtv-node mid"></i></span><span class="rtv-st">${esc(n)}</span></div>`).join('');
+      `<div class="rtv-row rtv-mid">${time(cum + Math.round(segMin * (j + 1) / sg.stops))}<span class="rtv-rail"><i class="rtv-node mid"></i></span><span class="rtv-st">${esc(stName(n))}</span></div>`).join('');
     const mids = midNames.length
-      ? `<details class="rtv-mids"><summary class="rtv-row rtv-fold" aria-label="途中${midNames.length}駅を表示・非表示"><span class="rtv-time"></span><span class="rtv-rail"><i class="rtv-node fold"></i></span><span class="rtv-fold-label"><span class="rtv-fold-show">途中${midNames.length}駅を表示</span><span class="rtv-fold-hide">途中駅を隠す</span><small>${esc(midNames[0])}${midNames.length > 1 ? `〜${esc(midNames.at(-1))}` : ''}</small></span><span class="rtv-chev" aria-hidden="true"></span></summary>${midRows}</details>`
+      ? `<details class="rtv-mids"><summary class="rtv-row rtv-fold" aria-label="${esc(uf('midAria', midNames.length))}"><span class="rtv-time"></span><span class="rtv-rail"><i class="rtv-node fold"></i></span><span class="rtv-fold-label"><span class="rtv-fold-show">${esc(uf('showMid', midNames.length))}</span><span class="rtv-fold-hide">${esc(u('hideMid'))}</span><small>${esc(stName(midNames[0]))}${midNames.length > 1 ? `〜${esc(stName(midNames.at(-1)))}` : ''}</small></span><span class="rtv-chev" aria-hidden="true"></span></summary>${midRows}</details>`
       : '';
     cum += segMin;
-    const goal = last ? `<div class="rtv-row rtv-head">${time(cum + dm)}<span class="rtv-rail"><i class="rtv-node goal"></i></span><span class="rtv-st big">${esc(sg.to)}</span><span class="rtv-tag goal-tag">到着</span></div>` : '';
+    const goal = last ? `<div class="rtv-row rtv-head">${time(cum + dm)}<span class="rtv-rail"><i class="rtv-node goal"></i></span><span class="rtv-st big">${esc(stName(sg.to))}</span><span class="rtv-tag goal-tag">${esc(u('arrival'))}</span></div>` : '';
     return `<li class="rtv-seg" style="--c:${l.color};--pc:${pc}">${head}${line}${mids}${goal}</li>`;
   }).join('');
   return `<ol class="rtvert">${rows}</ol>`;
@@ -948,43 +1086,41 @@ const estMin = r => Math.round(r.stops * 2.2 + r.transfers * rtWait());
 function delayNote(r) {
   const ds = r.segs.map(s => ({ id: s.line, st: statusOf(s.line), d: S.data?.lines?.[s.line] })).filter(x => x.st === 'delay' || x.st === 'suspended');
   if (!ds.length) return '';
-  return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? '運転見合わせ' : (x.d?.mx ? `最大約${x.d.mx}分の遅れ` : '遅れあり(遅れ時間は未公表)')}`).join('<br>')}</span></p>`;
+  return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? u('suspended') : (x.d?.mx ? uf('delayMax', x.d.mx) : u('delayUnknown'))}`).join('<br>')}</span></p>`;
 }
 // 候補ごとの発時刻プラン。kind: spec=指定/逆算した時刻, next=時刻表の次の電車,
 // est=滞在後の目安(時刻表データなし), none=発時刻データなし(捏造しない)
 function depPlan(r, t0, label = '', baseIfNone = undefined) {
-  if (t0 != null) return { t0, kind: 'spec', label: label || '出発指定' };
+  if (t0 != null) return { t0, kind: 'spec', label: label || u('specDep') };
   const base = baseIfNone !== undefined ? baseIfNone : (() => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); })();
   const nx = nextTrainList(r, base);
-  if (nx?.list.length) return { t0: nx.list[0][0], kind: 'next', label: '次の電車' };
-  if (baseIfNone !== undefined) return { t0: base, kind: 'est', label: '滞在後の目安' };
-  return { t0: null, kind: 'none', label: '発時刻データなし' };
+  if (nx?.list.length) return { t0: nx.list[0][0], kind: 'next', label: u('nextTrain') };
+  if (baseIfNone !== undefined) return { t0: base, kind: 'est', label: u('stayEst') };
+  return { t0: null, kind: 'none', label: u('noDepData') };
 }
 const rtSummary = (r, m, dm, plan) => `
     <div class="rtsum">
-      <div class="rtbig"><small>所要</small>約${m}<small>分</small></div>
+      <div class="rtbig"><small>${esc(u('duration'))}</small>${esc(u('about'))}${m}<small>${esc(u('min'))}</small></div>
       <div class="rtsum-sub">
-        ${plan.t0 != null ? `<div class="rttimes"><b>${hm(plan.t0)}</b>発<span class="rtarrow" aria-hidden="true">→</span><b>${hm(plan.t0 + m + dm)}</b>着<small>(${esc(plan.label)}・到着は目安)</small></div>`
-          : `<div class="rttimes rttimes-none">発時刻は時刻表データ未対応<small>所要時間のみ表示しています</small></div>`}
-        <div class="rtmeta">${r.stops}駅 ・ 乗換え${r.transfers}回${dm ? ` ・ <span class="rtdelay">遅れ込み 約${m + dm}分</span>` : ''}</div>
+        ${plan.t0 != null ? `<div class="rttimes"><b>${hm(plan.t0)}</b>${esc(u('depSuffix'))}<span class="rtarrow" aria-hidden="true">→</span><b>${hm(plan.t0 + m + dm)}</b>${esc(u('arrSuffix'))}<small>(${esc(uf('arrEst', plan.label))})</small></div>`
+          : `<div class="rttimes rttimes-none">${esc(u('noDepText'))}<small>${esc(u('durationOnly'))}</small></div>`}
+        <div class="rtmeta">${esc(uf('stopsTransfers', r.stops, r.transfers))}${dm ? ` ・ <span class="rtdelay">${esc(uf('delayIncl', m + dm))}</span>` : ''}</div>
         ${fareHtml(r)}${nextTrains(r, plan.t0)}
       </div>
     </div>`;
 const gmapsBtn = r => {
   const st = n => encodeURIComponent(/駅$/.test(n) ? n : n + '駅');
   const url = `https://www.google.com/maps/dir/?api=1&origin=${st(r.segs[0].from)}&destination=${st(r.segs.at(-1).to)}&travelmode=transit`;
-  return `<div class="rtgbar"><a class="btn tonal rtgmaps" href="${url}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.4 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10.6" r="2.3" fill="currentColor"/></svg>Googleマップで開く</a></div>`;
+  return `<div class="rtgbar"><a class="btn tonal rtgmaps" href="${url}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.4 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10.6" r="2.3" fill="currentColor"/></svg>${esc(u('gmaps'))}</a></div>`;
 };
 const routeCard = (r, title, cls = '', planIn = undefined) => {
   const m = estMin(r), dm = r.segs.reduce((a, s) => a + (statusOf(s.line) === 'delay' ? (S.data?.lines?.[s.line]?.mx || 0) : 0), 0);
   const plan = planIn && typeof planIn === 'object' ? planIn
     : depPlan(r, planIn !== undefined ? planIn : (S.rtOpt.timeMode !== 'arr' && S.rtDep ? +S.rtDep.slice(0, 2) * 60 + +S.rtDep.slice(3, 5) : null));
   const badge = plan.t0 != null
-    ? `<span class="rtdep-badge">${plan.kind === 'next' ? '次の電車 ' : ''}${hm(plan.t0)}発</span>`
-    : '<span class="rtdep-badge none">発時刻データなし</span>';
-  const note = plan.kind === 'none'
-    ? 'この出発駅・路線は時刻表データ未対応のため、発時刻は表示していません。所要時間は駅数からの目安です。'
-    : '発時刻は指定時刻または出発駅の時刻表(次の電車)に基づきます。所要時間・到着時刻は駅数からの目安です。';
+    ? `<span class="rtdep-badge">${esc(plan.kind === 'next' ? uf('badgeNext', hm(plan.t0)) : uf('badgeDep', hm(plan.t0)))}</span>`
+    : `<span class="rtdep-badge none">${esc(u('noDepData'))}</span>`;
+  const note = plan.kind === 'none' ? u('noteNone') : u('notePlan');
   return `<div class="rcard ${cls}"><div class="rthead"><h3>${esc(title)}</h3>${badge}</div>${rtSummary(r, m, dm, plan)}${delayNote(r)}${verticalHtml(r, plan.t0, dm)}<p class="rtsmall">${note}</p>${gmapsBtn(r)}</div>`;
 };
 function renderRtOut() {
@@ -996,7 +1132,7 @@ function renderRtOut() {
   const results = [];
   for (const [f, t] of legs) {
     const { r, note } = searchOpt(f, t);
-    if (!r) { el.innerHTML = `<p class="rtnote">経路が見つかりませんでした。駅名を候補から選んでください(${[f, t].filter(n => !S.net.st.has(stNorm(n))).map(n => `「${esc(n)}」`).join('')}はデータにありません)。</p>`; return; }
+    if (!r) { el.innerHTML = `<p class="rtnote">${esc(uf('notFound', [f, t].filter(n => !S.net.st.has(stNorm(n))).map(n => `「${n}」`).join('')))}</p>`; return; }
     results.push({ f, t, r, note, mins: estMin(r) });
   }
   // 時刻指定: 出発指定 / 到着希望から逆算 / 経由駅出発時刻の固定。いずれも所要時間の目安計算。
@@ -1007,53 +1143,53 @@ function renderRtOut() {
   const starts = [null, null]; let stayActual = stay, timeNote = '';
   if (legs.length === 1) {
     starts[0] = depT != null ? depT : (arrT != null ? arrT - results[0].mins : null);
-    if (arrT != null) timeNote = `${hm(arrT)}着の希望から逆算した出発目安です(所要時間は駅数からの目安計算で、時刻表に基づくものではありません)。`;
+    if (arrT != null) timeNote = uf('timeNoteArr', hm(arrT));
   } else if (viaDepT != null) {
     starts[1] = viaDepT;
     starts[0] = depT != null ? depT : viaDepT - stay - results[0].mins;
     stayActual = viaDepT - (starts[0] + results[0].mins);
-    if (stayActual < 0) timeNote = '経由駅の出発時刻が、到着目安より前になっています。時刻を見直してください。';
-    else if (arrT != null && viaDepT + results[1].mins > arrT) timeNote = `経由駅を${hm(viaDepT)}に出発すると、到着は約${hm(viaDepT + results[1].mins)}で希望時刻を過ぎる目安です。`;
+    if (stayActual < 0) timeNote = u('viaDepEarly');
+    else if (arrT != null && viaDepT + results[1].mins > arrT) timeNote = uf('viaDepLate', hm(viaDepT), hm(viaDepT + results[1].mins));
   } else {
     const totalMins = results[0].mins + stay + results[1].mins;
     starts[0] = depT != null ? depT : (arrT != null ? arrT - totalMins : null);
     if (starts[0] != null) starts[1] = starts[0] + results[0].mins + stay;
-    if (arrT != null) timeNote = `${hm(arrT)}着の希望から、滞在約${stay}分込みで逆算した出発目安です(所要時間は駅数からの目安計算です)。`;
+    if (arrT != null) timeNote = uf('timeNoteArrStay', hm(arrT), stay);
   }
   // 候補ごとの発時刻: 時刻指定があればその時刻、無ければ時刻表の「次の電車」。
   // 経由ありで時刻未指定の2区間目は、1区間目の到着目安+滞在以降の次の電車を探す。
   const legLabel = li => li === 0
-    ? (depT != null ? '出発指定' : arrT != null ? '到着希望から逆算' : viaDepT != null ? '経由駅出発から逆算' : '')
-    : (viaDepT != null ? '経由駅出発指定' : '滞在後の目安');
+    ? (depT != null ? u('specDep') : arrT != null ? u('arrCalc') : viaDepT != null ? u('viaDepCalc') : '')
+    : (viaDepT != null ? u('viaDepSpec') : u('stayEst'));
   const plans = [depPlan(results[0].r, starts[0], legLabel(0))];
   if (legs.length > 1) {
     if (starts[1] != null) plans[1] = depPlan(results[1].r, starts[1], legLabel(1));
     else if (plans[0].t0 != null) {
       plans[1] = depPlan(results[1].r, null, '', plans[0].t0 + results[0].mins + stay);
       stayActual = plans[1].t0 - (plans[0].t0 + results[0].mins);
-    } else plans[1] = { t0: null, kind: 'none', label: '発時刻データなし' };
+    } else plans[1] = { t0: null, kind: 'none', label: u('noDepData') };
   }
   let html = timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '';
   const total = results.reduce((a, x) => a + x.mins, 0) + (legs.length > 1 ? Math.max(0, stayActual) : 0);
   results.forEach(({ f, t, r, note }, li) => {
     const ids = r.segs.map(x => x.line), bad = ids.filter(id => ['suspended', 'delay'].includes(statusOf(id)));
-    const title = legs.length > 1 ? `${li + 1}区間目 ${f} → ${t}` : (RT_MODES[S.rtOpt.mode]?.label || '最適な経路');
+    const title = legs.length > 1 ? uf('legTitle', li + 1, stName(f), stName(t)) : u('mode_' + (RT_MODES[S.rtOpt.mode] ? S.rtOpt.mode : 'best'));
     if (note) html += `<p class="rtnote rtoptnote">${esc(note)}</p>`;
-    if (bad.length) html += `<p class="rtwarn s-${bad.some(id => statusOf(id) === 'suspended') ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${bad.some(id => statusOf(id) === 'suspended') ? '運転見合わせ' : '遅れ'}: ${[...new Set(bad)].map(id => esc(lname(LINE_BY_ID[id]))).join('、')}</span></p>`;
-    html += routeCard(r, bad.length ? `${title}(影響あり)` : title, '', plans[li]);
+    if (bad.length) html += `<p class="rtwarn s-${bad.some(id => statusOf(id) === 'suspended') ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${bad.some(id => statusOf(id) === 'suspended') ? u('suspended') : u('delayWord')}: ${[...new Set(bad)].map(id => esc(lname(LINE_BY_ID[id]))).join('、')}</span></p>`;
+    html += routeCard(r, bad.length ? `${title}(${u('affected')})` : title, '', plans[li]);
     if (bad.length) {
       const alt = searchOpt(f, t, new Set(bad)).r;
       // 迂回ルートも候補として発時刻を出す(指定時は同発、未指定時はその路線の次の電車)
       const altPlan = !alt ? null
         : starts[li] != null ? depPlan(alt, starts[li], legLabel(li))
-        : li === 1 && plans[0].t0 == null ? { t0: null, kind: 'none', label: '発時刻データなし' }
+        : li === 1 && plans[0].t0 == null ? { t0: null, kind: 'none', label: u('noDepData') }
         : depPlan(alt, null, '', li === 1 ? plans[0].t0 + results[0].mins + stay : undefined);
-      html += alt ? routeCard(alt, '迂回ルート(影響のある路線を避ける)', 'alt', altPlan) : '<p class="rtnote">影響のある路線を避けた迂回ルートは見つかりませんでした。</p>';
+      html += alt ? routeCard(alt, u('altRoute'), 'alt', altPlan) : `<p class="rtnote">${esc(u('altNone'))}</p>`;
     }
-    if (li + 1 < legs.length) html += `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(via)}で約${Math.max(0, stayActual)}分滞在${plans[0].t0 != null && plans[1].t0 != null ? `(${hm(plans[0].t0 + results[0].mins)}着 → ${hm(plans[1].t0)}発の目安)` : ''}</p>`;
+    if (li + 1 < legs.length) html += `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(via), Math.max(0, stayActual)))}${plans[0].t0 != null && plans[1].t0 != null ? esc(uf('stayTimes', hm(plans[0].t0 + results[0].mins), hm(plans[1].t0))) : ''}</p>`;
   });
-  if (legs.length > 1) html = `<p class="rtnote">合計 約${total}分(滞在約${Math.max(0, stayActual)}分込み・目安)</p>` + html;
-  html += `<div class="rtsavebar"><button class="btn tonal rtsave" data-rsave="1"><span aria-hidden="true">★</span>マイルートに保存</button></div>`;
+  if (legs.length > 1) html = `<p class="rtnote">${esc(uf('total', total, Math.max(0, stayActual)))}</p>` + html;
+  html += `<div class="rtsavebar"><button class="btn tonal rtsave" data-rsave="1"><span aria-hidden="true">★</span>${esc(u('saveMy'))}</button></div>`;
   el.innerHTML = html;
 }
 const DATA_BASE = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/';
@@ -1087,7 +1223,7 @@ function nextTrains(r, baseIn = null) {
   const now = new Date();
   const base = baseIn != null ? baseIn : now.getHours() * 60 + now.getMinutes();
   const nx = nextTrainList(r, base); if (!nx) return '';
-  return `<p class="rtinfo rtnext"><span class="rtinfo-label">次の電車</span><span class="rtnext-list">${nx.list.map(([m, d]) => `<span class="rtnext-chip"><b>${hm(m)}</b> ${esc(d)}行</span>`).join('')}</span><small>${esc(nx.station)}発・${nx.cal === 'w' ? '平日' : '土休日'}ダイヤ・祝日は未判定</small></p>`;
+  return `<p class="rtinfo rtnext"><span class="rtinfo-label">${esc(u('nextTrain'))}</span><span class="rtnext-list">${nx.list.map(([m, d]) => `<span class="rtnext-chip"><b>${hm(m)}</b> ${esc(uf('boundFor', stName(d)))}</span>`).join('')}</span><small>${esc(uf('depFrom', stName(nx.station)))}・${esc(uf('diaNote', nx.cal === 'w' ? u('weekday') : u('holiday')))}</small></p>`;
 }
 let jrFare = null;
 async function loadFare() {
@@ -1100,25 +1236,25 @@ function fareHtml(r) {
   const cos = new Set(r.segs.map(z => LINE_BY_ID[z.line].co));
   if (!jr && cos.size === 1) {
     const co = [...cos][0], m = odptFare?.[co];
-    if (!m) return '<p class="rtinfo rtmuted">運賃: 取得中、または未対応です。</p>';
+    if (!m) return `<p class="rtinfo rtmuted">${esc(u('fareLoading'))}</p>`;
     const a = r.segs[0].stations?.[0], b = r.segs[r.segs.length - 1].stations?.slice(-1)[0];
     const v = a && b ? m.get([a, b].map(stNorm).sort().join('|')) : null;
-    return v ? `<p class="rtinfo rtfare"><span class="rtinfo-label">運賃</span>大人 きっぷ ${v[0]}円 / IC ${v[1]}円</p>` : '<p class="rtinfo rtmuted">運賃: この区間は未対応です。</p>';
+    return v ? `<p class="rtinfo rtfare"><span class="rtinfo-label">${esc(u('fare'))}</span>${esc(uf('fareAdult', v[0], v[1]))}</p>` : `<p class="rtinfo rtmuted">${esc(u('fareNASection'))}</p>`;
   }
-  if (!jr) return '<p class="rtinfo rtmuted">運賃: 会社をまたぐ経路は未対応です。</p>';
-  if (!jrFare) return '<p class="rtinfo rtmuted">運賃: JRの運賃データが未設定です。</p>';
+  if (!jr) return `<p class="rtinfo rtmuted">${esc(u('fareCross'))}</p>`;
+  if (!jrFare) return `<p class="rtinfo rtmuted">${esc(u('fareNoJr'))}</p>`;
   const v = fare(jrFare, r.segs.flatMap(z => z.stations || []), odptFare);
-  if (!v) return '<p class="rtinfo rtmuted">運賃: この区間は未対応です(101km以上など)。</p>';
-  return `<p class="rtinfo rtfare"><span class="rtinfo-label">運賃</span>JR東日本・大人・2026/3改定後 きっぷ ${v.ticket}円${v.ic != null ? ` / IC ${v.ic}円` : ''}${v.special ? '(特定運賃)' : ''}</p>`;
+  if (!v) return `<p class="rtinfo rtmuted">${esc(u('fareNA'))}</p>`;
+  return `<p class="rtinfo rtfare"><span class="rtinfo-label">${esc(u('fare'))}</span>${esc(uf('fareJr', v.ticket))}${v.ic != null ? esc(uf('fareIc', v.ic)) : ''}${v.special ? esc(u('fareSpecial')) : ''}</p>`;
 }
 function renderMy() {
   const el = $('#myList'); if (el) {
     el.innerHTML = S.myroutes.length ? S.myroutes.map((m, i) => { const w = worst(m.lines);
-      return `<div class="rcard"><h3>${esc(m.name)} ${pill(w)}</h3>${m.from ? `<p class="rts">${esc(m.from)} → ${esc(m.to)}</p>` : ''}<ul class="rtchips">${m.lines.map(id => `<li style="--c:${LINE_BY_ID[id]?.color}">${esc(lname(LINE_BY_ID[id] || { ja: id, en: id }))} ${pill(statusOf(id))}</li>`).join('')}</ul>
-      <div class="rtact">${m.from ? `<button class="btn tonal" data-rload="${i}">この区間を検索</button>` : ''}<button class="ib" data-rdel="${i}" aria-label="削除">✕</button></div></div>`; }).join('')
-      : '<p class="rtnote">まだありません。「ルート検索」の結果から保存するか、下で路線を選んで作れます。</p>';
+      return `<div class="rcard"><h3>${esc(m.name)} ${pill(w)}</h3>${m.from ? `<p class="rts">${esc(stName(m.from))} → ${esc(stName(m.to))}</p>` : ''}<ul class="rtchips">${m.lines.map(id => `<li style="--c:${LINE_BY_ID[id]?.color}">${esc(lname(LINE_BY_ID[id] || { ja: id, en: id }))} ${pill(statusOf(id))}</li>`).join('')}</ul>
+      <div class="rtact">${m.from ? `<button class="btn tonal" data-rload="${i}">${esc(u('searchThis'))}</button>` : ''}<button class="ib" data-rdel="${i}" aria-label="${esc(u('del'))}">✕</button></div></div>`; }).join('')
+      : `<p class="rtnote">${esc(u('myEmpty'))}</p>`;
   }
-  const d = $('#myDraft'); if (d) d.innerHTML = S.draft.length ? `<ul class="rtchips">${S.draft.map((id, i) => `<li style="--c:${LINE_BY_ID[id].color}">${esc(lname(LINE_BY_ID[id]))} <button class="ib" data-mydel="${i}" aria-label="外す">✕</button></li>`).join('')}</ul>` : '';
+  const d = $('#myDraft'); if (d) d.innerHTML = S.draft.length ? `<ul class="rtchips">${S.draft.map((id, i) => `<li style="--c:${LINE_BY_ID[id].color}">${esc(lname(LINE_BY_ID[id]))} <button class="ib" data-mydel="${i}" aria-label="${esc(u('remove'))}">✕</button></li>`).join('')}</ul>` : '';
 }
 const saveMy = () => { store.set('myroutes', S.myroutes); if (S.user) savePrefs(); };
 
@@ -1223,7 +1359,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-rdel]'))) { S.myroutes.splice(+x.dataset.rdel, 1); saveMy(); return renderMy(); }
   if ((x = g('[data-myadd]'))) { const id = $('#myAdd').value; if (id && !S.draft.includes(id)) S.draft.push(id); return renderMy(); }
   if ((x = g('[data-mydel]'))) { S.draft.splice(+x.dataset.mydel, 1); return renderMy(); }
-  if ((x = g('[data-mysave]'))) { if (!S.draft.length) return; S.myroutes.push({ name: $('#myName').value.trim() || 'マイルート', lines: [...S.draft] }); S.draft = []; saveMy(); return mount(); }
+  if ((x = g('[data-mysave]'))) { if (!S.draft.length) return; S.myroutes.push({ name: $('#myName').value.trim() || u('myDefault'), lines: [...S.draft] }); S.draft = []; saveMy(); return mount(); }
   if ((x = g('[data-xembed]'))) { S.xopen = !S.xopen; const dt = $('#detail'); if (dt) dt.dataset.sig = ''; return paintStatus(); }
   if ((x = g('[data-unann]'))) { S.showUnann = !S.showUnann; savePrefs(); return mount(); }
   if ((x = g('[data-ltoggle]'))) { const i = +x.dataset.ltoggle; if (S.blangs[i].on && plow().length <= 1) return; S.blangs[i].on = !S.blangs[i].on; S.boardLang = 0; savePrefs(); return mount(); }
@@ -1322,7 +1458,7 @@ refreshWarn(); setInterval(refreshWarn, 5 * 60_000);
 // ---------- ハンバーガーメニュー(ホーム) ----------
 function openMenu() {
   closeMenu();
-  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', 'ルート検索'], ['myroute', 'star', 'マイルート'], ['weather', 'sun', '天気'], ['trains', 'pos', '走行位置'], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
+  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ['trains', 'pos', '走行位置'], ['board', 'board', t('board')], ['settings', 'settings', t('settings')]]
     .map(([v, ic, n]) => `<button class="mi${S.view === v ? ' on' : ''}" data-view="${v}" data-mclose="1">${icon(ic)}<span>${esc(n)}</span></button>`).join('');
   const d = document.createElement('div'); d.id = 'menu'; d.className = 'menu';
   d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="メニュー"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="閉じる">${icon('close')}</button></div>${items}<div class="mlang">${langSeg()}</div></nav>`;

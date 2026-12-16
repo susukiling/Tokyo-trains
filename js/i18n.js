@@ -3,7 +3,7 @@
 import { mapVals } from './zhtw.js';
 import { EXTRA } from './langs.js';
 export const BOARD_LANGS = ['ja', 'en', 'ko', 'zh', 'mn', 'az', 'zh-tw', ...Object.keys(EXTRA)];
-export const UI_LANGS = ['ja', 'en'];
+export const UI_LANGS = ['ja', 'en', 'zh', 'ko'];
 export const LANG_LABEL = { ja:'日本語', en:'English', ko:'한국어', zh:'简体中文', mn:'Монгол', az:'Azərbaycan', 'ja-kobun':'古文体', 'zh-tw':'繁體中文', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.label])) };
 export const HTML_LANG = { ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.html])), 'zh-tw':'zh-Hant', ja:'ja','ja-kobun':'ja', en:'en', ko:'ko', zh:'zh-Hans', mn:'mn', az:'az' };
 
@@ -37,6 +37,13 @@ const T = {
     lineCount:'', delayLines:'Delayed / suspended lines', pickLine:'Select a line', fbOff:'Firebase not configured (favorites are saved on this device only)',
     jr:'JR', metro:'Subway', private:'Private & others', mapNote:'The map is a simplified schematic.', mapPrivateNote:'Private railway maps are coming later. Showing a colored list for now.',
     legend:'Legend', favAdd:'Add to favorites', favDel:'Remove from favorites' },
+  // ルート検索・マイルート・天気の4言語対応に合わせた基本文言(他画面の詳細文言は日本語へフォールバック)
+  zh:{ appTitle:'首都圈 运行信息', home:'首页', status:'运行信息', board:'车站显示', settings:'设置', list:'列表', map:'地图',
+    all:'全部', delayedOnly:'仅延误', search:'搜索线路', favorites:'收藏线路', lang:'语言', updated:'更新', delayLines:'延误・停运线路',
+    jr:'JR', metro:'地铁', private:'私铁等', legend:'图例', favAdd:'添加到收藏', favDel:'取消收藏' },
+  ko:{ appTitle:'수도권 운행 정보', home:'홈', status:'운행 정보', board:'역 표시', settings:'설정', list:'목록', map:'지도',
+    all:'전체', delayedOnly:'지연만', search:'노선 검색', favorites:'즐겨찾기 노선', lang:'언어', updated:'업데이트', delayLines:'지연・운행 중단 노선',
+    jr:'JR', metro:'지하철', private:'사철 등', legend:'범례', favAdd:'즐겨찾기에 추가', favDel:'즐겨찾기에서 제거' },
 };
 
 // 駅表示用の固定文言(7言語)
