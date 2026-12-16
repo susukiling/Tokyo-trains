@@ -390,6 +390,47 @@ const U3 = {
 };
 for (const k of Object.keys(U3)) Object.assign(U[k], U3[k]);
 
+// 経路詳細画面・チュートリアルの追加辞書
+const U4 = {
+  ja: { backList:'候補一覧に戻る', tutTitle:'はじめに設定しましょう', tutStep:'{0} / {1}',
+    tutLang:'言語', tutLangBody:'表示する言語を選んでください。あとから設定でも変えられます。',
+    tutTheme:'画面の明るさ', tutThemeBody:'自動は端末の設定に合わせます。あとから設定でも変えられます。',
+    tutMy:'マイルート登録', tutMyBody:'よく使う出発駅と到着駅を登録すると、あとで素早く検索できます。空欄のまま次へ進むとスキップできます。',
+    tutMyInvalid:'駅名を確認してください。出発駅と到着駅の両方を入れるか、両方空欄でスキップしてください。',
+    tutNotify:'通知', tutNotifyBody:'地震・気象警報・登録路線の遅延などを通知できます。オンにすると、ブラウザや端末の許可画面が出る場合があります。',
+    tutNotifyNote:'通知の許可はブラウザ・端末の設定に従います。あとから設定でも変えられます。',
+    tutHow:'使い方の要点', tutHowBody:'ルート検索では行き方の候補が一覧で出ます。候補をタップすると詳細画面に切り替わり、「候補一覧に戻る」で一覧に戻れます。「遅延の可能性あり」は、リアルタイム情報と通常のデータの差から遅れが見込まれる場合の表示です。',
+    tutSkip:'スキップ', tutBack:'戻る', tutNext:'次へ', tutDone:'はじめる', tutReopen:'チュートリアル・初期設定' },
+  en: { backList:'Back to options', tutTitle:'Let’s set things up', tutStep:'{0} / {1}',
+    tutLang:'Language', tutLangBody:'Choose the display language. You can change it later in Settings.',
+    tutTheme:'Screen brightness', tutThemeBody:'Auto follows your device setting. You can change it later in Settings.',
+    tutMy:'Save a route', tutMyBody:'Save stations you use often for quick searches later. Leave both blank and tap Next to skip.',
+    tutMyInvalid:'Check the station names. Enter both stations, or leave both blank to skip.',
+    tutNotify:'Notifications', tutNotifyBody:'Get notified about earthquakes, weather warnings and delays on registered lines. Turning this on may show a browser or device permission prompt.',
+    tutNotifyNote:'Notification permission follows your browser/device settings. You can change this later in Settings.',
+    tutHow:'Key points', tutHowBody:'Route search shows a list of options. Tap one to switch to its detail screen, and use “Back to options” to return. “Possible delay” means a delay is expected from differences between real-time information and normal data.',
+    tutSkip:'Skip', tutBack:'Back', tutNext:'Next', tutDone:'Get started', tutReopen:'Tutorial & initial setup' },
+  zh: { backList:'返回候选列表', tutTitle:'先来做初始设置', tutStep:'{0} / {1}',
+    tutLang:'语言', tutLangBody:'请选择显示语言。之后也可以在设置中更改。',
+    tutTheme:'画面明暗', tutThemeBody:'自动会跟随设备设置。之后也可以在设置中更改。',
+    tutMy:'注册我的路线', tutMyBody:'注册常用的出发站和到达站，之后可快速搜索。两项都留空并点下一步即可跳过。',
+    tutMyInvalid:'请确认站名。请输入出发站和到达站，或两项都留空以跳过。',
+    tutNotify:'通知', tutNotifyBody:'可通知地震、气象警报和已注册线路的延误等。开启时可能会出现浏览器或设备的许可画面。',
+    tutNotifyNote:'通知许可遵循浏览器・设备设置。之后也可以在设置中更改。',
+    tutHow:'使用要点', tutHowBody:'路线搜索会列出候选路线。点击候选会切换到详情画面，点「返回候选列表」可返回。「可能延误」表示根据实时信息与通常数据的差异预计会有延误。',
+    tutSkip:'跳过', tutBack:'返回', tutNext:'下一步', tutDone:'开始使用', tutReopen:'教程・初始设置' },
+  ko: { backList:'후보 목록으로 돌아가기', tutTitle:'처음 설정을 해 봅시다', tutStep:'{0} / {1}',
+    tutLang:'언어', tutLangBody:'표시 언어를 선택해 주세요. 나중에 설정에서도 바꿀 수 있습니다.',
+    tutTheme:'화면 밝기', tutThemeBody:'자동은 기기 설정을 따릅니다. 나중에 설정에서도 바꿀 수 있습니다.',
+    tutMy:'내 경로 등록', tutMyBody:'자주 쓰는 출발역과 도착역을 등록하면 나중에 빠르게 검색할 수 있습니다. 둘 다 비우고 다음을 누르면 건너뜁니다.',
+    tutMyInvalid:'역 이름을 확인해 주세요. 출발역과 도착역을 모두 입력하거나, 둘 다 비워 건너뛰세요.',
+    tutNotify:'알림', tutNotifyBody:'지진・기상 경보・등록 노선 지연 등을 알릴 수 있습니다. 켜면 브라우저나 기기의 허용 화면이 나올 수 있습니다.',
+    tutNotifyNote:'알림 허용은 브라우저・기기 설정을 따릅니다. 나중에 설정에서도 바꿀 수 있습니다.',
+    tutHow:'사용 요점', tutHowBody:'경로 검색에서는 후보 목록이 나옵니다. 후보를 탭하면 상세 화면으로 바뀌고, 「후보 목록으로 돌아가기」로 돌아올 수 있습니다. 「지연 가능성 있음」은 실시간 정보와 통상 데이터의 차이로 지연이 예상될 때의 표시입니다.',
+    tutSkip:'건너뛰기', tutBack:'뒤로', tutNext:'다음', tutDone:'시작하기', tutReopen:'튜토리얼・초기 설정' },
+};
+for (const k of Object.keys(U4)) Object.assign(U[k], U4[k]);
+
 const u = k => (U[S.lang] || U.ja)[k] ?? U.ja[k] ?? k;
 const uf = (k, ...a) => a.reduce((s, v, i) => s.split(`{${i}}`).join(v), u(k));
 // 駅名のローマ字併記(駅ID由来。無ければ日本語のまま)
@@ -564,7 +605,7 @@ function paintHome() {
     return `<article class="glass card fav s-${s}" data-open="${id}" style="--c:${l.color}"><div class="favhead"><span class="dot"></span><div><small>${esc(coName(l))}</small><strong>${esc(lname(l))}</strong></div>${heart(id)}</div>${pill(s)}<p>${esc(noteOf(id, S.lang) || (s === 'normal' ? t('allNormal') : ''))}</p></article>`;
   }).join('') : `<p class="glass card empty">${esc(t('noFav'))}</p>`;
   $('#homeLogin').innerHTML = loginCard();
-  $('#homeDelay').innerHTML = ids.length ? ids.slice(0, 24).map(id => { const l = LINE_BY_ID[id]; return `<button class="chip s-${statusOf(id)}" data-open="${id}" style="--c:${l.color}"><span class="dot"></span>${esc(lname(l))}</button>`; }).join('') : `<p class="glass card empty">${esc(t('allNormal'))}</p>`;
+  $('#homeDelay').innerHTML = ids.length ? ids.slice(0, 24).map(id => { const l = LINE_BY_ID[id]; return `<button class="chip s-${statusOf(id)}" data-open="${id}" style="--c:${l.color}"><span class="dot"></span>${lineChip(l)}</button>`; }).join('') : `<p class="glass card empty">${esc(t('allNormal'))}</p>`;
 }
 function loginCard() {
   if (!FB.configured) return `<p class="glass card note">${esc(t('fbOff'))}</p>`;
@@ -727,6 +768,21 @@ function tickerHtml(id) {
   if (s === 'resumed') return `${tag('運転再開', 'tk-warn')}${esc(l.ja)}は、運転を再開しました。一部列車に遅れが出ています。`;
   if (s === 'other') return `${tag('お知らせ')}${esc(l.ja)}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
   return `${tag(unann(id) ? '一部列車遅延' : '遅延', 'tk-warn')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}一部列車に遅れが出ています。`;
+}
+// 路線チップ: 路線記号 + 路線カラー塗りつぶしチップ(白文字、明るい色は濃い文字)
+function lineChip(l, cls = '') {
+  if (!l) return '';
+  const c = l.color || '#888';
+  const m = /^#([0-9a-f]{6})$/i.exec(c);
+  let on = '#fff';
+  if (m) {
+    const rgb = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255)
+      .map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    on = lum > 0.35 ? '#111' : '#fff'; // 明るい路線カラーだけ濃い文字
+  }
+  const svg = symbolSvg(l.id);
+  return `<span class="linechip ${cls}" style="--c:${c};--on-c:${on}">${svg ? `<span class="psym">${svg}</span>` : ''}<span class="linechip-name">${esc(lname(l))}</span></span>`;
 }
 const logo = (co, id) => { const svg = symbolSvg(id); return svg ? `<span class="psym">${svg}</span>` : `<span class="plogo"><b>${esc((companyLabel(co, S.lang === 'ja' ? 'ja' : S.lang) || '?')[0])}</b></span>`; };
 const PIC = {
@@ -1182,6 +1238,7 @@ document.addEventListener('mousedown', e => {
   if (sugState && !e.target.closest('.stsug') && e.target !== sugState.input) closeSug();
 });
 function routeView(tab) {
+  if (tab === 'search' && S.rtDetail) return `${topbar(u('route'))}<div id="rtOut"></div>`;
   const body = tab === 'search' ? `
     ${S.net ? '' : `<p class="rtnote">${esc(S.netLoading ? u('loadingStations') : u('noStationData'))}</p>`}
     <div class="rtform">
@@ -1263,7 +1320,7 @@ function candCard(r, li, i, plan, minFare, sel) {
   const fi = fareInfo(r), fv = fi ? (fi.ic ?? fi.ticket) : null;
   const fareTxt = fi ? `${fi.ic != null ? uf('icFare', fi.ic) : uf('ticketFare', fi.ticket)}${fi.ic != null && fi.ticket != null ? ` ・ ${uf('ticketFare', fi.ticket)}` : ''}` : u('fareNoData');
   const chips = r.segs.map(sg => { const l = LINE_BY_ID[sg.line];
-    return `<span class="rtchip-st">${esc(stName(sg.from))}</span><span class="rtchip-arrow" aria-hidden="true">›</span><span class="rtchip-line" style="--c:${l.color}"><span class="psym">${symbolSvg(sg.line) || ''}</span>${esc(lname(l))}</span>`; }).join('<span class="rtchip-arrow" aria-hidden="true">›</span>')
+    return `<span class="rtchip-st">${esc(stName(sg.from))}</span><span class="rtchip-arrow" aria-hidden="true">›</span>${lineChip(l)}`; }).join('<span class="rtchip-arrow" aria-hidden="true">›</span>')
     + `<span class="rtchip-arrow" aria-hidden="true">›</span><span class="rtchip-st">${esc(stName(r.segs.at(-1).to))}</span>`;
   const bad = delayLinesOf(r);
   const warn = bad.length ? `<span class="rtcand-warn">⚠ ${bad.map(id => statusOf(id) === 'suspended' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('suspended'))}` : esc(uf('delayMaybeLine', lname(LINE_BY_ID[id])))).join(' / ')}</span>` : '';
@@ -1331,7 +1388,7 @@ function verticalHtml(r, t0, dm = 0) {
       ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(stName(sg.from))}</span><span class="rtv-tag">${esc(u('departure'))}</span></div>`
       : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span><span class="rtv-wait">${esc(uf('wait', rtWait()))}</span></div>`;
     if (i) cum += rtWait();
-    const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span><span class="rtline-name"><span class="psym">${symbolSvg(sg.line) || ''}</span>${esc(lname(l))}</span><span class="rtstops">${esc(uf('stopsMin', sg.stops, segMin))}</span>${pill(st)}</div>`;
+    const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span>${lineChip(l, 'lg')}<span class="rtstops">${esc(uf('stopsMin', sg.stops, segMin))}</span>${pill(st)}</div>`;
     const midNames = sg.stations.slice(1, -1);
     const midRows = midNames.map((n, j) =>
       `<div class="rtv-row rtv-mid">${time(cum + Math.round(segMin * (j + 1) / sg.stops))}<span class="rtv-rail"><i class="rtv-node mid"></i></span><span class="rtv-st">${esc(stName(n))}</span></div>`).join('');
@@ -1437,20 +1494,32 @@ function renderRtOut() {
       stayActual = plans[1].t0 - (plans[0].t0 + results[0].mins);
     } else { candPlans[1] = results[1].list.map(() => ({ t0: null, kind: 'none', label: u('noDepData') })); plans[1] = candPlans[1][0]; }
   }
+  // 候補タップ時は一覧の下ではなく詳細画面に切り替える(戻ると検索条件・スクロール位置を保持)
+  if (S.rtDetail && (!S.rtDetail.key || S.rtDetail.key === selKey)) {
+    S.rtDetail.key = selKey;
+    const li = Math.min(S.rtDetail.li || 0, results.length - 1), res = results[li];
+    const sel = Math.min(S.rtDetail.i || 0, res.list.length - 1), r = res.list[sel];
+    S.rtSel.idx[li] = sel;
+    const bad = delayLinesOf(r);
+    const title = legs.length > 1 ? uf('legTitle', li + 1, stName(res.f), stName(res.t)) : u('mode_' + (RT_MODES[S.rtOpt.mode] ? S.rtOpt.mode : 'best'));
+    el.innerHTML = `<div class="rtdetail"><div class="rtdetail-head"><button class="btn tonal rtback" data-rtback="1"><span aria-hidden="true">‹</span>${esc(u('backList'))}</button><span class="rtdetail-route">${esc(stName(res.f))} → ${esc(stName(res.t))}</span></div>`
+      + (timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '') + (res.note ? `<p class="rtnote rtoptnote">${esc(res.note)}</p>` : '')
+      + routeCard(r, bad.length ? `${title}(${u('affected')})` : title, '', plans[li])
+      + (legs.length > 1 ? `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(via), Math.max(0, stayActual)))}${plans[0].t0 != null && plans[1].t0 != null ? esc(uf('stayTimes', hm(plans[0].t0 + results[0].mins), hm(plans[1].t0))) : ''}</p>` : '')
+      + `<div class="rtsavebar"><button class="btn tonal rtsave" data-rsave="1"><span aria-hidden="true">★</span>${esc(u('saveMy'))}</button></div></div>`;
+    return;
+  }
+  if (S.rtDetail) S.rtDetail = null;
   let html = timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '';
   const total = results.reduce((a, x) => a + x.mins, 0) + (legs.length > 1 ? Math.max(0, stayActual) : 0);
   results.forEach(({ f, t, list, note }, li) => {
-    const sel = Math.min(S.rtSel.idx[li] || 0, list.length - 1), r = list[sel];
-    const ids = r.segs.map(x => x.line), bad = ids.filter(id => ['suspended', 'delay'].includes(statusOf(id)));
-    const title = legs.length > 1 ? uf('legTitle', li + 1, stName(f), stName(t)) : u('mode_' + (RT_MODES[S.rtOpt.mode] ? S.rtOpt.mode : 'best'));
+    const sel = Math.min(S.rtSel.idx[li] || 0, list.length - 1);
     if (note) html += `<p class="rtnote rtoptnote">${esc(note)}</p>`;
     const fares = list.map(fareValue).filter(v => v != null);
     const minFare = fares.length > 1 ? Math.min(...fares) : null;
     html += `<h3 class="rtcand-head">${esc(uf('candTitle', list.length))}<small>${esc(u('candTap'))}</small></h3><div class="rtcands">${list.map((c, i) => candCard(c, li, i, candPlans[li][i], minFare, i === sel)).join('')}</div>`;
     const primaryBad = delayLinesOf(list[0]);
     if (primaryBad.length && !list.some(c => !delayLinesOf(c).length)) html += `<p class="rtnote">${esc(u('altNone'))}</p>`;
-    if (bad.length) html += `<p class="rtwarn s-${bad.some(id => statusOf(id) === 'suspended') ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${bad.some(id => statusOf(id) === 'suspended') ? u('suspended') : u('delayMaybe')}: ${[...new Set(bad)].map(id => esc(lname(LINE_BY_ID[id]))).join('、')}</span></p>`;
-    html += routeCard(r, bad.length ? `${title}(${u('affected')})` : title, '', plans[li]);
     if (li + 1 < legs.length) html += `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(via), Math.max(0, stayActual)))}${plans[0].t0 != null && plans[1].t0 != null ? esc(uf('stayTimes', hm(plans[0].t0 + results[0].mins), hm(plans[1].t0))) : ''}</p>`;
   });
   if (legs.length > 1) html = `<p class="rtnote">${esc(uf('total', total, Math.max(0, stayActual)))}</p>` + html;
@@ -1515,11 +1584,11 @@ function fareHtml(r) {
 function renderMy() {
   const el = $('#myList'); if (el) {
     el.innerHTML = S.myroutes.length ? S.myroutes.map((m, i) => { const w = worst(m.lines);
-      return `<div class="rcard"><h3>${esc(m.name)} ${pill(w)}</h3>${m.from ? `<p class="rts">${esc(stName(m.from))} → ${esc(stName(m.to))}</p>` : ''}<ul class="rtchips">${m.lines.map(id => `<li style="--c:${LINE_BY_ID[id]?.color}">${esc(lname(LINE_BY_ID[id] || { ja: id, en: id }))} ${pill(statusOf(id))}</li>`).join('')}</ul>
+      return `<div class="rcard"><h3>${esc(m.name)} ${pill(w)}</h3>${m.from ? `<p class="rts">${esc(stName(m.from))} → ${esc(stName(m.to))}</p>` : ''}<ul class="rtchips">${m.lines.map(id => `<li>${lineChip(LINE_BY_ID[id] || { id, ja: id, en: id, color: '#888' })} ${pill(statusOf(id))}</li>`).join('')}</ul>
       <div class="rtact">${m.from ? `<button class="btn tonal" data-rload="${i}">${esc(u('searchThis'))}</button>` : ''}<button class="ib" data-rdel="${i}" aria-label="${esc(u('del'))}">✕</button></div></div>`; }).join('')
       : `<p class="rtnote">${esc(u('myEmpty'))}</p>`;
   }
-  const d = $('#myDraft'); if (d) d.innerHTML = S.draft.length ? `<ul class="rtchips">${S.draft.map((id, i) => `<li style="--c:${LINE_BY_ID[id].color}">${esc(lname(LINE_BY_ID[id]))} <button class="ib" data-mydel="${i}" aria-label="${esc(u('remove'))}">✕</button></li>`).join('')}</ul>` : '';
+  const d = $('#myDraft'); if (d) d.innerHTML = S.draft.length ? `<ul class="rtchips">${S.draft.map((id, i) => `<li>${lineChip(LINE_BY_ID[id])} <button class="ib" data-mydel="${i}" aria-label="${esc(u('remove'))}">✕</button></li>`).join('')}</ul>` : '';
 }
 const saveMy = () => { store.set('myroutes', S.myroutes); if (S.user) savePrefs(); };
 
@@ -1534,7 +1603,7 @@ function pushBox() {
     <div class="chips"><button class="btn ${on ? 'tonal' : 'filled'}" data-push="${on ? 'off' : 'on'}">${esc(on ? u('pushOff') : u('pushOn'))}</button></div>
     ${on ? `<div class="chips">${sw('quake', u('pushQuake'))}${sw('warn', u('pushWarn'))}${sw('delay', u('pushDelay'))}</div>
     <small>${esc(u('pushLines'))}</small>
-    <div class="chips">${p.lines.map(id => `<button class="fchip on" data-pushdel="${esc(id)}">${esc(LINE_BY_ID[id] ? lname(LINE_BY_ID[id]) : id)} ✕</button>`).join('') || `<small>${esc(u('pushNone'))}</small>`}</div>
+    <div class="chips">${p.lines.map(id => `<button class="chip" data-pushdel="${esc(id)}">${LINE_BY_ID[id] ? lineChip(LINE_BY_ID[id]) : esc(id)} ✕</button>`).join('') || `<small>${esc(u('pushNone'))}</small>`}</div>
     <div class="addlang"><select id="pushSel" aria-label="${esc(u('line'))}">${LINES.map(l => `<option value="${l.id}">${esc(coName(l) + ' ' + lname(l))}</option>`).join('')}</select><button class="btn tonal" data-push="add">${esc(u('pushAddLine'))}</button></div>
     <div class="chips"><button class="btn tonal" data-push="tl">${esc(u('pushTestLocal'))}</button><button class="btn tonal" data-push="ts">${esc(u('pushTestServer'))}</button></div>
     <small>${esc(u('pushServerNote'))}</small>` : ''}
@@ -1542,10 +1611,10 @@ function pushBox() {
 }
 function helpView() {
   const sec = (h, b) => `<div class="groupbox"><div class="gl col"><span>${esc(u(h))}</span><small>${esc(u(b))}</small></div></div>`;
-  return `${topbar(u('help'))}${sec('helpHow', 'helpHowBody')}${sec('helpCand', 'helpCandBody')}${sec('helpLang', 'helpLangBody')}${sec('helpDelay', 'helpDelayBody')}${sec('helpEst', 'helpEstBody')}${sec('helpSrc', 'helpSrcBody')}`;
+  return `${topbar(u('help'))}<div class="groupbox"><div class="gl"><span>${esc(u('tutReopen'))}</span><button class="btn tonal" data-tutorial="1">${esc(u('open'))}</button></div></div>${sec('helpHow', 'helpHowBody')}${sec('helpCand', 'helpCandBody')}${sec('helpLang', 'helpLangBody')}${sec('helpDelay', 'helpDelayBody')}${sec('helpEst', 'helpEstBody')}${sec('helpSrc', 'helpSrcBody')}`;
 }
 function settingsView() {
-  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>${esc(u('theme'))}</span><div class="seg" role="group" aria-label="${esc(u('theme'))}">${[['auto', u('themeAuto')], ['light', u('themeLight')], ['dark', u('themeDark')]].map(([k, n]) => `<button data-themeset="${k}" class="${THEME() === k ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div class="groupbox"><div class="gl"><span>${esc(u('help'))}</span><button class="btn tonal" data-view="help">${esc(u('open'))}</button></div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
+  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>${esc(u('theme'))}</span><div class="seg" role="group" aria-label="${esc(u('theme'))}">${[['auto', u('themeAuto')], ['light', u('themeLight')], ['dark', u('themeDark')]].map(([k, n]) => `<button data-themeset="${k}" class="${THEME() === k ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div class="groupbox"><div class="gl"><span>${esc(u('help'))}</span><button class="btn tonal" data-view="help">${esc(u('open'))}</button></div><div class="gl"><span>${esc(u('tutReopen'))}</span><button class="btn tonal" data-tutorial="1">${esc(u('open'))}</button></div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
   <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
   <div class="groupbox"><div class="gl col"><span>${esc(u('demoMode'))}</span><div class="chips">${[['off', u('demoReal')], ['delay', u('demoDelay')], ['suspend', u('demoSuspend')], ['normal', u('demoNormal')], ['quake', u('demoQuake')]].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${esc(n)}</button>`).join('')}</div></div>
   <div class="gl"><span>${esc(u('quakeAuto'))}</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${esc(S.quakeOn ? u('on') : u('off'))}</button></div></div>
@@ -1567,6 +1636,56 @@ function savePrefs() {
   store.set('blangs', S.blangs); store.set('showUnann', S.showUnann);
   if (S.user) FB.savePrefs(S.user.uid, { blangs: S.blangs, showUnann: S.showUnann, myroutes: S.myroutes }).catch(e => console.warn(e));
 }
+
+// ---------- チュートリアル(初回起動・初期設定) ----------
+let tut = null; // { step, from, to, msg, myKey }
+function openTutorial() {
+  closeMenu(); loadNet();
+  tut = { step: 0, from: '', to: '', msg: '', myKey: '' };
+  renderTutorial();
+}
+function closeTutorial() {
+  store.set('tutorialDone', true);
+  tut = null; $('#tutorial')?.remove();
+}
+function tutorialBody() {
+  if (tut.step === 0) return `<h3>${esc(u('tutLang'))}</h3><p>${esc(u('tutLangBody'))}</p>
+    <div class="tut-choices">${['ja', 'en', 'zh', 'ko'].map(l => `<button class="tut-choice${S.lang === l ? ' on' : ''}" data-tutlang="${l}" aria-pressed="${S.lang === l}">${LANG_LABEL[l]}</button>`).join('')}</div>`;
+  if (tut.step === 1) return `<h3>${esc(u('tutTheme'))}</h3><p>${esc(u('tutThemeBody'))}</p>
+    <div class="tut-choices">${[['auto', u('themeAuto')], ['light', u('themeLight')], ['dark', u('themeDark')]].map(([k, n]) => `<button class="tut-choice${THEME() === k ? ' on' : ''}" data-tuttheme="${k}" aria-pressed="${THEME() === k}">${esc(n)}</button>`).join('')}</div>`;
+  if (tut.step === 2) return `<h3>${esc(u('tutMy'))}</h3><p>${esc(u('tutMyBody'))}</p>
+    <label class="tut-field"><span>${esc(u('fromPh'))}</span><input id="tutFrom" data-stinput="1" placeholder="${esc(u('fromPh'))}" value="${esc(tut.from)}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
+    <label class="tut-field"><span>${esc(u('toPh'))}</span><input id="tutTo" data-stinput="1" placeholder="${esc(u('toPh'))}" value="${esc(tut.to)}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>`;
+  if (tut.step === 3) { const on = PUSH.loadPrefs().on; return `<h3>${esc(u('tutNotify'))}</h3><p>${esc(u('tutNotifyBody'))}</p>
+    <div class="tut-choices two"><button class="tut-choice${on ? ' on' : ''}" data-tutnotify="on" aria-pressed="${on}">${esc(u('on'))}</button><button class="tut-choice${on ? '' : ' on'}" data-tutnotify="off" aria-pressed="${!on}">${esc(u('off'))}</button></div>
+    <p class="tut-note">${esc(u('tutNotifyNote'))}</p>`; }
+  return `<h3>${esc(u('tutHow'))}</h3><p>${esc(u('tutHowBody'))}</p>`;
+}
+function renderTutorial() {
+  if (!tut) return;
+  let d = $('#tutorial');
+  if (!d) { d = document.createElement('div'); d.id = 'tutorial'; d.className = 'tut-bg'; document.body.appendChild(d); }
+  d.innerHTML = `<div class="tut-card" role="dialog" aria-modal="true" aria-label="${esc(u('tutTitle'))}">
+    <div class="tut-head"><b>${esc(u('tutTitle'))}</b><span>${esc(uf('tutStep', tut.step + 1, 5))}</span></div>
+    <div class="tut-dots" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<i class="${i === tut.step ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="tut-body">${tutorialBody()}${tut.msg ? `<p class="tut-msg" role="alert">${esc(tut.msg)}</p>` : ''}</div>
+    <div class="tut-actions"><button class="btn tut-skip" data-tutskip="1">${esc(u('tutSkip'))}</button><span class="tut-spacer"></span>
+    ${tut.step > 0 ? `<button class="btn tonal" data-tutback="1">${esc(u('tutBack'))}</button>` : ''}
+    <button class="btn filled" data-tutnext="1">${esc(tut.step === 4 ? u('tutDone') : u('tutNext'))}</button></div></div>`;
+}
+function tutSaveMyRoute() {
+  tut.from = $('#tutFrom')?.value.trim() || ''; tut.to = $('#tutTo')?.value.trim() || '';
+  if (!tut.from && !tut.to) return true; // スキップ
+  const key = tut.from + '>' + tut.to;
+  if (tut.myKey === key) return true;
+  if (!tut.from || !tut.to || !S.net?.st.has(stNorm(tut.from)) || !S.net?.st.has(stNorm(tut.to))) { tut.msg = u('tutMyInvalid'); return false; }
+  const r = routeSearch(S.net, tut.from, tut.to);
+  if (!S.myroutes.some(m => m.from === tut.from && m.to === tut.to))
+    S.myroutes.push({ name: `${tut.from}→${tut.to}`, from: tut.from, to: tut.to, lines: r ? [...new Set(r.segs.map(z => z.line))] : [] });
+  tut.myKey = key; saveMy();
+  return true;
+}
+
 function paintSettings() {
   const sl = $('#setLogin'); if (sl) sl.innerHTML = loginCard();
   const su = $('#setUpd'); if (su) su.innerHTML = statusBanner() || '–';
@@ -1590,7 +1709,14 @@ document.addEventListener('click', async e => {
   const g = sel => e.target.closest(sel);
   let x;
   if ((x = g('[data-fav]'))) { e.stopPropagation(); return toggleFav(x.dataset.fav); }
-  if ((x = g('[data-view]'))) { S.view = x.dataset.view; closeMenu(); return mount(); }
+  if ((x = g('[data-tutorial]'))) { return openTutorial(); }
+  if ((x = g('[data-tutskip]'))) { return closeTutorial(); }
+  if ((x = g('[data-tutback]'))) { if (tut) { if (tut.step === 2) { tut.from = $('#tutFrom')?.value.trim() || ''; tut.to = $('#tutTo')?.value.trim() || ''; } tut.step = Math.max(0, tut.step - 1); tut.msg = ''; renderTutorial(); } return; }
+  if ((x = g('[data-tutnext]'))) { if (!tut) return; if (tut.step === 2 && !tutSaveMyRoute()) return renderTutorial(); tut.msg = ''; if (tut.step >= 4) return closeTutorial(); tut.step++; return renderTutorial(); }
+  if ((x = g('[data-tutlang]'))) { S.lang = x.dataset.tutlang; store.set('lang', S.lang); mount(); return renderTutorial(); }
+  if ((x = g('[data-tuttheme]'))) { applyTheme(x.dataset.tuttheme); mount(); return renderTutorial(); }
+  if ((x = g('[data-tutnotify]'))) { (async () => { try { x.dataset.tutnotify === 'on' ? await PUSH.enable() : await PUSH.disable(); if (tut) tut.msg = ''; } catch (err) { if (tut) tut.msg = err.message || String(err); } renderTutorial(); })(); return; }
+  if ((x = g('[data-view]'))) { S.view = x.dataset.view; S.rtDetail = null; closeMenu(); return mount(); }
   if ((x = g('[data-push]'))) {
     const a = x.dataset.push, say = m => { S.pushMsg = m; const e = $('#pushMsg'); if (e) e.textContent = m; };
     (async () => {
@@ -1618,14 +1744,18 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-rttime]'))) { const v = $('#rtDep')?.value || ''; if (S.rtOpt.timeMode === 'arr') S.rtOpt.arr = v; else S.rtDep = v; S.rtOpt.timeMode = x.dataset.rttime; saveRtOpt(); S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; mount(); return renderRtOut(); }
   if ((x = g('[data-rtopt]'))) { const sh = $('#rtOptSheet'); if (sh) sh.innerHTML = rtOptSheetHtml(); return; }
   if ((x = g('[data-rtmode]'))) { S.rtOpt.mode = x.dataset.rtmode; saveRtOpt(); const sh = $('#rtOptSheet'); if (sh) sh.innerHTML = rtOptSheetHtml(); return; }
-  if ((x = g('[data-rtoptdone]'))) { S.rtOpt.via = $('#rtVia')?.value.trim() || ''; S.rtOpt.stay = +($('#rtStay')?.value || 60); S.rtOpt.viaDep = $('#rtViaDep')?.value || ''; saveRtOpt(); S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') S.rtOpt.arr = $('#rtDep')?.value || ''; else S.rtDep = $('#rtDep')?.value || ''; saveRtOpt(); mount(); return renderRtOut(); }
+  if ((x = g('[data-rtoptdone]'))) { S.rtDetail = null; S.rtOpt.via = $('#rtVia')?.value.trim() || ''; S.rtOpt.stay = +($('#rtStay')?.value || 60); S.rtOpt.viaDep = $('#rtViaDep')?.value || ''; saveRtOpt(); S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') S.rtOpt.arr = $('#rtDep')?.value || ''; else S.rtDep = $('#rtDep')?.value || ''; saveRtOpt(); mount(); return renderRtOut(); }
   if ((x = g('[data-rtoptclose]')) && (x.tagName === 'BUTTON' || !e.target.closest('[data-rtoptpanel]'))) { const sh = $('#rtOptSheet'); if (sh) sh.innerHTML = ''; return; }
-  if ((x = g('[data-rswap]'))) { const a = $('#rtFrom').value; $('#rtFrom').value = $('#rtTo').value; $('#rtTo').value = a; S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; return renderRtOut(); }
+  if ((x = g('[data-rswap]'))) { S.rtDetail = null; const a = $('#rtFrom').value; $('#rtFrom').value = $('#rtTo').value; $('#rtTo').value = a; S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; return renderRtOut(); }
   if ((x = g('[data-soundtest]'))) { SND.unlock(); if (!SND.isOn()) alert(u('soundOffAlert')); else if (!SND.play('advisory')) alert(u('soundFailAlert')); return; }
-  if ((x = g('[data-cand]'))) { const [li, i] = x.dataset.cand.split(':').map(Number); if (S.rtSel) S.rtSel.idx[li] = i; return renderRtOut(); }
-  if ((x = g('[data-rgo]'))) { S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') { S.rtOpt.arr = $('#rtDep')?.value || ''; saveRtOpt(); } else S.rtDep = $('#rtDep')?.value || ''; return renderRtOut(); }
-  if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, S.rt.from, S.rt.to); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.view = 'myroute'; mount(); } return; }
-  if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.view = 'route'; return mount(); }
+  if ((x = g('[data-cand]'))) { const [li, i] = x.dataset.cand.split(':').map(Number); if (S.rtSel) S.rtSel.idx[li] = i;
+    S.rtDetail = { li, i, key: S.rtSel?.key || null, y: window.scrollY, my: $('.main')?.scrollTop || 0 };
+    mount(); window.scrollTo(0, 0); const mn = $('.main'); if (mn) mn.scrollTop = 0; return; }
+  if ((x = g('[data-rtback]'))) { const d = S.rtDetail; S.rtDetail = null; mount();
+    requestAnimationFrame(() => { window.scrollTo(0, d?.y || 0); const mn = $('.main'); if (mn) mn.scrollTop = d?.my || 0; }); return; }
+  if ((x = g('[data-rgo]'))) { S.rtDetail = null; S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') { S.rtOpt.arr = $('#rtDep')?.value || ''; saveRtOpt(); } else S.rtDep = $('#rtDep')?.value || ''; return renderRtOut(); }
+  if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, S.rt.from, S.rt.to); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.rtDetail = null; S.view = 'myroute'; mount(); } return; }
+  if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.rtDetail = null; S.view = 'route'; return mount(); }
   if ((x = g('[data-rdel]'))) { S.myroutes.splice(+x.dataset.rdel, 1); saveMy(); return renderMy(); }
   if ((x = g('[data-myadd]'))) { const id = $('#myAdd').value; if (id && !S.draft.includes(id)) S.draft.push(id); return renderMy(); }
   if ((x = g('[data-mydel]'))) { S.draft.splice(+x.dataset.mydel, 1); return renderMy(); }
@@ -1688,6 +1818,7 @@ FB.watchAuth(async u => {
 });
 
 mount();
+if (!store.get('tutorialDone', false)) openTutorial();
 loadData();
 setInterval(loadData, 60_000);   // 自動更新(1分ごとに配信ファイルを再取得)
 
@@ -1736,7 +1867,7 @@ function openMenu() {
   document.querySelector('.menubtn')?.setAttribute('aria-expanded', 'true');
 }
 function closeMenu() { $('#menu')?.remove(); document.querySelector('.menubtn')?.setAttribute('aria-expanded', 'false'); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (tut) return closeTutorial(); if (S.view === 'route' && S.rtDetail) return document.querySelector('[data-rtback]')?.click(); closeMenu(); });
 
 AI.onTranslated(() => { if (S.view === 'board') paintBoard(); });
 
