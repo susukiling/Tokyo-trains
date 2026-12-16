@@ -2,6 +2,7 @@
 // 標準API(メトロ・都営など)とチャレンジAPI(JR東日本・東急・京王・東武など)の両方を使う。
 import { writeFile, readFile } from 'node:fs/promises';
 import { LINES, COMPANIES } from '../js/lines.js';
+import { fixBranchLines } from '../js/route.js';
 import { JR_MAP, INFO_MAP } from './maps.mjs';
 
 const OUT = new URL('../data/network.json', import.meta.url);
@@ -88,6 +89,10 @@ try {
   for (const [nm, v] of Object.entries(stat._coords || {})) if (!coords[nm]) coords[nm] = v;
   console.log(`network: static station order filled ${filled.length} lines:`, filled.join(' '));
 } catch (e) { console.warn('static lines failed:', e.message); }
+// 京葉線の分岐(西船橋支線・武蔵野線直通)を正しい接続に直す。再生成で戻らないよう生成側でも適用
+const fixedLines = fixBranchLines(lines);
+for (const k of Object.keys(lines)) delete lines[k];
+Object.assign(lines, fixedLines);
 console.log(`network: ${Object.keys(lines).length} lines mapped; skipped ${skipped.size} railways`, [...skipped].join(' '));
 console.log(`network: no stationOrder ${noOrder.size}:`, [...noOrder].join(' '));
 console.log(`network: stationOrder without names ${noNames.size}:`, [...noNames].join(' '));
