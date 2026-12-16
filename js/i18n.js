@@ -39,11 +39,21 @@ const T = {
     legend:'Legend', favAdd:'Add to favorites', favDel:'Remove from favorites' },
   // ルート検索・マイルート・天気の4言語対応に合わせた基本文言(他画面の詳細文言は日本語へフォールバック)
   zh:{ appTitle:'首都圈 运行信息', home:'首页', status:'运行信息', board:'车站显示', settings:'设置', list:'列表', map:'地图',
-    all:'全部', delayedOnly:'仅延误', search:'搜索线路', favorites:'收藏线路', lang:'语言', updated:'更新', delayLines:'延误・停运线路',
-    jr:'JR', metro:'地铁', private:'私铁等', legend:'图例', favAdd:'添加到收藏', favDel:'取消收藏' },
+    all:'全部', delayedOnly:'仅延误', search:'搜索线路', favorites:'收藏线路', noFav:'尚无收藏线路。点按线路的心形即可添加。',
+    login:'使用 Google 登录', logout:'退出登录', loginNeeded:'登录后可在设备间同步收藏。',
+    updated:'更新', stale:'数据可能已过期', demo:'正在显示演示数据', allNormal:'目前基本正常运行。',
+    reason:'原因・详情', noReason:'无详细信息。', lang:'语言', mode:'显示模式', auto:'自动轮播', manual:'操作',
+    lineCount:'条', delayLines:'延误・停运线路', pickLine:'请选择线路', fbOff:'Firebase未设置（收藏仅保存在此设备）',
+    jr:'JR', metro:'地铁', private:'私铁等', mapNote:'线路图为简化示意图。', mapPrivateNote:'私铁线路图今后追加，目前以彩色列表显示。',
+    legend:'图例', favAdd:'添加到收藏', favDel:'取消收藏' },
   ko:{ appTitle:'수도권 운행 정보', home:'홈', status:'운행 정보', board:'역 표시', settings:'설정', list:'목록', map:'지도',
-    all:'전체', delayedOnly:'지연만', search:'노선 검색', favorites:'즐겨찾기 노선', lang:'언어', updated:'업데이트', delayLines:'지연・운행 중단 노선',
-    jr:'JR', metro:'지하철', private:'사철 등', legend:'범례', favAdd:'즐겨찾기에 추가', favDel:'즐겨찾기에서 제거' },
+    all:'전체', delayedOnly:'지연만', search:'노선 검색', favorites:'즐겨찾기 노선', noFav:'즐겨찾기 노선이 아직 없습니다. 노선의 하트를 탭해 추가할 수 있습니다.',
+    login:'Google로 로그인', logout:'로그아웃', loginNeeded:'로그인하면 기기 간에 즐겨찾기를 공유할 수 있습니다.',
+    updated:'업데이트', stale:'데이터가 오래됐을 수 있습니다', demo:'데모 데이터 표시 중', allNormal:'현재 대체로 평상시처럼 운행하고 있습니다.',
+    reason:'원인・상세', noReason:'상세 정보가 없습니다.', lang:'언어', mode:'표시 모드', auto:'자동 순회', manual:'조작',
+    lineCount:'건', delayLines:'지연・운행 중단 노선', pickLine:'노선을 선택해 주세요', fbOff:'Firebase 미설정(즐겨찾기는 이 기기에만 저장)',
+    jr:'JR', metro:'지하철', private:'사철 등', mapNote:'노선도는 간략화한 모식도입니다.', mapPrivateNote:'사철 노선도는 향후 추가 예정입니다. 색상 목록으로 표시하고 있습니다.',
+    legend:'범례', favAdd:'즐겨찾기에 추가', favDel:'즐겨찾기에서 제거' },
 };
 
 // 駅表示用の固定文言(7言語)

@@ -7,6 +7,17 @@ const SHOW_MS = 15 * 60_000;
 const SC = { 10: '1', 20: '2', 30: '3', 40: '4', 45: '5弱', 50: '5強', 55: '6弱', 60: '6強', 70: '7' };
 export const scaleLabel = n => SC[n] || '–';
 const TSUNAMI = { None: '津波の心配はありません', Unknown: '津波の有無は不明です', Checking: '津波の有無を調査中です', NonEffective: '若干の海面変動の可能性(被害の心配なし)', Watch: '津波注意報が発表されています', Warning: '津波予報が発表されています' };
+const TSUNAMI_L = {
+  en: { None: 'No tsunami concern.', Unknown: 'Tsunami occurrence unknown.', Checking: 'Checking for tsunami.', NonEffective: 'Slight sea-level changes possible (no damage expected).', Watch: 'A tsunami advisory is in effect.', Warning: 'A tsunami forecast is in effect.' },
+  zh: { None: '无海啸之忧。', Unknown: '有无海啸不明。', Checking: '正在调查有无海啸。', NonEffective: '可能有轻微海面变动（无灾害之忧）。', Watch: '已发布海啸注意报。', Warning: '已发布海啸预报。' },
+  ko: { None: '쓰나미 걱정은 없습니다.', Unknown: '쓰나미 유무는 불명입니다.', Checking: '쓰나미 유무를 조사 중입니다.', NonEffective: '약간의 해면 변동 가능성(피해 걱정 없음).', Watch: '쓰나미 주의보가 발표되었습니다.', Warning: '쓰나미 예보가 발표되었습니다.' },
+};
+const QK = {
+  ja: { eew:'緊急地震速報', eewBig:'強い揺れに警戒してください', hypo:'震源', info:'地震情報', around:'頃', kantoMax:'関東の最大震度', allMax:'全国の最大震度', depth:'深さ', obs:'で震度3以上を観測' },
+  en: { eew:'Earthquake Early Warning', eewBig:'Be alert for strong shaking', hypo:'Hypocenter', info:'Earthquake information', around:'around', kantoMax:'Max intensity in Kanto', allMax:'Max intensity nationwide', depth:'Depth', obs:'observed intensity 3 or higher' },
+  zh: { eew:'紧急地震速报', eewBig:'请警戒强烈摇晃', hypo:'震源', info:'地震信息', around:'左右', kantoMax:'关东最大震度', allMax:'全国最大震度', depth:'深度', obs:'观测到震度3以上' },
+  ko: { eew:'긴급 지진 속보', eewBig:'강한 흔들림에 경계해 주세요', hypo:'진원', info:'지진 정보', around:'경', kantoMax:'간토 최대 진도', allMax:'전국 최대 진도', depth:'깊이', obs:'에서 진도 3 이상 관측' },
+};
 const fmt = s => { const d = new Date(String(s).replace(/\//g, '-').replace(' ', 'T') + (/[+Z]/.test(String(s)) ? '' : '+09:00')); return isNaN(d) ? '' : d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }); };
 const age = s => { const d = new Date(String(s).replace(/\//g, '-').replace(' ', 'T') + '+09:00'); return isNaN(d) ? 0 : Date.now() - d.getTime(); };
 
@@ -32,7 +43,7 @@ export function toEvent(m) {
     if (!pts.length) return null;
     const mx = Math.max(...pts.map(p => p.scale)), prefs = [...new Set(pts.map(p => p.pref))];
     const eq = m.earthquake, hp = eq.hypocenter || {};
-    return { kind: 'quake', id: m.id, time: eq.time || m.time, place: hp.name || '調査中', mag: hp.magnitude >= 0 ? hp.magnitude : null, depth: hp.depth, max: eq.maxScale, kantoMax: mx, prefs, tsunami: TSUNAMI[eq.domesticTsunami] || '' };
+    return { kind: 'quake', id: m.id, time: eq.time || m.time, place: hp.name || '調査中', mag: hp.magnitude >= 0 ? hp.magnitude : null, depth: hp.depth, max: eq.maxScale, kantoMax: mx, prefs, tsunami: TSUNAMI[eq.domesticTsunami] || '', tsunamiKey: eq.domesticTsunami };
   }
   if (m.code === 556 && !m.test && !m.cancelled) {
     const ar = (m.areas || []).filter(a => KANTO.includes(a.pref));
@@ -41,12 +52,13 @@ export function toEvent(m) {
   }
   return null;
 }
-export function quakeHtml(e) {
-  if (e.kind === 'eew') return `<b class="qk-t">緊急地震速報</b><p class="qk-big">強い揺れに警戒してください</p><p>${e.prefs.join('・')}${e.place ? ` ／ 震源: ${e.place}` : ''}</p>`;
-  return `<b class="qk-t">地震情報 ${fmt(e.time)}頃</b><div class="qk-row"><span class="qk-n"><small>関東の最大震度</small>${scaleLabel(e.kantoMax)}</span><span class="qk-n"><small>全国の最大震度</small>${scaleLabel(e.max)}</span></div>
-    <p class="qk-big">震源: ${e.place}${e.mag != null ? `　M${e.mag}` : ''}${e.depth > 0 ? `　深さ${e.depth}km` : ''}</p><p>${e.prefs.join('・')} で震度3以上を観測</p><p>${e.tsunami}</p>`;
+export function quakeHtml(e, lang = 'ja') {
+  const q = QK[lang] || QK.ja, ts = (TSUNAMI_L[lang] && e.tsunamiKey && TSUNAMI_L[lang][e.tsunamiKey]) || e.tsunami || '';
+  if (e.kind === 'eew') return `<b class="qk-t">${q.eew}</b><p class="qk-big">${q.eewBig}</p><p>${e.prefs.join('・')}${e.place ? ` ／ ${q.hypo}: ${e.place}` : ''}</p>`;
+  return `<b class="qk-t">${q.info} ${fmt(e.time)}${q.around}</b><div class="qk-row"><span class="qk-n"><small>${q.kantoMax}</small>${scaleLabel(e.kantoMax)}</span><span class="qk-n"><small>${q.allMax}</small>${scaleLabel(e.max)}</span></div>
+    <p class="qk-big">${q.hypo}: ${e.place}${e.mag != null ? `　M${e.mag}` : ''}${e.depth > 0 ? `　${q.depth}${e.depth}km` : ''}</p><p>${e.prefs.join('・')} ${q.obs}</p><p>${ts}</p>`;
 }
-export const demoQuake = () => ({ kind: 'quake', id: 'demo', time: new Date().toISOString(), place: '千葉県東方沖(デモ)', mag: 5.8, depth: 40, max: 50, kantoMax: 40, prefs: ['千葉県', '東京都', '茨城県'], tsunami: TSUNAMI.None });
+export const demoQuake = () => ({ kind: 'quake', id: 'demo', time: new Date().toISOString(), place: '千葉県東方沖(デモ)', mag: 5.8, depth: 40, max: 50, kantoMax: 40, prefs: ['千葉県', '東京都', '茨城県'], tsunami: TSUNAMI.None, tsunamiKey: 'None' });
 
 // ---- 天気(気象庁 東京地方) ----
 export async function loadWeather() {
