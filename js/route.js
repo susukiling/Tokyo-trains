@@ -4,9 +4,27 @@ export const norm = s => String(s || '').replace(/[〈(（].*?[〉)）]/g, '').r
 const TRANSFER = 6;   // 乗換え1回を、駅6つ分の重さとして扱う
 const distKm = (a, b) => { const R = 6371, p = Math.PI / 180, h = Math.sin((b[0]-a[0])*p/2)**2 + Math.cos(a[0]*p)*Math.cos(b[0]*p)*Math.sin((b[1]-a[1])*p/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
 
+// ODPTの京葉線 stationOrder は支線の西船橋を本線(市川塩浜〜二俣新町〜南船橋)に挟み込んだ
+// 一本の並びで来るため、そのままだと「二俣新町→西船橋」という存在しない区間が生まれる。
+// 実際は 本線: 市川塩浜-二俣新町-南船橋 / 支線: 市川塩浜-西船橋 / 武蔵野線直通: 西船橋-南船橋-(二俣新町は通過)-海浜幕張-蘇我。
+// 線形の駅順で表すため、本線から西船橋を外し、支線を別路線として足し、武蔵野線を直通区間まで延ばす。
+// データ生成(scripts/build-network.mjs)でも同じ補正をし、古いデータでも表示側で直るよう両方で適用する(冪等)。
+export function fixBranchLines(linesIn) {
+  const lines = { ...linesIn };
+  const keiyo = lines['jr-keiyo'];
+  if (Array.isArray(keiyo) && keiyo.includes('市川塩浜') && keiyo.includes('二俣新町')) {
+    const main = keiyo.filter(s => s !== '西船橋');
+    lines['jr-keiyo'] = main;
+    if (!lines['jr-keiyo-nishifuna']) lines['jr-keiyo-nishifuna'] = [...main.slice(0, main.indexOf('市川塩浜') + 1), '西船橋'];
+    const musa = lines['jr-musashino'], j = main.indexOf('南船橋');
+    if (Array.isArray(musa) && musa.at(-1) === '西船橋' && j > 0) lines['jr-musashino'] = [...musa, ...main.slice(j)];
+  }
+  return lines;
+}
+
 export function indexNet(net) {
   const st = new Map(), names = new Map(), lines = {};
-  for (const [line, l0] of Object.entries(net.lines)) {
+  for (const [line, l0] of Object.entries(fixBranchLines(net.lines))) {
     const list = (net.loops || []).includes(line) && l0.length > 1 && l0[0] === l0.at(-1) ? l0.slice(0, -1) : l0; lines[line] = list;
     list.forEach((raw, i) => { const k = norm(raw); if (!k) return; (st.get(k) || st.set(k, []).get(k)).push({ line, i, raw }); if (!names.has(k)) names.set(k, k); });
   }

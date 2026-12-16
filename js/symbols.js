@@ -8,7 +8,7 @@ export const SYMBOLS = {
   'jr-ome': S('JC', 'sq', '#de6b35'), 'jr-itsukaichi': S('JC', 'sq', '#de6b35'), 'jr-chuo-sobu': S('JB', 'sq', '#f2d01f'),
   'jr-ueno-tokyo': S('JU', 'sq', '#f1904a'), 'jr-takasaki': S('JU', 'sq', '#f1904a'), 'jr-utsunomiya': S('JU', 'sq', '#f1904a'),
   'jr-saikyo': S('JA', 'sq', '#00ac9a'), 'jr-joban-rapid': S('JJ', 'sq', '#00b261'), 'jr-joban-local': S('JL', 'sq', '#8a8a8a'),
-  'jr-keiyo': S('JE', 'sq', '#d91f2e'), 'jr-musashino': S('JM', 'sq', '#ea5b2a'), 'jr-shonan-shinjuku': S('JS', 'sq', '#de2227'),
+  'jr-keiyo': S('JE', 'sq', '#d91f2e'), 'jr-keiyo-nishifuna': S('JE', 'sq', '#d91f2e'), 'jr-musashino': S('JM', 'sq', '#ea5b2a'), 'jr-shonan-shinjuku': S('JS', 'sq', '#de2227'),
   'tm-ginza': S('G', 'disc', '#ff9500'), 'tm-marunouchi': S('M', 'disc', '#f62e36'), 'tm-hibiya': S('H', 'disc', '#b5b5ac'),
   'tm-tozai': S('T', 'disc', '#009bbf'), 'tm-chiyoda': S('C', 'disc', '#00bb85'), 'tm-yurakucho': S('Y', 'disc', '#c1a470'),
   'tm-hanzomon': S('Z', 'disc', '#8f76d6'), 'tm-namboku': S('N', 'disc', '#00ada9'), 'tm-fukutoshin': S('F', 'disc', '#9c5e31'),
