@@ -62,9 +62,10 @@ h1,h2,h3,h4,p { margin: 0; }
 .nav.rail { position: sticky; top: 0; height: 100dvh; padding: 24px 0; display: flex; flex-direction: column; gap: 14px; align-items: center; background: var(--sc-low); }
 
 /* ---- 共通パーツ ---- */
-.seg { display: inline-flex; background: var(--sc-high); border-radius: 999px; padding: 3px; gap: 2px; }
-.seg button { padding: 6px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; transition: background .25s var(--spring); }
-.seg button.on { background: var(--s); box-shadow: 0 1px 4px rgba(0,0,0,.18); font-weight: 700; }
+.seg { display: inline-flex; background: var(--sc-high); border-radius: 999px; padding: 3px; gap: 2px; max-width: 100%; }
+.seg button { padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; flex: none; transition: background .25s var(--spring); }
+.seg button.on { background: var(--p); color: var(--on-p); box-shadow: 0 1px 4px rgba(0,0,0,.25); font-weight: 700; }
+.seg button.on::before { content: '✓ '; font-weight: 900; }
 .seg.wide { display: flex; margin: 0 0 12px; } .seg.wide button { flex: 1; padding: 8px 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .fchip, .chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--ol); font-size: 14px; font-weight: 500; }
@@ -183,7 +184,7 @@ body[data-page="home"] { background: var(--aurora-base); }
 .is-desktop .home { padding: 20px 28px 28px; max-width: 1100px; margin: 0 auto; width: 100%; }
 .v-home .glass { --glass: var(--aurora-glass); --glass-b: var(--aurora-glass-b); color: var(--aurora-fg); }
 .v-home .eyebrow, .v-home small, .v-home .upd { color: var(--aurora-sub); }
-.v-home .seg { background: var(--aurora-soft); } .v-home .seg button.on { background: var(--aurora-glass-b); color: var(--aurora-fg); }
+.v-home .seg { background: var(--aurora-soft); } .v-home .seg button.on { background: var(--p); color: var(--on-p); }
 .home .sec { font-size: 15px; font-weight: 700; margin: 8px 4px 0; letter-spacing: .02em; }
 .card { border-radius: var(--r-xl); padding: 18px 20px; }
 .summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -202,7 +203,7 @@ body[data-page="home"] { background: var(--aurora-base); }
 
 /* ---- 設定 ---- */
 .groupbox { background: var(--sc-low); border-radius: var(--r-xl); padding: 8px 16px; margin: 0 0 16px; max-width: 640px; }
-.gl { display: flex; align-items: center; justify-content: space-between; min-height: 52px; gap: 12px; } .gl.col { flex-direction: column; align-items: flex-start; justify-content: center; padding: 8px 0; }
+.gl { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; min-height: 52px; gap: 12px; } .gl.col { flex-direction: column; align-items: flex-start; justify-content: center; padding: 8px 0; }
 .groupbox .glass { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 8px 0; }
 
 /* ---- 自動巡回(駅の遅延表示): 白い案内板 + 黒い帯の流れる案内文 ---- */
