@@ -712,3 +712,22 @@ body[data-page="home"] { background: var(--aurora-base); }
 .stsug-name { font-size: 16px; font-weight: 700; }
 .stsug-row.on, .stsug-row:hover { background: var(--sc-mid); }
 .rtvialabel .stsug { left: 64px; }
+
+/* 経路候補一覧 */
+.rtcand-head { display:flex; align-items:baseline; gap:10px; font-size:16px; margin:14px 0 8px; max-width:680px; }
+.rtcand-head small { font-size:12px; font-weight:400; opacity:.7; }
+.rtcands { display:flex; flex-direction:column; gap:8px; max-width:680px; margin-bottom:14px; }
+.rtcand { text-align:left; font:inherit; color:inherit; background:var(--sc-low); border:1px solid var(--olv); border-radius:16px; padding:12px 16px; cursor:pointer; display:flex; flex-direction:column; gap:4px; }
+.rtcand.on { border-color:var(--p); outline:2px solid var(--p); outline-offset:-2px; }
+.rtcand-top { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.rtcand-min { font-size:26px; font-weight:800; line-height:1.1; }
+.rtcand-min small { font-size:14px; font-weight:700; margin-left:2px; }
+.rtcand-fare { font-size:14px; font-weight:700; white-space:nowrap; }
+.rtcand-cheap { background:#2e9e5b; color:#fff; border-radius:999px; padding:2px 8px; font-size:12px; margin-right:6px; }
+.rtcand-times { font-size:13px; opacity:.85; }
+.rtcand-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:13px; }
+.rtchip-st { font-weight:700; }
+.rtchip-arrow { opacity:.55; }
+.rtchip-line { display:inline-flex; align-items:center; gap:4px; border:1.5px solid var(--c); border-radius:8px; padding:1px 7px 1px 3px; font-weight:700; }
+.rtchip-line .psym svg { width:18px; height:18px; display:block; }
+.rtcand-warn { color:#b25e00; font-size:13px; font-weight:700; }
