@@ -74,7 +74,7 @@ const U = {
     note_walk:'徒歩距離のデータが未対応のため、乗換え回数が少ない経路で代替しています。', note_wheelchair:'バリアフリー情報が未対応のため、乗換え回数が少ない経路で代替しています。エレベーターの有無は各駅でご確認ください。',
     note_slow:'乗換え1回あたり約10分の余裕を見て所要時間・到着目安を計算しています。', cheapNote:'この区間は運賃が計算できない(会社をまたぐ等)ため、最適な経路を表示しています。',
     rtOptions:'経路オプション', close:'閉じる', viaTitle:'途中でご飯(経由駅)', viaStation:'経由駅', viaPh:'例: 池袋(空欄なら経由なし)', viaDep:'経由駅を出発', stay:'滞在時間', stayMin:'約{0}分',
-    viaNote:'経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。', searchWith:'この条件で検索',
+    viaNote:'経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。',
     departure:'出発', transfer:'乗換え', wait:'待ち約{0}分', stopsMin:'{0}駅・約{1}分', showMid:'途中{0}駅を表示', hideMid:'途中駅を隠す', arrival:'到着', midAria:'途中{0}駅を表示・非表示',
     suspended:'運転見合わせ', delayMax:'最大約{0}分の遅れ', delayUnknown:'遅れあり(遅れ時間は未公表)', delayWord:'遅れ',
     specDep:'出発指定', nextTrain:'次の電車', stayEst:'滞在後の目安', noDepData:'発時刻データなし', arrCalc:'到着希望から逆算', viaDepCalc:'経由駅出発から逆算', viaDepSpec:'経由駅出発指定',
@@ -101,7 +101,7 @@ const U = {
     note_walk:'Walking-distance data is not available, so a route with fewer transfers is shown instead.', note_wheelchair:'Accessibility data is not available, so a route with fewer transfers is shown instead. Please check elevator availability at each station.',
     note_slow:'Duration and arrival are estimated allowing about 10 minutes per transfer.', cheapNote:'Fares cannot be calculated for this section (e.g. across companies), so the best route is shown.',
     rtOptions:'Route options', close:'Close', viaTitle:'Stop over for a meal (via station)', viaStation:'Via station', viaPh:'e.g. Ikebukuro (blank = no stopover)', viaDep:'Leave via station at', stay:'Stay', stayMin:'About {0} min',
-    viaNote:'Get off at the via station and continue after your stay. Setting a departure time from the via station fixes the restart time (takes priority over stay length).', searchWith:'Search with these options',
+    viaNote:'Get off at the via station and continue after your stay. Setting a departure time from the via station fixes the restart time (takes priority over stay length).',
     departure:'Depart', transfer:'Transfer', wait:'Wait ~{0} min', stopsMin:'{0} stops · ~{1} min', showMid:'Show {0} stops', hideMid:'Hide stops', arrival:'Arrive', midAria:'Show or hide {0} intermediate stops',
     suspended:'Suspended', delayMax:'Delays up to ~{0} min', delayUnknown:'Delayed (delay time not announced)', delayWord:'Delayed',
     specDep:'Specified departure', nextTrain:'Next train', stayEst:'Estimate after stay', noDepData:'No departure data', arrCalc:'Back-calculated from arrival', viaDepCalc:'Back-calculated from via departure', viaDepSpec:'Specified via departure',
@@ -128,7 +128,7 @@ const U = {
     note_walk:'暂无步行距离数据，改以换乘较少的路线代替。', note_wheelchair:'暂无无障碍信息，改以换乘较少的路线代替。电梯情况请在各站确认。',
     note_slow:'按每次换乘预留约10分钟计算所需时间和到达估算。', cheapNote:'此区间无法计算票价（跨公司等），显示最佳路线。',
     rtOptions:'路线选项', close:'关闭', viaTitle:'中途吃饭（经由站）', viaStation:'经由站', viaPh:'例：池袋（留空则不经由）', viaDep:'从经由站出发', stay:'停留时间', stayMin:'约{0}分钟',
-    viaNote:'在经由站下车，停留后继续显示后续路线。填写「从经由站出发」可固定再出发时间（优先于停留时间）。', searchWith:'按此条件搜索',
+    viaNote:'在经由站下车，停留后继续显示后续路线。填写「从经由站出发」可固定再出发时间（优先于停留时间）。',
     departure:'出发', transfer:'换乘', wait:'等待约{0}分钟', stopsMin:'{0}站・约{1}分钟', showMid:'显示中间{0}站', hideMid:'隐藏中间站', arrival:'到达', midAria:'显示或隐藏中间{0}站',
     suspended:'暂停运行', delayMax:'最长约延误{0}分钟', delayUnknown:'有延误（延误时间未公布）', delayWord:'延误',
     specDep:'指定出发', nextTrain:'下一班车', stayEst:'停留后估算', noDepData:'无出发时刻数据', arrCalc:'按希望到达倒推', viaDepCalc:'按经由站出发倒推', viaDepSpec:'指定经由站出发',
@@ -155,7 +155,7 @@ const U = {
     note_walk:'도보 거리 데이터가 없어 환승이 적은 경로로 대체합니다.', note_wheelchair:'배리어프리 정보가 없어 환승이 적은 경로로 대체합니다. 엘리베이터 유무는 각 역에서 확인해 주세요.',
     note_slow:'환승 1회당 약 10분의 여유를 보고 소요 시간·도착 추정을 계산합니다.', cheapNote:'이 구간은 요금을 계산할 수 없어(회사 간 이동 등) 최적 경로를 표시합니다.',
     rtOptions:'경로 옵션', close:'닫기', viaTitle:'중간에 식사(경유역)', viaStation:'경유역', viaPh:'예: 이케부쿠로(비우면 경유 없음)', viaDep:'경유역 출발', stay:'체류 시간', stayMin:'약 {0}분',
-    viaNote:'경유역에서 내려 체류한 뒤 이어지는 경로를 표시합니다. 「경유역 출발」을 넣으면 재출발 시간을 고정할 수 있습니다(체류 시간보다 우선).', searchWith:'이 조건으로 검색',
+    viaNote:'경유역에서 내려 체류한 뒤 이어지는 경로를 표시합니다. 「경유역 출발」을 넣으면 재출발 시간을 고정할 수 있습니다(체류 시간보다 우선).',
     departure:'출발', transfer:'환승', wait:'대기 약 {0}분', stopsMin:'{0}역・약 {1}분', showMid:'중간 {0}역 표시', hideMid:'중간역 숨기기', arrival:'도착', midAria:'중간 {0}역 표시·숨기기',
     suspended:'운행 중단', delayMax:'최대 약 {0}분 지연', delayUnknown:'지연 있음(지연 시간 미발표)', delayWord:'지연',
     specDep:'출발 지정', nextTrain:'다음 열차', stayEst:'체류 후 추정', noDepData:'출발 시각 데이터 없음', arrCalc:'도착 희망에서 역산', viaDepCalc:'경유역 출발에서 역산', viaDepSpec:'경유역 출발 지정',
@@ -1229,6 +1229,7 @@ function pickSug(name) {
   input.value = name; closeSug(); input.focus();
   if (input.id === 'rtFrom') $('#rtTo')?.focus();
   else if (input.id === 'rtTo') document.querySelector('[data-rgo]')?.click();
+  else if (input.id === 'rtVia') applyRtOpt();
 }
 document.addEventListener('input', e => { if (e.target.matches?.('[data-stinput]')) showSug(e.target); });
 document.addEventListener('focusin', e => { if (e.target.matches?.('[data-stinput]') && e.target.value.trim()) showSug(e.target); });
@@ -1368,10 +1369,21 @@ function rtOptSheetHtml() {
       <label>${esc(u('stay'))} <select id="rtStay">${[30, 45, 60, 90, 120].map(n => `<option value="${n}"${+o.stay === n ? ' selected' : ''}>${esc(uf('stayMin', n))}</option>`).join('')}</select></label>
       <small>${esc(u('viaNote'))}</small>
     </div>
-    <button class="btn filled rtopt-done" data-rtoptdone="1">${esc(u('searchWith'))}</button>
   </div></div>`;
 }
 const saveRtOpt = () => store.set('rtOpt', S.rtOpt);
+// オプション変更を即反映して自動検索する(「この条件で検索」ボタンは廃止)。
+// シート内の入力値も取り込んでから保存し、シートを閉じて結果を見せる。
+// 出発・到着が未入力なら renderRtOut が何も出さない(エラーなし)。
+function applyRtOpt() {
+  if ($('#rtVia')) S.rtOpt.via = $('#rtVia').value.trim();
+  if ($('#rtStay')) S.rtOpt.stay = +$('#rtStay').value || 60;
+  if ($('#rtViaDep')) S.rtOpt.viaDep = $('#rtViaDep').value || '';
+  if ($('#rtFrom')) S.rt.from = $('#rtFrom').value.trim();
+  if ($('#rtTo')) S.rt.to = $('#rtTo').value.trim();
+  if ($('#rtDep')) { if (S.rtOpt.timeMode === 'arr') S.rtOpt.arr = $('#rtDep').value || ''; else S.rtDep = $('#rtDep').value || ''; }
+  saveRtOpt(); S.rtDetail = null; mount(); renderRtOut();
+}
 // 経路表示: ジョルダン風・縦1本ライン。途中駅は折りたたみ、乗換駅は大きくグレー表示。
 function verticalHtml(r, t0, dm = 0) {
   let cum = 0;
@@ -1704,7 +1716,11 @@ function afterMount() { if (S.view === 'board') { startBoardTimer(); startHost()
 setInterval(() => { if (S.view === 'trains') loadPos(); }, 60_000);
 
 // ---------- イベント ----------
-document.addEventListener('change', e => { if (e.target.id === 'trSel') { S.pLine = e.target.value; paintTrains(); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'trSel') { S.pLine = e.target.value; paintTrains(); }
+  // 経路オプション(経由駅・滞在時間・経由駅出発)と時刻指定は変更したら即検索
+  if (['rtVia', 'rtStay', 'rtViaDep', 'rtDep'].includes(e.target.id)) applyRtOpt();
+});
 document.addEventListener('click', async e => {
   const g = sel => e.target.closest(sel);
   let x;
@@ -1743,8 +1759,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-rtab]'))) { S.rtab = x.dataset.rtab; return mount(); }
   if ((x = g('[data-rttime]'))) { const v = $('#rtDep')?.value || ''; if (S.rtOpt.timeMode === 'arr') S.rtOpt.arr = v; else S.rtDep = v; S.rtOpt.timeMode = x.dataset.rttime; saveRtOpt(); S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; mount(); return renderRtOut(); }
   if ((x = g('[data-rtopt]'))) { const sh = $('#rtOptSheet'); if (sh) sh.innerHTML = rtOptSheetHtml(); return; }
-  if ((x = g('[data-rtmode]'))) { S.rtOpt.mode = x.dataset.rtmode; saveRtOpt(); const sh = $('#rtOptSheet'); if (sh) sh.innerHTML = rtOptSheetHtml(); return; }
-  if ((x = g('[data-rtoptdone]'))) { S.rtDetail = null; S.rtOpt.via = $('#rtVia')?.value.trim() || ''; S.rtOpt.stay = +($('#rtStay')?.value || 60); S.rtOpt.viaDep = $('#rtViaDep')?.value || ''; saveRtOpt(); S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') S.rtOpt.arr = $('#rtDep')?.value || ''; else S.rtDep = $('#rtDep')?.value || ''; saveRtOpt(); mount(); return renderRtOut(); }
+  if ((x = g('[data-rtmode]'))) { S.rtOpt.mode = x.dataset.rtmode; return applyRtOpt(); }
   if ((x = g('[data-rtoptclose]')) && (x.tagName === 'BUTTON' || !e.target.closest('[data-rtoptpanel]'))) { const sh = $('#rtOptSheet'); if (sh) sh.innerHTML = ''; return; }
   if ((x = g('[data-rswap]'))) { S.rtDetail = null; const a = $('#rtFrom').value; $('#rtFrom').value = $('#rtTo').value; $('#rtTo').value = a; S.rt = { from: $('#rtFrom').value, to: $('#rtTo').value }; return renderRtOut(); }
   if ((x = g('[data-soundtest]'))) { SND.unlock(); if (!SND.isOn()) alert(u('soundOffAlert')); else if (!SND.play('advisory')) alert(u('soundFailAlert')); return; }
@@ -1884,5 +1899,6 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); pickSug(sugState.items[sugState.active].name); return; }
     if (e.key === 'Escape') { e.preventDefault(); closeSug(); return; }
   }
-  if (e.key === 'Enter' && (e.target.id === 'rtFrom' || e.target.id === 'rtTo' || e.target.id === 'rtVia')) document.querySelector('[data-rgo]')?.click();
+  if (e.key === 'Enter' && e.target.id === 'rtVia') applyRtOpt();
+  else if (e.key === 'Enter' && (e.target.id === 'rtFrom' || e.target.id === 'rtTo')) document.querySelector('[data-rgo]')?.click();
 });
