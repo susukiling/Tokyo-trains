@@ -431,6 +431,27 @@ const U4 = {
 };
 for (const k of Object.keys(U4)) Object.assign(U[k], U4[k]);
 
+// 経由あり候補の全体表示(両区間+滞在)の追加辞書
+const U5 = {
+  ja: { viaTotal:'合計・滞在込み', viaBreak:'1区間目 約{0}分 ・ {1}で滞在約{2}分 ・ 2区間目 約{3}分',
+    viaLegTimes:'1区間目 {0}発→{1}着 ・ 2区間目 {2}発→{3}着',
+    viaOverall:'全体: {0}発 → {1}着 ・ 合計約{2}分(1区間目約{3}分+滞在約{4}分+2区間目約{5}分)',
+    viaOverallNoTime:'全体: 合計約{0}分(1区間目約{1}分+滞在約{2}分+2区間目約{3}分)' },
+  en: { viaTotal:'Total incl. stay', viaBreak:'Leg 1 ~{0} min · Stay ~{2} min at {1} · Leg 2 ~{3} min',
+    viaLegTimes:'Leg 1 dep {0} → arr {1} · Leg 2 dep {2} → arr {3}',
+    viaOverall:'Whole trip: dep {0} → arr {1} · Total ~{2} min (leg 1 ~{3} + stay ~{4} + leg 2 ~{5})',
+    viaOverallNoTime:'Whole trip: Total ~{0} min (leg 1 ~{1} + stay ~{2} + leg 2 ~{3})' },
+  zh: { viaTotal:'合计（含停留）', viaBreak:'第1段约{0}分钟 ・ 在{1}停留约{2}分钟 ・ 第2段约{3}分钟',
+    viaLegTimes:'第1段 {0}出发→{1}到达 ・ 第2段 {2}出发→{3}到达',
+    viaOverall:'全程：{0}出发 → {1}到达 ・ 合计约{2}分钟（第1段约{3}+停留约{4}+第2段约{5}）',
+    viaOverallNoTime:'全程：合计约{0}分钟（第1段约{1}+停留约{2}+第2段约{3}）' },
+  ko: { viaTotal:'합계・체류 포함', viaBreak:'1구간 약 {0}분 ・ {1}에서 체류 약 {2}분 ・ 2구간 약 {3}분',
+    viaLegTimes:'1구간 {0} 출발→{1} 도착 ・ 2구간 {2} 출발→{3} 도착',
+    viaOverall:'전체: {0} 출발 → {1} 도착 ・ 합계 약 {2}분(1구간 약 {3}+체류 약 {4}+2구간 약 {5})',
+    viaOverallNoTime:'전체: 합계 약 {0}분(1구간 약 {1}+체류 약 {2}+2구간 약 {3})' },
+};
+for (const k of Object.keys(U5)) Object.assign(U[k], U5[k]);
+
 const u = k => (U[S.lang] || U.ja)[k] ?? U.ja[k] ?? k;
 const uf = (k, ...a) => a.reduce((s, v, i) => s.split(`{${i}}`).join(v), u(k));
 // 駅名のローマ字併記(駅ID由来。無ければ日本語のまま)
@@ -1317,20 +1338,36 @@ function routeCandidates(f, t) {
   return { list, note };
 }
 const delayLinesOf = r => [...new Set(r.segs.map(x => x.line))].filter(id => ['delay', 'suspended'].includes(statusOf(id)));
-function candCard(r, li, i, plan, minFare, sel) {
-  const m = estMin(r), dm = r.segs.reduce((a, sg) => a + (statusOf(sg.line) === 'delay' ? (S.data?.lines?.[sg.line]?.mx || 0) : 0), 0);
-  const fi = fareInfo(r), fv = fi ? (fi.ic ?? fi.ticket) : null;
-  const fareTxt = fi ? `${fi.ic != null ? uf('icFare', fi.ic) : uf('ticketFare', fi.ticket)}${fi.ic != null && fi.ticket != null ? ` ・ ${uf('ticketFare', fi.ticket)}` : ''}` : u('fareNoData');
-  const chips = r.segs.map(sg => { const l = LINE_BY_ID[sg.line];
+const delayMin = r => r.segs.reduce((a, sg) => a + (statusOf(sg.line) === 'delay' ? (S.data?.lines?.[sg.line]?.mx || 0) : 0), 0);
+// 経由ありの料金は区間ごとに買う前提で合計する(通り過ぎて戻る場合も最短運賃にしない)。
+// どちらかの区間が計算できなければ合計も出さない(捏造しない)。
+function fareInfoTotal(routes) {
+  const fis = routes.map(fareInfo);
+  if (fis.some(x => !x)) return null;
+  return { ticket: fis.reduce((a, x) => a + x.ticket, 0), ic: fis.every(x => x.ic != null) ? fis.reduce((a, x) => a + x.ic, 0) : null };
+}
+const chipsOf = r => r.segs.map(sg => { const l = LINE_BY_ID[sg.line];
     return `<span class="rtchip-st">${esc(stName(sg.from))}</span><span class="rtchip-arrow" aria-hidden="true">›</span>${lineChip(l)}`; }).join('<span class="rtchip-arrow" aria-hidden="true">›</span>')
     + `<span class="rtchip-arrow" aria-hidden="true">›</span><span class="rtchip-st">${esc(stName(r.segs.at(-1).to))}</span>`;
-  const bad = delayLinesOf(r);
+// viaInfo があるときは「この区間の候補+滞在+もう一方の選択中区間」の全体を表示する。
+// 目的地を通り過ぎた先の経由駅に寄って戻る検索でも、全体の所要・発着が一目で分かるようにするため。
+function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
+  const m = viaInfo ? viaInfo.totalMins : estMin(r), dm = viaInfo ? viaInfo.dm : delayMin(r);
+  const fi = viaInfo ? viaInfo.fare : fareInfo(r), fv = fi ? (fi.ic ?? fi.ticket) : null;
+  const fareTxt = fi ? `${fi.ic != null ? uf('icFare', fi.ic) : uf('ticketFare', fi.ticket)}${fi.ic != null && fi.ticket != null ? ` ・ ${uf('ticketFare', fi.ticket)}` : ''}` : u('fareNoData');
+  const dep = viaInfo ? viaInfo.dep : plan.t0;
+  const transfers = viaInfo ? viaInfo.transfers : r.transfers;
+  const bad = viaInfo ? viaInfo.bad : delayLinesOf(r);
   const warn = bad.length ? `<span class="rtcand-warn">⚠ ${bad.map(id => statusOf(id) === 'suspended' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('suspended'))}` : esc(uf('delayMaybeLine', lname(LINE_BY_ID[id])))).join(' / ')}</span>` : '';
+  const viaHtml = viaInfo ? `<span class="rtcand-via">${esc(uf('viaBreak', viaInfo.legMins[0], stName(viaInfo.via), Math.max(0, viaInfo.stayUsed), viaInfo.legMins[1]))}${viaInfo.legStarts[0] != null ? `<br>${esc(uf('viaLegTimes', hm(viaInfo.legStarts[0]), hm(viaInfo.legStarts[0] + viaInfo.legMins[0]), hm(viaInfo.legStarts[1]), hm(viaInfo.legStarts[1] + viaInfo.legMins[1])))}` : ''}</span>
+    <span class="rtcand-chips">${chipsOf(viaInfo.routes[0])}</span>
+    <span class="rtcand-staychip"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(viaInfo.via), Math.max(0, viaInfo.stayUsed)))}</span>
+    <span class="rtcand-chips">${chipsOf(viaInfo.routes[1])}</span>` : `<span class="rtcand-chips">${chipsOf(r)}</span>`;
   return `<button class="rtcand${sel ? ' on' : ''}" data-cand="${li}:${i}" aria-pressed="${sel}">
-    <span class="rtcand-top"><span class="rtcand-min">${esc(u('about'))}${m}<small>${esc(u('min'))}</small></span>
+    <span class="rtcand-top"><span class="rtcand-min">${esc(u('about'))}${m}<small>${esc(u('min'))}</small>${viaInfo ? `<small class="rtcand-total-note">${esc(u('viaTotal'))}</small>` : ''}</span>
     <span class="rtcand-fare">${minFare != null && fv === minFare ? `<span class="rtcand-cheap">${esc(u('cheapest'))}</span>` : ''}${esc(fareTxt)}</span></span>
-    <span class="rtcand-times">${plan.t0 != null ? `${hm(plan.t0)}${esc(u('depSuffix'))} - ${hm(plan.t0 + m + dm)}${esc(u('arrSuffix'))}` : esc(u('noDepData'))} ・ ${esc(r.transfers ? uf('transfersN', r.transfers) : u('direct'))}${dm ? ` ・ ${esc(uf('delayIncl', m + dm))}` : ''}</span>
-    <span class="rtcand-chips">${chips}</span>${warn}</button>`;
+    <span class="rtcand-times">${dep != null ? `${hm(dep)}${esc(u('depSuffix'))} - ${hm(dep + m + dm)}${esc(u('arrSuffix'))}` : esc(u('noDepData'))} ・ ${esc(transfers ? uf('transfersN', transfers) : u('direct'))}${dm ? ` ・ ${esc(uf('delayIncl', m + dm))}` : ''}</span>
+    ${viaHtml}${warn}</button>`;
 }
 function searchOpt(from, to, avoid = new Set()) {
   const mode = RT_MODES[S.rtOpt.mode] || RT_MODES.best;
@@ -1470,25 +1507,29 @@ function renderRtOut() {
   }
   const selKey = legs.map(([f, t]) => f + '>' + t).join('|') + '|' + S.rtOpt.mode;
   if (S.rtSel?.key !== selKey) S.rtSel = { key: selKey, idx: [0, 0] };
+  const selIdx = () => results.map((res, li) => Math.min(S.rtSel.idx[li] || 0, res.list.length - 1));
+  const selRoutes = () => selIdx().map((i, li) => results[li].list[i]);
+  const selMins = () => selRoutes().map(estMin);
   // 時刻指定: 出発指定 / 到着希望から逆算 / 経由駅出発時刻の固定。いずれも所要時間の目安計算。
+  // 経由ありは選択中の両区間+滞在で逆算する(目的地を通り過ぎて戻る場合も同じ)。
   const toMin = v => v ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : null;
   const arrT = S.rtOpt.timeMode === 'arr' ? toMin(S.rtOpt.arr) : null;
   const depT = S.rtOpt.timeMode !== 'arr' ? toMin(S.rtDep) : null;
   const viaDepT = legs.length > 1 ? toMin(S.rtOpt.viaDep) : null;
   const starts = [null, null]; let stayActual = stay, timeNote = '';
   if (legs.length === 1) {
-    starts[0] = depT != null ? depT : (arrT != null ? arrT - results[0].mins : null);
+    starts[0] = depT != null ? depT : (arrT != null ? arrT - selMins()[0] : null);
     if (arrT != null) timeNote = uf('timeNoteArr', hm(arrT));
   } else if (viaDepT != null) {
     starts[1] = viaDepT;
-    starts[0] = depT != null ? depT : viaDepT - stay - results[0].mins;
-    stayActual = viaDepT - (starts[0] + results[0].mins);
+    starts[0] = depT != null ? depT : viaDepT - stay - selMins()[0];
+    stayActual = viaDepT - (starts[0] + selMins()[0]);
     if (stayActual < 0) timeNote = u('viaDepEarly');
-    else if (arrT != null && viaDepT + results[1].mins > arrT) timeNote = uf('viaDepLate', hm(viaDepT), hm(viaDepT + results[1].mins));
+    else if (arrT != null && viaDepT + selMins()[1] > arrT) timeNote = uf('viaDepLate', hm(viaDepT), hm(viaDepT + selMins()[1]));
   } else {
-    const totalMins = results[0].mins + stay + results[1].mins;
+    const totalMins = selMins()[0] + stay + selMins()[1];
     starts[0] = depT != null ? depT : (arrT != null ? arrT - totalMins : null);
-    if (starts[0] != null) starts[1] = starts[0] + results[0].mins + stay;
+    if (starts[0] != null) starts[1] = starts[0] + selMins()[0] + stay;
     if (arrT != null) timeNote = uf('timeNoteArrStay', hm(arrT), stay);
   }
   // 候補ごとの発時刻: 時刻指定があればその時刻、無ければ時刻表の「次の電車」。
@@ -1497,45 +1538,91 @@ function renderRtOut() {
     ? (depT != null ? u('specDep') : arrT != null ? u('arrCalc') : viaDepT != null ? u('viaDepCalc') : '')
     : (viaDepT != null ? u('viaDepSpec') : u('stayEst'));
   const candPlans = results.map((res, li) => res.list.map(r => depPlan(r, starts[li], legLabel(li))));
-  const plans = [candPlans[0][Math.min(S.rtSel.idx[0], results[0].list.length - 1)]];
+  const plans = [candPlans[0][selIdx()[0]]];
   if (legs.length > 1) {
-    if (starts[1] != null) plans[1] = candPlans[1][Math.min(S.rtSel.idx[1], results[1].list.length - 1)];
+    if (starts[1] != null) plans[1] = candPlans[1][selIdx()[1]];
     else if (plans[0].t0 != null) {
-      const base = plans[0].t0 + estMin(results[0].list[Math.min(S.rtSel.idx[0], results[0].list.length - 1)]) + stay;
+      const base = plans[0].t0 + selMins()[0] + stay;
       candPlans[1] = results[1].list.map(r => depPlan(r, null, '', base));
-      plans[1] = candPlans[1][Math.min(S.rtSel.idx[1], results[1].list.length - 1)];
-      stayActual = plans[1].t0 - (plans[0].t0 + results[0].mins);
+      plans[1] = candPlans[1][selIdx()[1]];
+      stayActual = plans[1].t0 - (plans[0].t0 + selMins()[0]);
     } else { candPlans[1] = results[1].list.map(() => ({ t0: null, kind: 'none', label: u('noDepData') })); plans[1] = candPlans[1][0]; }
   }
+  // 経由あり候補の全体像: この区間の候補+滞在+もう一方の選択中区間。
+  // 到着希望の逆算は候補ごとの全体所要で計算するので、候補を変えても到着希望に合う。
+  const overallFor = (li, cand, candIdx) => {
+    if (legs.length < 2) return null;
+    const routes = li === 0 ? [cand, selRoutes()[1]] : [selRoutes()[0], cand];
+    const legMins = routes.map(estMin);
+    let stayUsed = stay, dep = null, legStarts = [null, null];
+    if (viaDepT != null) {
+      stayUsed = depT != null ? viaDepT - (depT + legMins[0]) : stay;
+      legStarts = [depT != null ? depT : viaDepT - stay - legMins[0], viaDepT];
+      dep = legStarts[0];
+    } else if (arrT != null) {
+      dep = arrT - (legMins[0] + stay + legMins[1]);
+      legStarts = [dep, dep + legMins[0] + stay];
+    } else if (depT != null) {
+      dep = depT;
+      legStarts = [dep, dep + legMins[0] + stay];
+    } else {
+      dep = li === 0 ? candPlans[0][candIdx]?.t0 : plans[0].t0;
+      if (dep != null) {
+        // 選択中の組み合わせでは2区間目の「次の電車」に合わせ、滞在が伸びた分も全体に含める
+        const leg2Start = (li === 1 ? candPlans[1][candIdx]?.t0 : (candIdx === selIdx()[0] ? plans[1]?.t0 : null));
+        if (leg2Start != null) { legStarts = [dep, leg2Start]; stayUsed = leg2Start - (dep + legMins[0]); }
+        else legStarts = [dep, dep + legMins[0] + stay];
+      }
+    }
+    return { via, routes, legMins, stayUsed, dep, legStarts,
+      totalMins: legMins[0] + stayUsed + legMins[1],
+      dm: routes.reduce((a, r) => a + delayMin(r), 0),
+      transfers: routes.reduce((a, r) => a + r.transfers, 0),
+      fare: fareInfoTotal(routes),
+      bad: [...new Set(routes.flatMap(delayLinesOf))] };
+  };
+  const overallHtml = o => !o ? '' : `<p class="rtnote rtvia-total">${esc(o.dep != null
+    ? uf('viaOverall', hm(o.dep), hm(o.dep + o.totalMins + o.dm), o.totalMins, o.legMins[0], Math.max(0, o.stayUsed), o.legMins[1])
+    : uf('viaOverallNoTime', o.totalMins, o.legMins[0], Math.max(0, o.stayUsed), o.legMins[1]))}</p>`;
+  const syncPlansToOverall = () => {
+    if (legs.length < 2) return null;
+    const o = overallFor(0, selRoutes()[0], selIdx()[0]);
+    if (o.dep != null) { plans[0] = { ...plans[0], t0: o.legStarts[0] }; plans[1] = { ...plans[1], t0: o.legStarts[1] }; }
+    stayActual = o.stayUsed;
+    return o;
+  };
+  let overallSel = syncPlansToOverall();
   // 候補タップ時は一覧の下ではなく詳細画面に切り替える(戻ると検索条件・スクロール位置を保持)
   if (S.rtDetail && (!S.rtDetail.key || S.rtDetail.key === selKey)) {
     S.rtDetail.key = selKey;
     const li = Math.min(S.rtDetail.li || 0, results.length - 1), res = results[li];
     const sel = Math.min(S.rtDetail.i || 0, res.list.length - 1), r = res.list[sel];
     S.rtSel.idx[li] = sel;
+    overallSel = syncPlansToOverall();
     const bad = delayLinesOf(r);
     const title = legs.length > 1 ? uf('legTitle', li + 1, stName(res.f), stName(res.t)) : u('mode_' + (RT_MODES[S.rtOpt.mode] ? S.rtOpt.mode : 'best'));
-    el.innerHTML = `<div class="rtdetail"><div class="rtdetail-head"><button class="btn tonal rtback" data-rtback="1"><span aria-hidden="true">‹</span>${esc(u('backList'))}</button><span class="rtdetail-route">${esc(stName(res.f))} → ${esc(stName(res.t))}</span></div>`
+    el.innerHTML = `<div class="rtdetail"><div class="rtdetail-head"><button class="btn tonal rtback" data-rtback="1"><span aria-hidden="true">‹</span>${esc(u('backList'))}</button><span class="rtdetail-route">${esc(stName(from))} → ${esc(stName(to))}</span></div>`
+      + overallHtml(overallSel)
       + (timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '') + (res.note ? `<p class="rtnote rtoptnote">${esc(res.note)}</p>` : '')
       + routeCard(r, bad.length ? `${title}(${u('affected')})` : title, '', plans[li])
-      + (legs.length > 1 ? `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(via), Math.max(0, stayActual)))}${plans[0].t0 != null && plans[1].t0 != null ? esc(uf('stayTimes', hm(plans[0].t0 + results[0].mins), hm(plans[1].t0))) : ''}</p>` : '')
+      + (legs.length > 1 ? `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(via), Math.max(0, stayActual)))}${plans[0].t0 != null && plans[1].t0 != null ? esc(uf('stayTimes', hm(plans[0].t0 + selMins()[0]), hm(plans[1].t0))) : ''}</p>` : '')
       + `<div class="rtsavebar"><button class="btn tonal rtsave" data-rsave="1"><span aria-hidden="true">★</span>${esc(u('saveMy'))}</button></div></div>`;
     return;
   }
   if (S.rtDetail) S.rtDetail = null;
-  let html = timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '';
-  const total = results.reduce((a, x) => a + x.mins, 0) + (legs.length > 1 ? Math.max(0, stayActual) : 0);
+  let html = overallHtml(overallSel) + (timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '');
   results.forEach(({ f, t, list, note }, li) => {
-    const sel = Math.min(S.rtSel.idx[li] || 0, list.length - 1);
+    const sel = selIdx()[li];
     if (note) html += `<p class="rtnote rtoptnote">${esc(note)}</p>`;
-    const fares = list.map(fareValue).filter(v => v != null);
+    const overalls = legs.length > 1 ? list.map((c, i) => overallFor(li, c, i)) : null;
+    const fares = (overalls ? overalls.map(o => o.fare ? (o.fare.ic ?? o.fare.ticket) : null) : list.map(fareValue)).filter(v => v != null);
     const minFare = fares.length > 1 ? Math.min(...fares) : null;
-    html += `<h3 class="rtcand-head">${esc(uf('candTitle', list.length))}<small>${esc(u('candTap'))}</small></h3><div class="rtcands">${list.map((c, i) => candCard(c, li, i, candPlans[li][i], minFare, i === sel)).join('')}</div>`;
+    const head = legs.length > 1 ? `${uf('legTitle', li + 1, stName(f), stName(t))} ・ ${uf('candTitle', list.length)}` : uf('candTitle', list.length);
+    html += `<h3 class="rtcand-head">${esc(head)}<small>${esc(u('candTap'))}</small></h3><div class="rtcands">${list.map((c, i) => candCard(c, li, i, candPlans[li][i], minFare, i === sel, overalls?.[i] || null)).join('')}</div>`;
     const primaryBad = delayLinesOf(list[0]);
     if (primaryBad.length && !list.some(c => !delayLinesOf(c).length)) html += `<p class="rtnote">${esc(u('altNone'))}</p>`;
-    if (li + 1 < legs.length) html += `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(via), Math.max(0, stayActual)))}${plans[0].t0 != null && plans[1].t0 != null ? esc(uf('stayTimes', hm(plans[0].t0 + results[0].mins), hm(plans[1].t0))) : ''}</p>`;
+    if (li + 1 < legs.length) html += `<p class="rtstay"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(via), Math.max(0, stayActual)))}${plans[0].t0 != null && plans[1].t0 != null ? esc(uf('stayTimes', hm(plans[0].t0 + selMins()[0]), hm(plans[1].t0))) : ''}</p>`;
   });
-  if (legs.length > 1) html = `<p class="rtnote">${esc(uf('total', total, Math.max(0, stayActual)))}</p>` + html;
   html += `<div class="rtsavebar"><button class="btn tonal rtsave" data-rsave="1"><span aria-hidden="true">★</span>${esc(u('saveMy'))}</button></div>`;
   el.innerHTML = html;
 }
