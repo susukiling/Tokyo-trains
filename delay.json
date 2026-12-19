@@ -1,0 +1,457 @@
+{
+ "ok": true,
+ "updatedAt": "2026-12-19T19:54:36.293Z",
+ "sources": [
+  "odpt",
+  "odpt-challenge",
+  "odpt-train-Toei",
+  "odpt-train-Keio",
+  "odpt-train-Tobu",
+  "odpt-info"
+ ],
+ "lines": {
+  "tx": {
+   "s": "normal",
+   "t": "現在、平常通り運転しています。",
+   "te": "Service On Schedule"
+  },
+  "yokosub-blue": {
+   "s": "normal",
+   "t": "平常運行",
+   "te": "Normal service"
+  },
+  "yokosub-green": {
+   "s": "normal",
+   "t": "平常運行",
+   "te": "Normal service"
+  },
+  "tama-mono": {
+   "s": "normal",
+   "t": "平常通り運転しております。",
+   "te": ""
+  },
+  "tm-ginza": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-marunouchi": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-hibiya": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-tozai": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-chiyoda": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-yurakucho": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-hanzomon": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-namboku": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-fukutoshin": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "toei-asakusa": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-mita": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-shinjuku": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-oedo": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-arakawa": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "nippori-toneri": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "rinkai": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": ""
+  },
+  "jr-yamanote": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-keihin-tohoku": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-saikyo": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-chuo-rapid": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-chuo-sobu": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-sobu-rapid": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-joban-rapid": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-joban-local": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-takasaki": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-utsunomiya": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-tokaido": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-yokosuka": {
+   "s": "delay",
+   "t": "横須賀線は、西大井〜武蔵小杉駅間での線路に支障物の影響で、品川〜逗子駅間の下り線の一部列車に遅れがでています。",
+   "te": "",
+   "c": "線路に支障物",
+   "r": "品川〜逗子駅間",
+   "n": 1,
+   "run": 5,
+   "mx": 13
+  },
+  "jr-nambu": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-yokohama": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-keiyo": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-musashino": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-ome": {
+   "s": "other",
+   "t": "青梅線（青梅〜奥多摩駅間）は、降雪が見込まれるため、２０日（日）１８時頃から運転を取りやめます。今後の気象情報や運行情報にご注意ください。",
+   "te": "",
+   "c": "降雪予報",
+   "r": "青梅〜奥多摩駅間"
+  },
+  "jr-itsukaichi": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "keio-sagamihara": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-main": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-new": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-inokashira": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-takao": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "tobu-noda": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "tobu-tojo": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。 12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "seibu-ikebukuro": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-chichibu": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-yurakucho": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-toshima": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-sayama": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-yamaguchi": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-shinjuku": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-haijima": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-tamako": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-kokubunji": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-seibuen": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-tamagawa": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "keio-keibajo": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-dobutsuen": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "tobu-kameido": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "tobu-isesaki": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。 12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "tobu-sano": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "tobu-daishi": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "tobu-utsunomiya": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "tobu-koizumi": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "tobu-nikko": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。 12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "tobu-kiryu": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "tobu-ogose": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "tobu-kinugawa": {
+   "s": "other",
+   "t": "12月20日～21日にかけて降雪予報が出ています。 降雪のため列車に遅れや見合わせが発生する場合があります。運行情報にご注意ください。 また、目的地まで通常より大幅に時間を要する場合がありますので、時間に余裕をもってお出掛けください。",
+   "te": ""
+  },
+  "jr-shonan-shinjuku": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-sagami": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-tsurumi": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-hachiko": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "tokyu-toyoko": {
+   "s": "normal",
+   "t": "東横線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-meguro": {
+   "s": "normal",
+   "t": "目黒線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-shinyokohama": {
+   "s": "normal",
+   "t": "東急新横浜線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-denentoshi": {
+   "s": "normal",
+   "t": "田園都市線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-oimachi": {
+   "s": "normal",
+   "t": "大井町線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-ikegami": {
+   "s": "normal",
+   "t": "池上線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-tamagawa": {
+   "s": "normal",
+   "t": "東急多摩川線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-setagaya": {
+   "s": "normal",
+   "t": "世田谷線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-kodomonokuni": {
+   "s": "normal",
+   "t": "こどもの国線は、平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-main": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-airport": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-daishi": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-zushi": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-kurihama": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  }
+ },
+ "unmatched": []
+}
