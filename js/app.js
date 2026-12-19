@@ -2039,7 +2039,7 @@ function openMenu() {
   const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ['trains', 'pos', u('trains')], ['board', 'board', t('board')], ['settings', 'settings', t('settings')], ['help', 'help', u('help')]]
     .map(([v, ic, n]) => `<button class="mi${S.view === v ? ' on' : ''}" data-view="${v}" data-mclose="1">${icon(ic)}<span>${esc(n)}</span></button>`).join('');
   const d = document.createElement('div'); d.id = 'menu'; d.className = 'menu';
-  d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="${esc(u('menu'))}"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="${esc(u('close'))}">${icon('close')}</button></div>${items}<div class="mlang">${langSeg()}</div></nav>`;
+  d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="${esc(u('menu'))}"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="${esc(u('close'))}">${icon('close')}</button></div>${items}<a class="mi" href="map/" style="text-decoration:none">${icon('route')}<span>路線図</span></a><div class="mlang">${langSeg()}</div></nav>`;
   document.body.appendChild(d);
   document.querySelector('.menubtn')?.setAttribute('aria-expanded', 'true');
 }
