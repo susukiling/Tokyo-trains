@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>路線図 | Tokyo-trains（試作）</title>
+<link rel="stylesheet" href="https://rmap.ekispert.jp/production/rosen.css">
+<script src="https://rmap.ekispert.jp/production/rosen.js"></script>
+<style>
+  :root{--bg:#f4f6f8;--surface:#fff;--text:#17202a;--muted:#5b6b7a;--border:#d7dee5;--accent:#0b6bcb}
+  html[data-theme="dark"]{--bg:#10161c;--surface:#1a232d;--text:#e8eef4;--muted:#9fb0bf;--border:#2c3946;--accent:#4da3ff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
+  header h1{font-size:17px;margin:0}
+  header .sub{font-size:12px;color:var(--muted)}
+  .search{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+  input,select,button{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;cursor:pointer}
+  #map{height:calc(100dvh - 57px);width:100%}
+  #notice{position:absolute;inset:57px 0 0;display:none;place-items:center;padding:20px;text-align:center}
+  #notice .card{max-width:480px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;line-height:1.7}
+  #notice code{background:var(--bg);padding:1px 6px;border-radius:5px}
+  #status{font-size:12px;color:var(--muted);width:100%}
+  @media(max-width:640px){#map{height:calc(100dvh - 104px)}#notice{inset:104px 0 0}.search{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>路線図</h1>
+    <div class="sub">駅すぱあと路線図（試作・関東）</div>
+  </div>
+  <form class="search" id="searchForm">
+    <select id="searchType" aria-label="検索の種類">
+      <option value="station">駅</option>
+      <option value="line">路線</option>
+    </select>
+    <input id="query" type="search" placeholder="駅名・路線名" aria-label="駅名・路線名">
+    <button class="primary" type="submit">検索</button>
+    <button type="button" id="themeBtn" aria-label="テーマ切替">テーマ</button>
+  </form>
+  <div id="status" role="status"></div>
+</header>
+<div id="map"></div>
+<div id="notice"><div class="card">
+  <h2>路線図はまだ表示できません</h2>
+  <p>駅すぱあと路線図のアクセスキーが未設定のため、地図は表示されていません。公開時に <code>EKISPERT_MAP_KEY_PLACEHOLDER</code> を路線図用キーへ差し替えてください。</p>
+  <p>フリープランは100セッション/日のため、この専用ページを開いたときだけ読み込む形にしています。</p>
+</div></div>
+<script>
+  // 公開時: 下のプレースホルダを駅すぱあと路線図フリープランのキーへ差し替える。
+  // 注意: ページ側に置くためキーは見える状態になる。申込ドメイン制限が前提。
+  var EKISPERT_MAP_KEY = "EKISPERT_MAP_KEY_PLACEHOLDER";
+
+  var savedTheme = localStorage.getItem("theme");
+  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  else if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+  document.getElementById("themeBtn").addEventListener("click", function () {
+    var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("theme", next);
+  });
+
+  var statusEl = document.getElementById("status");
+  var rosen = null;
+  if (EKISPERT_MAP_KEY === "EKISPERT_MAP_KEY_PLACEHOLDER") {
+    document.getElementById("notice").style.display = "grid";
+    statusEl.textContent = "試作プレビュー：キー未設定のため地図は表示されません。";
+  } else {
+    rosen = new Rosen("map", {
+      apiKey: EKISPERT_MAP_KEY,
+      area: "kanto",
+      zoom: 14,
+      sideMenuControl: true
+    });
+    // 初期中心を東京駅へ
+    rosen.searchStationsByName("東京").then(function (stations) {
+      if (stations && stations.length) rosen.setCenterByStationCode(stations[0].code, 14);
+    }).catch(function () {});
+    rosen.on("selectStation", function (data) {
+      if (data && data.station) statusEl.textContent = "選択中：" + data.station.name + "駅";
+    });
+  }
+
+  document.getElementById("searchForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var q = document.getElementById("query").value.trim();
+    if (!q) return;
+    if (!rosen) { statusEl.textContent = "キー未設定のため検索できません。"; return; }
+    if (document.getElementById("searchType").value === "line") {
+      rosen.searchLinesByName(q).then(function (lines) {
+        if (!lines || !lines.length) { statusEl.textContent = "路線が見つかりませんでした。"; return; }
+        rosen.clearHighlights();
+        rosen.highlightLine(lines[0].code);
+        rosen.fitBoundsByLineCodes([lines[0].code]);
+        statusEl.textContent = lines[0].name + "を強調表示しています。";
+      }).catch(function () { statusEl.textContent = "検索に失敗しました。"; });
+    } else {
+      rosen.searchStationsByName(q).then(function (stations) {
+        if (!stations || !stations.length) { statusEl.textContent = "駅が見つかりませんでした。"; return; }
+        rosen.setCenterByStationCode(stations[0].code, 15);
+        rosen.setStationMarker(stations[0].code);
+        statusEl.textContent = stations[0].name + "駅へ移動しました。";
+      }).catch(function () { statusEl.textContent = "検索に失敗しました。"; });
+    }
+  });
+</script>
+</body>
+</html>
