@@ -1,0 +1,53 @@
+name: weekly-station-check
+# 週1回(月曜09:00 JST)、駅・路線が増減していないか確認する。
+# ODPTへは直接アクセスせず、update-delay が data ブランチへ公開済みの
+# network.json と、main の data/station-snapshot.json を比較する。
+# 変化なしなら何もしない。変化ありのときだけ Issue を作り、スナップショットを更新する。
+on:
+  schedule: [{ cron: '0 0 * * 1' }]   # UTC月曜00:00 = JST月曜09:00
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency: { group: weekly-station-check, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: fetch published network.json from data branch
+        run: |
+          git fetch -q --depth=1 origin +data:refs/remotes/origin/data
+          git show origin/data:network.json > /tmp/network.json
+      - name: compare with snapshot
+        id: diff
+        run: |
+          set +e
+          node scripts/check-station-diff.mjs /tmp/network.json --report /tmp/report.md --update
+          code=$?
+          set -e
+          if [ "$code" = "2" ]; then echo "changed=true" >> "$GITHUB_OUTPUT";
+          elif [ "$code" = "0" ]; then echo "changed=false" >> "$GITHUB_OUTPUT";
+          else echo "station diff check failed (exit $code)"; exit 1; fi
+          cat /tmp/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "駅・路線に変化なし" >> "$GITHUB_STEP_SUMMARY"
+      - name: open issue on change
+        if: steps.diff.outputs.changed == 'true'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          title="駅・路線データの変化 $(date -u +%Y-%m-%d)"
+          if gh issue list --state open --search "in:title $title" --json number --jq length | grep -qv '^0$'; then
+            echo "same issue already open, skip"
+          else
+            gh issue create --title "$title" --body-file /tmp/report.md
+          fi
+      - name: commit updated snapshot
+        # 初回記録(スナップショット新規作成)もここでコミットする。変化なしなら差分が無く何もしない
+        run: |
+          git config user.name "station-check-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/station-snapshot.json
+          git diff --cached --quiet || git commit -m "Update station snapshot (weekly check)"
+          git push
