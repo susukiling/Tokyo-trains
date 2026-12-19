@@ -452,6 +452,15 @@ const U5 = {
 };
 for (const k of Object.keys(U5)) Object.assign(U[k], U5[k]);
 
+// 次の電車まで待ちが長い候補の表示
+const U6 = {
+  ja: { longWait:'次の電車 {0}発・待ち約{1}', waitHM:'{0}時間{1}分', waitM:'{0}分' },
+  en: { longWait:'Next train {0} · wait ~{1}', waitHM:'{0}h {1}m', waitM:'{0} min' },
+  zh: { longWait:'下一班车 {0}出发・需等约{1}', waitHM:'{0}小时{1}分钟', waitM:'{0}分钟' },
+  ko: { longWait:'다음 열차 {0} 출발・대기 약 {1}', waitHM:'{0}시간 {1}분', waitM:'{0}분' },
+};
+for (const k of Object.keys(U6)) Object.assign(U[k], U6[k]);
+
 const u = k => (U[S.lang] || U.ja)[k] ?? U.ja[k] ?? k;
 const uf = (k, ...a) => a.reduce((s, v, i) => s.split(`{${i}}`).join(v), u(k));
 // 駅名のローマ字併記(駅ID由来。無ければ日本語のまま)
@@ -1309,14 +1318,51 @@ function fareInfo(r) { // 計算できる場合だけ {ticket, ic}。会社ま�
   return null;
 }
 const fareValue = r => { const v = fareInfo(r); return v ? (v.ic ?? v.ticket) : null; };
-// 経路候補を複数生成: 選択モードの最適解を先頭に、乗換え重み違い・各路線回避・影響路線回避で代替を作り重複除去
-function routeCandidates(f, t) {
+// 次の電車までの待ちが30分を超える候補があるときは、待ち時間+所要時間=到着時刻の早い順に並べ替える。
+// 路線によらず共通の扱い(例: 武蔵野線直通の次が数時間後なら、南船橋/市川塩浜乗換えを上位に)。
+// 待ちが全て30分以内なら従来の並び(モード順)のまま。時刻表データが無い候補は
+// 待ち30分と仮置きして所要時間順に混ぜる(発時刻自体は捏造しない)。
+function rankByWaitTime(list) {
+  const now = new Date(), base = now.getHours() * 60 + now.getMinutes();
+  const info = list.map((r, i) => {
+    const dep = nextTrainList(r, base)?.list[0]?.[0] ?? null;
+    return { r, i, wait: dep == null ? null : dep - base,
+      arr: (dep ?? base + 30) + estMin(r) + delayMin(r) };
+  });
+  if (!info.some(x => x.wait > 30)) return list;
+  return info.sort((a, b) => a.arr - b.arr || a.i - b.i).map(x => x.r);
+}
+// 経路候補を複数生成: 選択モードの最適解を先頭に、乗換え重み違い・各路線回避・影響路線回避で代替を作り重複除去。
+// rankByWait=false のとき(時刻指定あり・経由2区間目)は待ち時間で並びを変えない。
+function routeCandidates(f, t, rankByWait = true) {
   const { r: primary, note } = searchOpt(f, t);
   if (!primary) return { list: [], note };
   const seen = new Map();
   const add = r => { if (!r) return; const k = r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/'); if (!seen.has(k)) seen.set(k, r); };
   add(primary);
   for (const w of [2.3, 6, 15, 30, 60]) add(routeSearch(S.net, f, t, { transfer: w }));
+  // 最適経路の途中駅で別路線に乗り換える変種(例: 京葉線→南船橋で武蔵野線)。
+  // 同じ路線の並びになる変種は、乗換えが一番遅いものだけ残して似た候補で埋まらないようにする。
+  const variants = new Map();
+  for (const seg of primary.segs)
+    for (const s of seg.stations.slice(1)) {
+      if (s === t) continue;
+      const leg1 = routeSearch(S.net, f, s, { avoid: new Set([seg.line]), transfer: 6 });
+      if (!leg1 || leg1.segs.at(-1).line === seg.line) continue;
+      const leg2 = routeSearch(S.net, s, t, { transfer: 6 });
+      if (!leg2) continue;
+      const segs = [];
+      for (const x of [...leg1.segs, ...leg2.segs]) {
+        const last = segs.at(-1);
+        if (last && last.line === x.line) { last.stations = [...last.stations, ...x.stations.slice(1)]; last.to = x.to; last.stops = last.stations.length - 1; }
+        else segs.push({ ...x, stations: [...x.stations] });
+      }
+      const out = segs.filter(x => x.stops > 0);
+      const r = { segs: out, stops: out.reduce((a, x) => a + x.stops, 0), transfers: Math.max(0, out.length - 1) };
+      const sig = out.map(x => x.line).join('/'), cur = variants.get(sig);
+      if (!cur || out[0].stops > cur.segs[0].stops) variants.set(sig, r);
+    }
+  for (const r of variants.values()) add(r);
   // 見つかった候補の路線も順に避けて、別パターン(山手線経由など)を掘り出す
   for (let round = 0; round < 2; round++)
     for (const c of [...seen.values()])
@@ -1325,16 +1371,23 @@ function routeCandidates(f, t) {
   for (let i = 0; i < allLines.length; i++) for (let j = i + 1; j < allLines.length; j++)
     add(routeSearch(S.net, f, t, { avoid: new Set([allLines[i], allLines[j]]), transfer: 6 }));
   const bad = [...new Set(primary.segs.map(x => x.line))].filter(id => ['suspended', 'delay'].includes(statusOf(id)));
-  if (bad.length) add(routeSearch(S.net, f, t, { avoid: new Set(bad), transfer: 6 }));
-  const rest = [...seen.values()].slice(1);
+  const detour = bad.length ? routeSearch(S.net, f, t, { avoid: new Set(bad), transfer: 6 }) : null;
+  if (detour) add(detour);
+  // 所要時間が最適の2倍を超える遠回り候補は原則出さない(妥当な候補を押しのけるため)。
+  // 例外: 遅延・見合わせ路線を避ける迂回と、最適より安い最安候補(料金比較のため)。
+  const primaryFare = fareValue(primary);
+  const rest = [...seen.values()].slice(1).filter(r => estMin(r) <= estMin(primary) * 2
+    || (detour && r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/') === detour.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/'))
+    || (primaryFare != null && fareValue(r) != null && fareValue(r) < primaryFare));
   const mode = S.rtOpt.mode;
   rest.sort((a, b) => mode === 'cheap' ? (fareValue(a) ?? 1e9) - (fareValue(b) ?? 1e9) || estMin(a) - estMin(b)
     : mode === 'transfers' || mode === 'walk' || mode === 'wheelchair' || mode === 'slow' ? a.transfers - b.transfers || estMin(a) - estMin(b)
     : estMin(a) + a.transfers * 2 - (estMin(b) + b.transfers * 2));
   let list = [primary, ...rest].slice(0, 5);
   // 料金比較できるよう、最安候補が落ちていたら末尾と入れ替える
-  const priced = [...seen.values()].map(r => [fareValue(r), r]).filter(([v]) => v != null).sort((a, b) => a[0] - b[0]);
+  const priced = [primary, ...rest].map(r => [fareValue(r), r]).filter(([v]) => v != null).sort((a, b) => a[0] - b[0]);
   if (priced.length && !list.includes(priced[0][1])) list = [...list.slice(0, 4), priced[0][1]];
+  if (rankByWait) list = rankByWaitTime(list);
   return { list, note };
 }
 const delayLinesOf = r => [...new Set(r.segs.map(x => x.line))].filter(id => ['delay', 'suspended'].includes(statusOf(id)));
@@ -1349,6 +1402,10 @@ function fareInfoTotal(routes) {
 const chipsOf = r => r.segs.map(sg => { const l = LINE_BY_ID[sg.line];
     return `<span class="rtchip-st">${esc(stName(sg.from))}</span><span class="rtchip-arrow" aria-hidden="true">›</span>${lineChip(l)}`; }).join('<span class="rtchip-arrow" aria-hidden="true">›</span>')
     + `<span class="rtchip-arrow" aria-hidden="true">›</span><span class="rtchip-st">${esc(stName(r.segs.at(-1).to))}</span>`;
+const waitText = w => w >= 60 ? uf('waitHM', Math.floor(w / 60), w % 60) : uf('waitM', w);
+// 次の電車まで30分超待つ候補は、その旨を明示する(並びも到着時刻順で下がる)
+const longWaitHtml = plan => plan?.kind === 'next' && plan.wait > 30
+  ? `<span class="rtcand-warn">⚠ ${esc(uf('longWait', hm(plan.t0), waitText(plan.wait)))}</span>` : '';
 // viaInfo があるときは「この区間の候補+滞在+もう一方の選択中区間」の全体を表示する。
 // 目的地を通り過ぎた先の経由駅に寄って戻る検索でも、全体の所要・発着が一目で分かるようにするため。
 function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
@@ -1367,7 +1424,7 @@ function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
     <span class="rtcand-top"><span class="rtcand-min">${esc(u('about'))}${m}<small>${esc(u('min'))}</small>${viaInfo ? `<small class="rtcand-total-note">${esc(u('viaTotal'))}</small>` : ''}</span>
     <span class="rtcand-fare">${minFare != null && fv === minFare ? `<span class="rtcand-cheap">${esc(u('cheapest'))}</span>` : ''}${esc(fareTxt)}</span></span>
     <span class="rtcand-times">${dep != null ? `${hm(dep)}${esc(u('depSuffix'))} - ${hm(dep + m + dm)}${esc(u('arrSuffix'))}` : esc(u('noDepData'))} ・ ${esc(transfers ? uf('transfersN', transfers) : u('direct'))}${dm ? ` ・ ${esc(uf('delayIncl', m + dm))}` : ''}</span>
-    ${viaHtml}${warn}</button>`;
+    ${li === 0 ? longWaitHtml(plan) : ''}${viaHtml}${warn}</button>`;
 }
 function searchOpt(from, to, avoid = new Set()) {
   const mode = RT_MODES[S.rtOpt.mode] || RT_MODES.best;
@@ -1464,7 +1521,7 @@ function depPlan(r, t0, label = '', baseIfNone = undefined) {
   if (t0 != null) return { t0, kind: 'spec', label: label || u('specDep') };
   const base = baseIfNone !== undefined ? baseIfNone : (() => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); })();
   const nx = nextTrainList(r, base);
-  if (nx?.list.length) return { t0: nx.list[0][0], kind: 'next', label: u('nextTrain') };
+  if (nx?.list.length) return { t0: nx.list[0][0], kind: 'next', label: u('nextTrain'), wait: nx.list[0][0] - base };
   if (baseIfNone !== undefined) return { t0: base, kind: 'est', label: u('stayEst') };
   return { t0: null, kind: 'none', label: u('noDepData') };
 }
@@ -1474,6 +1531,7 @@ const rtSummary = (r, m, dm, plan) => `
       <div class="rtsum-sub">
         ${plan.t0 != null ? `<div class="rttimes"><b>${hm(plan.t0)}</b>${esc(u('depSuffix'))}<span class="rtarrow" aria-hidden="true">→</span><b>${hm(plan.t0 + m + dm)}</b>${esc(u('arrSuffix'))}<small>(${esc(uf('arrEst', plan.label))})</small></div>`
           : `<div class="rttimes rttimes-none">${esc(u('noDepText'))}<small>${esc(u('durationOnly'))}</small></div>`}
+        ${longWaitHtml(plan)}
         <div class="rtmeta">${esc(uf('stopsTransfers', r.stops, r.transfers))}${dm ? ` ・ <span class="rtdelay">${esc(uf('delayIncl', m + dm))}</span>` : ''}</div>
         ${fareHtml(r)}${nextTrains(r, plan.t0)}
       </div>
@@ -1499,9 +1557,14 @@ function renderRtOut() {
   if (!S.net) { el.innerHTML = ''; return; }
   const via = (S.rtOpt.via || '').trim(), stay = +S.rtOpt.stay || 60;
   const legs = via && stNorm(via) !== stNorm(from) && stNorm(via) !== stNorm(to) ? [[from, via], [via, to]] : [[from, to]];
+  // 時刻指定の有無を先に判定する。指定があるときは待ち時間で候補の並びを変えない。
+  const toMin0 = v => v ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : null;
+  const timeSpecified = (S.rtOpt.timeMode === 'arr' ? toMin0(S.rtOpt.arr) : toMin0(S.rtDep)) != null
+    || (legs.length > 1 && toMin0(S.rtOpt.viaDep) != null);
   const results = [];
-  for (const [f, t] of legs) {
-    const { list, note } = routeCandidates(f, t);
+  for (const [li, [f, t]] of legs.entries()) {
+    // 経由2区間目は出発が滞在後になるので、今からの待ち時間では並べ替えない
+    const { list, note } = routeCandidates(f, t, li === 0 && !timeSpecified);
     if (!list.length) { el.innerHTML = `<p class="rtnote">${esc(uf('notFound', [f, t].filter(n => !S.net.st.has(stNorm(n))).map(n => `「${n}」`).join('')))}</p>`; return; }
     results.push({ f, t, list, r: list[0], note, mins: estMin(list[0]) });
   }

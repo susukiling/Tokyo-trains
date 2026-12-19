@@ -56,18 +56,10 @@ export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {}, tr
       const nk = norm(list[j]); if (nk) push(nk, line, d + 1, id);
     }
     for (const o of ix.st.get(k)) { if (o.line === line || avoid.has(o.line)) continue;
-      // 京葉線本線⇔支線の乗換えは出さない(蘇我方面からは南船橋で武蔵野線へ乗換えるのが正しい形で、
-      // 東京方面からは支線直通がある。候補生成で武蔵野線を避けた代替として市川塩浜・新浦安等での
-      // 本線⇔支線乗換えが浮上するのを防ぐ)。
-      // ただし二俣新町発着は市川塩浜乗換えが正しい経路なので許可する。
-      if (from !== '二俣新町' && to !== '二俣新町' && (o.line === 'jr-keiyo' || o.line === 'jr-keiyo-nishifuna')) {
-        // 同駅で他路線を経由した乗換え連鎖(京葉線→有楽町線→支線等)でも同じ扱いにする
-        const other = o.line === 'jr-keiyo' ? 'jr-keiyo-nishifuna' : 'jr-keiyo';
-        let bad = line === other;
-        for (let p = prev.get(id); !bad && p; p = prev.get(p)) { const [pk, pl] = p.split('|'); if (pk !== k) break; if (pl === other) bad = true; }
-        if (bad) continue;
-      }
-      const ca = ix.rawCoords?.get(here.raw), cb = ix.rawCoords?.get(o.raw); if (ca && cb && distKm(ca, cb) > 2) continue; push(k, o.line, d + transfer + (penalty[o.line] || 0), id); }
+      // 京葉線本線⇔支線の乗換え(市川塩浜等)は候補として出すが、武蔵野線直通や
+      // 南船橋での武蔵野線乗換えより優先しないよう、探索コストに上乗せする。
+      const keiyoBranch = (line === 'jr-keiyo' && o.line === 'jr-keiyo-nishifuna') || (line === 'jr-keiyo-nishifuna' && o.line === 'jr-keiyo') ? 4 : 0;
+      const ca = ix.rawCoords?.get(here.raw), cb = ix.rawCoords?.get(o.raw); if (ca && cb && distKm(ca, cb) > 2) continue; push(k, o.line, d + transfer + keiyoBranch + (penalty[o.line] || 0), id); }
   }
   return null;
 }
