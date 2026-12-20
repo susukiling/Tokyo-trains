@@ -164,11 +164,13 @@ export async function loadHourly() {
   return parseHourly(await r.json());
 }
 
-// ---- この先1時間の雨の強さ(Yahoo!気象情報API) ----
-// Client IDはサイト所有者がここを差し替える(プレースホルダの間は取得しない)
+// ---- この先1時間の雨の強さ(Yahoo!気象情報API、Cloudflare Workersプロキシ経由) ----
+// Client IDは第三者が参照できる場所に記載できないため、WorkerのSecretに置く。
+// サイト側はWorkerのURLだけを持つ(プレースホルダの間は取得しない)。
+// 手順: docs/YAHOO_RAIN_WORKER.md
 // 規約: クレジット表記必須・キャッシュ保存禁止(毎回取得し、保存しない)
-export const YAHOO_CLIENT_ID = 'YAHOO_CLIENT_ID_PLACEHOLDER';
-export const yahooReady = () => !!YAHOO_CLIENT_ID && YAHOO_CLIENT_ID !== 'YAHOO_CLIENT_ID_PLACEHOLDER';
+export const RAIN_WORKER_URL = 'RAIN_WORKER_URL_PLACEHOLDER';
+export const rainReady = () => !!RAIN_WORKER_URL && RAIN_WORKER_URL !== 'RAIN_WORKER_URL_PLACEHOLDER';
 export function parseRain(j) {
   const w = j?.Feature?.[0]?.Property?.WeatherList?.Weather;
   if (!Array.isArray(w)) return null;
@@ -176,8 +178,9 @@ export function parseRain(j) {
     .filter(x => x.rain != null && !isNaN(x.rain));
 }
 export async function loadRain(city) {
-  if (!yahooReady() || !city) return null;
-  const url = `https://map.yahooapis.jp/weather/V1/place?coordinates=${city.lon},${city.lat}&appid=${encodeURIComponent(YAHOO_CLIENT_ID)}&output=json`;
-  const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('yahoo weather ' + r.status);
+  if (!rainReady() || !city) return null;
+  // 座標はWorker側の許可リストで引く。ブラウザからは都市コードだけ送る
+  const r = await fetch(`${RAIN_WORKER_URL}?city=${encodeURIComponent(city.c)}`, { cache: 'no-store' });
+  if (!r.ok) throw new Error('rain worker ' + r.status);
   return parseRain(await r.json());
 }
