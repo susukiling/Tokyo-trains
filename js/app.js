@@ -6,7 +6,7 @@ import * as LA from './localads.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
 import { causeText } from './causes.js';
-import { startQuake, quakeHtml, demoQuake, demoData, loadCities, loadWarnings, loadHourly, loadRain, yahooReady, CITIES } from './extras.js';
+import { startQuake, quakeHtml, demoQuake, demoData, loadCities, loadWarnings, loadHourly, loadRain, rainReady, CITIES } from './extras.js';
 import { symbolSvg } from './symbols.js';
 import { s2t } from './zhtw.js';
 import { EXTRA } from './langs.js';
@@ -464,13 +464,13 @@ for (const k of Object.keys(U6)) Object.assign(U[k], U6[k]);
 // 時間別予報(Open-Meteo)と雨の強さ(Yahoo!気象情報API)
 const U7 = {
   ja: { hourly:'時間別予報(今日〜明日)', rainNext:'この先1時間の雨の強さ', rainNow:'いま {0}mm/h', rainMax:'最大 {0}mm/h({1})', rainNone:'雨の心配はなさそうです', rainForecast:'予測', rainObs:'実測',
-    yahooNotSet:'Yahoo!気象情報APIのClient IDが未設定のため、雨の強さは表示していません。', sourceOpenMeteo:'出典: Open-Meteo(CC BY 4.0)', wxClear:'晴れ', wxCloudy:'くもり', wxFog:'霧', wxRain:'雨', wxSnow:'雪', wxThunder:'雷雨' },
+    yahooNotSet:'雨の強さプロキシが未設定のため、雨の強さは表示していません。', sourceOpenMeteo:'出典: Open-Meteo(CC BY 4.0)', wxClear:'晴れ', wxCloudy:'くもり', wxFog:'霧', wxRain:'雨', wxSnow:'雪', wxThunder:'雷雨' },
   en: { hourly:'Hourly forecast (today–tomorrow)', rainNext:'Rain intensity, next hour', rainNow:'Now {0} mm/h', rainMax:'Max {0} mm/h ({1})', rainNone:'No rain expected', rainForecast:'forecast', rainObs:'observed',
-    yahooNotSet:'Rain intensity is not shown because the Yahoo! Weather API Client ID is not set.', sourceOpenMeteo:'Source: Open-Meteo (CC BY 4.0)', wxClear:'Clear', wxCloudy:'Cloudy', wxFog:'Fog', wxRain:'Rain', wxSnow:'Snow', wxThunder:'Thunderstorm' },
+    yahooNotSet:'Rain intensity is not shown because the rain proxy is not set up yet.', sourceOpenMeteo:'Source: Open-Meteo (CC BY 4.0)', wxClear:'Clear', wxCloudy:'Cloudy', wxFog:'Fog', wxRain:'Rain', wxSnow:'Snow', wxThunder:'Thunderstorm' },
   zh: { hourly:'逐小时预报（今天〜明天）', rainNext:'未来1小时的雨势', rainNow:'现在 {0}mm/h', rainMax:'最大 {0}mm/h（{1}）', rainNone:'预计不会下雨', rainForecast:'预测', rainObs:'实测',
-    yahooNotSet:'因未设置 Yahoo! 气象信息API的 Client ID，未显示雨势。', sourceOpenMeteo:'来源：Open-Meteo（CC BY 4.0）', wxClear:'晴', wxCloudy:'多云', wxFog:'雾', wxRain:'雨', wxSnow:'雪', wxThunder:'雷雨' },
+    yahooNotSet:'因尚未设置雨势代理，未显示雨势。', sourceOpenMeteo:'来源：Open-Meteo（CC BY 4.0）', wxClear:'晴', wxCloudy:'多云', wxFog:'雾', wxRain:'雨', wxSnow:'雪', wxThunder:'雷雨' },
   ko: { hourly:'시간별 예보(오늘~내일)', rainNext:'앞으로 1시간 비의 강도', rainNow:'지금 {0}mm/h', rainMax:'최대 {0}mm/h({1})', rainNone:'비 걱정은 없을 것 같습니다', rainForecast:'예측', rainObs:'실측',
-    yahooNotSet:'Yahoo! 기상 정보 API의 Client ID가 설정되지 않아 비의 강도를 표시하지 않습니다.', sourceOpenMeteo:'출처: Open-Meteo(CC BY 4.0)', wxClear:'맑음', wxCloudy:'흐림', wxFog:'안개', wxRain:'비', wxSnow:'눈', wxThunder:'뇌우' },
+    yahooNotSet:'비의 강도 프록시가 설정되지 않아 비의 강도를 표시하지 않습니다.', sourceOpenMeteo:'출처: Open-Meteo(CC BY 4.0)', wxClear:'맑음', wxCloudy:'흐림', wxFog:'안개', wxRain:'비', wxSnow:'눈', wxThunder:'뇌우' },
 };
 for (const k of Object.keys(U7)) Object.assign(U[k], U7[k]);
 
@@ -936,7 +936,7 @@ function wxHourly() {
 }
 function wxRain(sel) {
   const credit = `<small class="src"><a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener">Webサービス by Yahoo! JAPAN</a></small>`;
-  if (!yahooReady()) return `<h3 class="wxrain-h">${esc(u('rainNext'))}(${esc(cityName(sel.n))})</h3><p class="note">${esc(u('yahooNotSet'))}</p>${credit}`;
+  if (!rainReady()) return `<h3 class="wxrain-h">${esc(u('rainNext'))}(${esc(cityName(sel.n))})</h3><p class="note">${esc(u('yahooNotSet'))}</p>${credit}`;
   const list = S.rain?.city === sel.n ? S.rain.list : null;
   if (!list?.length) return `<h3 class="wxrain-h">${esc(u('rainNext'))}(${esc(cityName(sel.n))})</h3><p class="note">${esc(u('wxLoading'))}</p>${credit}`;
   const fc = list.filter(x => x.type === 'forecast'), obs = list.filter(x => x.type === 'observation');

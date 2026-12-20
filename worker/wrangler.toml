@@ -1,0 +1,8 @@
+# Tokyo-trains 雨強度プロキシ (Cloudflare Workers)
+# デプロイ手順は docs/YAHOO_RAIN_WORKER.md を参照。
+# Client IDはここに書かない。Secretで設定する:
+#   npx wrangler secret put YAHOO_CLIENT_ID
+name = "tokyo-trains-rain"
+main = "yahoo-rain.js"
+compatibility_date = "2026-12-20"
+workers_dev = true
