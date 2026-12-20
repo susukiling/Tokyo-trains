@@ -53,7 +53,8 @@ export function fixBranchLines(linesIn) {
   return lines;
 }
 
-export function indexNet(net) {
+// walking: data/walking.json(Valhalla/OSMで事前計算した徒歩連絡)。無ければ既存3組のみ推定で使う。
+export function indexNet(net, walking = null) {
   const st = new Map(), names = new Map(), lines = {};
   for (const [line, l0] of Object.entries(fixBranchLines(net.lines))) {
     const list = (net.loops || []).includes(line) && l0.length > 1 && l0[0] === l0.at(-1) ? l0.slice(0, -1) : l0; lines[line] = list;
@@ -74,7 +75,17 @@ export function indexNet(net) {
     for (const o of occ) { if (!byG.has(o.g)) byG.set(o.g, []); if (!byG.get(o.g).includes(o.line)) byG.get(o.g).push(o.line); }
     if (byG.size > 1) sameName.set(k, [...byG.values()].map(ls => ({ lines: ls })));
   }
-  return { net, lines, st, coords, rawCoords, sameName, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
+  // 徒歩連絡の隣接表: 駅名 -> [{to, mins, meters, wcMins}](mins等は未計算なら null)
+  const walk = new Map();
+  const addWalk = (a, b, v) => { (walk.get(a) || walk.set(a, []).get(a)).push({ to: b, mins: v?.[0] ?? null, meters: v?.[1] ?? null, wcMins: v?.[2] ?? null }); };
+  for (const [k, v] of Object.entries(walking?.pairs || {})) {
+    const [a, b] = k.split('|'); if (!a || !b || !st.has(a) || !st.has(b)) continue;
+    addWalk(a, b, v); addWalk(b, a, v);
+  }
+  for (const [a, b] of WALK_TRANSFERS) {
+    if (!(walk.get(a) || []).some(x => x.to === b)) { addWalk(a, b, null); addWalk(b, a, null); }
+  }
+  return { net, lines, st, coords, rawCoords, sameName, walk, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
 }
 
 export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {}, transfer = TRANSFER } = {}) {
@@ -104,10 +115,11 @@ export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {}, tr
       // 南船橋での武蔵野線乗換えより優先しないよう、探索コストに上乗せする。
       const keiyoBranch = (line === 'jr-keiyo' && o.line === 'jr-keiyo-nishifuna') || (line === 'jr-keiyo-nishifuna' && o.line === 'jr-keiyo') ? 4 : 0;
       const ca = ix.rawCoords?.get(here.raw), cb = ix.rawCoords?.get(o.raw); if (ca && cb && distKm(ca, cb) > 2) continue; push(k, o.line, d + transfer + keiyoBranch + (penalty[o.line] || 0), id); }
-    // 徒歩連絡(北朝霞⇔朝霞台など): 駅名が違う乗換駅へ、乗換え+徒歩分の重さで移る
-    for (const nk of WALK.get(k) || [])
-      for (const o of ix.st.get(nk) || []) { if (avoid.has(o.line)) continue;
-        push(nk, o.line, d + transfer + 2 + (penalty[o.line] || 0), id); }
+    // 徒歩連絡(北朝霞⇔朝霞台や近接駅): 駅名が違う乗換駅へ、乗換え+徒歩分の重さで移る。
+    // 徒歩時間は Valhalla 事前計算(walking.json)があれば実測、無ければ約4分と推定する。
+    for (const w of ix.walk?.get(k) || [])
+      for (const o of ix.st.get(w.to) || []) { if (avoid.has(o.line)) continue;
+        push(w.to, o.line, d + transfer + (w.mins ?? 4) / 2.2 + (penalty[o.line] || 0), id); }
   }
   return null;
 }
@@ -121,5 +133,28 @@ function build(ix, prev, end) {
     else segs.push({ line, stations: [raw] });
   }
   const out = segs.map(s => ({ line: s.line, from: s.stations[0], to: s.stations.at(-1), stops: s.stations.length - 1, stations: s.stations })).filter(s => s.stops > 0);
-  return { segs: out, stops: out.reduce((a, s) => a + s.stops, 0), transfers: Math.max(0, out.length - 1) };
+  // 徒歩連絡を区間に紐付ける: 各区間の walkBefore(乗る前の徒歩)と、最後の walkAfter。
+  // 経路の節目(駅名が変わる遷移)が徒歩。時間・距離は walking.json の実測、無ければ null(推定扱い)。
+  const walkInfo = (a, b) => {
+    const w = (ix.walk?.get(norm(a)) || []).find(x => x.to === norm(b));
+    return { from: a, to: b, mins: w?.mins ?? null, meters: w?.meters ?? null, wcMins: w?.wcMins ?? null };
+  };
+  let segIdx = -1;
+  for (let i = 0; i < segs.length; i++) {
+    const isRide = segs[i].stations.length > 1;
+    if (i && norm(segs[i - 1].stations.at(-1)) !== norm(segs[i].stations[0])) {
+      const w = walkInfo(segs[i - 1].stations.at(-1), segs[i].stations[0]);
+      if (isRide) out[segIdx + 1].walkBefore = w;
+    }
+    if (isRide) segIdx++;
+  }
+  const lastSeg = segs.at(-1);
+  const walkAfter = lastSeg && lastSeg.stations.length === 1 && out.length
+    && norm(out.at(-1).to) !== norm(lastSeg.stations[0])
+    ? walkInfo(out.at(-1).to, lastSeg.stations[0]) : null;
+  const walks = [...out.map(x => x.walkBefore).filter(Boolean), ...(walkAfter ? [walkAfter] : [])];
+  return { segs: out, stops: out.reduce((a, s) => a + s.stops, 0), transfers: Math.max(0, out.length - 1),
+    walks, walkAfter,
+    walkMins: walks.reduce((a, w) => a + (w.mins ?? 4), 0),
+    walkMeters: walks.reduce((a, w) => a + (w.meters ?? 300), 0) };
 }

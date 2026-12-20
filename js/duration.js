@@ -115,13 +115,18 @@ export function createDuration({ net = null, tt = null, segTimes = null, jrKm = 
     cache.set(key, out);
     return out;
   }
-  // 経路全体: 乗車時間 + 乗換え待ち(徒歩連絡は歩行分を上乗せ)
-  function routeMinutes(r, wait = 5) {
+  // 経路全体: 乗車時間 + 乗換え待ち + 徒歩連絡。
+  // 徒歩時間は Valhalla 事前計算(walking.json)の実測を使い、無ければ約4分と推定する。
+  // wheelchair=true のときは速度を落とした推定時間(wcMins)を使う。
+  function routeMinutes(r, wait = 5, { wheelchair = false } = {}) {
     let mins = 0; const sources = [];
+    const walkMins = w => wheelchair ? (w.wcMins ?? (w.mins != null ? w.mins * 1.6 : 7)) : (w.mins ?? 4);
     r.segs.forEach((sg, i) => {
       const s = segMinutes(sg); mins += s.mins; sources.push(s.source);
-      if (i) mins += wait + (norm(r.segs[i - 1].to) !== norm(sg.from) ? 4 : 0);
+      if (sg.walkBefore) { mins += walkMins(sg.walkBefore); if (i) mins += wait; }
+      else if (i) mins += wait + (norm(r.segs[i - 1].to) !== norm(sg.from) ? (wheelchair ? 7 : 4) : 0);
     });
+    if (r.walkAfter) mins += walkMins(r.walkAfter);
     return { mins: Math.round(mins), sources };
   }
   return { segMinutes, routeMinutes };
