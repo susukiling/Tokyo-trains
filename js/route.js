@@ -27,7 +27,10 @@ export const stopWeight = id => isMetroLine(id) ? 0.7 : RAPID_LINES.has(id) ? 1.
 export const minPerStop = id => isMetroLine(id) ? 1.9 : RAPID_LINES.has(id) ? 3.3 : id.startsWith('jr-') ? 2.5 : 2.2;
 // 駅名は違うが同じ乗換駅として扱う徒歩連絡(武蔵野線の北朝霞⇔東上線の朝霞台など)。
 // これが無いと武蔵野線から東上線へ乗り換えられず、東京→坂戸で武蔵野線経由が一切出てこない。
-export const WALK_TRANSFERS = [['北朝霞', '朝霞台'], ['新秋津', '秋津'], ['南越谷', '新越谷']];
+// 幕張本郷⇔京成幕張本郷・津田沼⇔新津田沼は座標データが欠けて walking.json のペア選定から
+// 漏れ、同じ場所なのに大回り経路(約40分)になっていたため明示する(座標が揃えば実測に置き換わる)。
+export const WALK_TRANSFERS = [['北朝霞', '朝霞台'], ['新秋津', '秋津'], ['南越谷', '新越谷'],
+  ['幕張本郷', '京成幕張本郷'], ['津田沼', '新津田沼']];
 const WALK = new Map();
 for (const [a, b] of WALK_TRANSFERS) { (WALK.get(a) || WALK.set(a, []).get(a)).push(b); (WALK.get(b) || WALK.set(b, []).get(b)).push(a); }
 const distKm = (a, b) => { const R = 6371, p = Math.PI / 180, h = Math.sin((b[0]-a[0])*p/2)**2 + Math.cos(a[0]*p)*Math.cos(b[0]*p)*Math.sin((b[1]-a[1])*p/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
@@ -149,9 +152,13 @@ function build(ix, prev, end) {
     if (isRide) segIdx++;
   }
   const lastSeg = segs.at(-1);
-  const walkAfter = lastSeg && lastSeg.stations.length === 1 && out.length
+  // 徒歩だけの経路(幕張本郷->京成幕張本郷など)は乗車区間が無いので、徒歩区間そのものを返す
+  const walkOnly = !out.length && segs.length > 1
+    && norm(segs[0].stations[0]) !== norm(lastSeg.stations[0])
+    ? walkInfo(segs[0].stations[0], lastSeg.stations[0]) : null;
+  const walkAfter = walkOnly || (lastSeg && lastSeg.stations.length === 1 && out.length
     && norm(out.at(-1).to) !== norm(lastSeg.stations[0])
-    ? walkInfo(out.at(-1).to, lastSeg.stations[0]) : null;
+    ? walkInfo(out.at(-1).to, lastSeg.stations[0]) : null);
   const walks = [...out.map(x => x.walkBefore).filter(Boolean), ...(walkAfter ? [walkAfter] : [])];
   return { segs: out, stops: out.reduce((a, s) => a + s.stops, 0), transfers: Math.max(0, out.length - 1),
     walks, walkAfter,

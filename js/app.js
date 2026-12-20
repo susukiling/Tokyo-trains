@@ -76,7 +76,7 @@ const U = {
     note_slow:'乗換え1回あたり約10分の余裕を見て所要時間・到着目安を計算しています。', cheapNote:'この区間は運賃が計算できない(会社をまたぐ等)ため、最適な経路を表示しています。',
     rtOptions:'経路オプション', close:'閉じる', viaTitle:'途中でご飯(経由駅)', viaStation:'経由駅', viaPh:'例: 池袋(空欄なら経由なし)', viaDep:'経由駅を出発', stay:'滞在時間', stayMin:'約{0}分',
     viaNote:'経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。',
-    departure:'出発', transfer:'乗換え', wait:'待ち約{0}分', stopsMin:'{0}駅・約{1}分', showMid:'途中{0}駅を表示', hideMid:'途中駅を隠す', arrival:'到着', midAria:'途中{0}駅を表示・非表示',
+    departure:'出発', transfer:'乗換え', wait:'待ち約{0}分', transferMins:'乗り換え 約{0}分', transferBreak:'乗り換え 約{0}分（徒歩{1}分＋待ち{2}分）', transferTotal:'乗り換え合計 約{0}分', stopsMin:'{0}駅・約{1}分', showMid:'途中{0}駅を表示', hideMid:'途中駅を隠す', arrival:'到着', midAria:'途中{0}駅を表示・非表示',
     suspended:'運転見合わせ', delayMax:'最大約{0}分の遅れ', delayUnknown:'遅れあり(遅れ時間は未公表)', delayWord:'遅れ',
     specDep:'出発指定', nextTrain:'次の電車', stayEst:'滞在後の目安', noDepData:'発時刻データなし', arrCalc:'到着希望から逆算', viaDepCalc:'経由駅出発から逆算', viaDepSpec:'経由駅出発指定',
     duration:'所要', about:'約', min:'分', depSuffix:'発', arrSuffix:'着', arrEst:'{0}・到着は目安', noDepText:'発時刻は時刻表データ未対応', durationOnly:'所要時間のみ表示しています',
@@ -103,7 +103,7 @@ const U = {
     note_slow:'Duration and arrival are estimated allowing about 10 minutes per transfer.', cheapNote:'Fares cannot be calculated for this section (e.g. across companies), so the best route is shown.',
     rtOptions:'Route options', close:'Close', viaTitle:'Stop over for a meal (via station)', viaStation:'Via station', viaPh:'e.g. Ikebukuro (blank = no stopover)', viaDep:'Leave via station at', stay:'Stay', stayMin:'About {0} min',
     viaNote:'Get off at the via station and continue after your stay. Setting a departure time from the via station fixes the restart time (takes priority over stay length).',
-    departure:'Depart', transfer:'Transfer', wait:'Wait ~{0} min', stopsMin:'{0} stops · ~{1} min', showMid:'Show {0} stops', hideMid:'Hide stops', arrival:'Arrive', midAria:'Show or hide {0} intermediate stops',
+    departure:'Depart', transfer:'Transfer', wait:'Wait ~{0} min', transferMins:'Transfer ~{0} min', transferBreak:'Transfer ~{0} min (walk {1} + wait {2})', transferTotal:'Transfers total ~{0} min', stopsMin:'{0} stops · ~{1} min', showMid:'Show {0} stops', hideMid:'Hide stops', arrival:'Arrive', midAria:'Show or hide {0} intermediate stops',
     suspended:'Suspended', delayMax:'Delays up to ~{0} min', delayUnknown:'Delayed (delay time not announced)', delayWord:'Delayed',
     specDep:'Specified departure', nextTrain:'Next train', stayEst:'Estimate after stay', noDepData:'No departure data', arrCalc:'Back-calculated from arrival', viaDepCalc:'Back-calculated from via departure', viaDepSpec:'Specified via departure',
     duration:'Duration', about:'~', min:'min', depSuffix:' dep', arrSuffix:' arr', arrEst:'{0} · arrival is an estimate', noDepText:'No timetable data for departure time', durationOnly:'Showing duration only',
@@ -130,7 +130,7 @@ const U = {
     note_slow:'按每次换乘预留约10分钟计算所需时间和到达估算。', cheapNote:'此区间无法计算票价（跨公司等），显示最佳路线。',
     rtOptions:'路线选项', close:'关闭', viaTitle:'中途吃饭（经由站）', viaStation:'经由站', viaPh:'例：池袋（留空则不经由）', viaDep:'从经由站出发', stay:'停留时间', stayMin:'约{0}分钟',
     viaNote:'在经由站下车，停留后继续显示后续路线。填写「从经由站出发」可固定再出发时间（优先于停留时间）。',
-    departure:'出发', transfer:'换乘', wait:'等待约{0}分钟', stopsMin:'{0}站・约{1}分钟', showMid:'显示中间{0}站', hideMid:'隐藏中间站', arrival:'到达', midAria:'显示或隐藏中间{0}站',
+    departure:'出发', transfer:'换乘', wait:'等待约{0}分钟', transferMins:'换乘约{0}分钟', transferBreak:'换乘约{0}分钟（步行{1}分钟＋等待{2}分钟）', transferTotal:'换乘合计约{0}分钟', stopsMin:'{0}站・约{1}分钟', showMid:'显示中间{0}站', hideMid:'隐藏中间站', arrival:'到达', midAria:'显示或隐藏中间{0}站',
     suspended:'暂停运行', delayMax:'最长约延误{0}分钟', delayUnknown:'有延误（延误时间未公布）', delayWord:'延误',
     specDep:'指定出发', nextTrain:'下一班车', stayEst:'停留后估算', noDepData:'无出发时刻数据', arrCalc:'按希望到达倒推', viaDepCalc:'按经由站出发倒推', viaDepSpec:'指定经由站出发',
     duration:'所需时间', about:'约', min:'分钟', depSuffix:'出发', arrSuffix:'到达', arrEst:'{0}・到达为估算', noDepText:'无时刻表数据，无法显示出发时刻', durationOnly:'仅显示所需时间',
@@ -157,7 +157,7 @@ const U = {
     note_slow:'환승 1회당 약 10분의 여유를 보고 소요 시간·도착 추정을 계산합니다.', cheapNote:'이 구간은 요금을 계산할 수 없어(회사 간 이동 등) 최적 경로를 표시합니다.',
     rtOptions:'경로 옵션', close:'닫기', viaTitle:'중간에 식사(경유역)', viaStation:'경유역', viaPh:'예: 이케부쿠로(비우면 경유 없음)', viaDep:'경유역 출발', stay:'체류 시간', stayMin:'약 {0}분',
     viaNote:'경유역에서 내려 체류한 뒤 이어지는 경로를 표시합니다. 「경유역 출발」을 넣으면 재출발 시간을 고정할 수 있습니다(체류 시간보다 우선).',
-    departure:'출발', transfer:'환승', wait:'대기 약 {0}분', stopsMin:'{0}역・약 {1}분', showMid:'중간 {0}역 표시', hideMid:'중간역 숨기기', arrival:'도착', midAria:'중간 {0}역 표시·숨기기',
+    departure:'출발', transfer:'환승', wait:'대기 약 {0}분', transferMins:'환승 약 {0}분', transferBreak:'환승 약 {0}분(도보 {1}분+대기 {2}분)', transferTotal:'환승 합계 약 {0}분', stopsMin:'{0}역・약 {1}분', showMid:'중간 {0}역 표시', hideMid:'중간역 숨기기', arrival:'도착', midAria:'중간 {0}역 표시·숨기기',
     suspended:'운행 중단', delayMax:'최대 약 {0}분 지연', delayUnknown:'지연 있음(지연 시간 미발표)', delayWord:'지연',
     specDep:'출발 지정', nextTrain:'다음 열차', stayEst:'체류 후 추정', noDepData:'출발 시각 데이터 없음', arrCalc:'도착 희망에서 역산', viaDepCalc:'경유역 출발에서 역산', viaDepSpec:'경유역 출발 지정',
     duration:'소요', about:'약 ', min:'분', depSuffix:' 출발', arrSuffix:' 도착', arrEst:'{0}・도착은 추정', noDepText:'시간표 데이터가 없어 출발 시각을 표시할 수 없음', durationOnly:'소요 시간만 표시 중',
@@ -1576,6 +1576,7 @@ function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
   const fareTxt = fi ? `${fi.ic != null ? uf('icFare', fi.ic) : uf('ticketFare', fi.ticket)}${fi.ic != null && fi.ticket != null ? ` ・ ${uf('ticketFare', fi.ticket)}` : ''}` : u('fareNoData');
   const dep = viaInfo ? viaInfo.dep : plan.t0;
   const transfers = viaInfo ? viaInfo.transfers : r.transfers;
+  const xferTotal = viaInfo ? viaInfo.routes.reduce((a, x) => a + transferMins(x), 0) : transferMins(r);
   const bad = viaInfo ? viaInfo.bad : delayLinesOf(r);
   const warn = bad.length ? `<span class="rtcand-warn">⚠ ${bad.map(id => statusOf(id) === 'suspended' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('suspended'))}` : esc(uf('delayMaybeLine', lname(LINE_BY_ID[id])))).join(' / ')}</span>` : '';
   const viaHtml = viaInfo ? `<span class="rtcand-via">${esc(uf('viaBreak', viaInfo.legMins[0], stName(viaInfo.via), Math.max(0, viaInfo.stayUsed), viaInfo.legMins[1]))}${viaInfo.legStarts[0] != null ? `<br>${esc(uf('viaLegTimes', hm(viaInfo.legStarts[0]), hm(viaInfo.legStarts[0] + viaInfo.legMins[0]), hm(viaInfo.legStarts[1]), hm(viaInfo.legStarts[1] + viaInfo.legMins[1])))}` : ''}</span>
@@ -1585,7 +1586,7 @@ function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
   return `<button class="rtcand${sel ? ' on' : ''}" data-cand="${li}:${i}" aria-pressed="${sel}">
     <span class="rtcand-top"><span class="rtcand-min">${esc(u('about'))}${m}<small>${esc(u('min'))}</small>${viaInfo ? `<small class="rtcand-total-note">${esc(u('viaTotal'))}</small>` : ''}</span>
     <span class="rtcand-fare">${minFare != null && fv === minFare ? `<span class="rtcand-cheap">${esc(u('cheapest'))}</span>` : ''}${esc(fareTxt)}</span></span>
-    <span class="rtcand-times">${dep != null ? `${hm(dep)}${esc(u('depSuffix'))} - ${hm(dep + m + dm)}${esc(u('arrSuffix'))}` : esc(u('noDepData'))} ・ ${esc(transfers ? uf('transfersN', transfers) : u('direct'))}${dm ? ` ・ ${esc(uf('delayIncl', m + dm))}` : ''}</span>
+    <span class="rtcand-times">${dep != null ? `${hm(dep)}${esc(u('depSuffix'))} - ${hm(dep + m + dm)}${esc(u('arrSuffix'))}` : esc(u('noDepData'))} ・ ${esc(transfers ? uf('transfersN', transfers) : u('direct'))}${transfers ? ` ・ ${esc(uf('transferTotal', Math.round(xferTotal)))}` : ''}${dm ? ` ・ ${esc(uf('delayIncl', m + dm))}` : ''}</span>
     ${li === 0 ? longWaitHtml(plan) : ''}${!viaInfo && walksOf(r).length ? `<span class="rtcand-walk">${walkIconSvg}<span>${esc(uf('walkInfo', Math.round(walkMinsOf(r)), walkMetersOf(r)))}</span></span>` : ''}${viaHtml}${warn}</button>`;
 }
 function searchOpt(from, to, avoid = new Set()) {
@@ -1649,13 +1650,37 @@ function walkRowHtml(w, mins) {
   const sub = w.meters != null ? uf('walkSub', mins, w.meters) : uf('walkSubEst', mins);
   return `<div class="rtv-row rtv-walkrow"><span class="rtv-walk-ic">${walkIconSvg}</span><span class="rtv-rail walk-rail"></span><span class="rtv-walk-body"><span class="rtv-walk-label">${esc(u('walkLabel'))}</span><span class="rtv-walk-sub">${esc(sub)}</span></span></div>`;
 }
+// 乗り換え時間の内訳: 徒歩分 + 待ち分(rtWait)。表示の合計はこの2つの和にそろえる。
+// 徒歩連絡データが無くても駅名が変わる乗換えは徒歩分を推定で数える(waitAtと同じ前提)。
+function transferInfo(r, i) {
+  const wb = r.segs[i]?.walkBefore;
+  const walk = wb ? walkMinsFor(wb)
+    : (i && stNorm(r.segs[i - 1].to) !== stNorm(r.segs[i].from) ? (S.rtOpt.mode === 'wheelchair' ? 7 : 4) : 0);
+  const wait = i ? rtWait() : 0;
+  return { walk, wait, total: walk + wait };
+}
+const transferLabel = info => info.walk
+  ? uf('transferBreak', info.total, info.walk, info.wait)
+  : uf('transferMins', info.total);
 // 経路表示: ジョルダン風・縦1本ライン。途中駅は折りたたみ、乗換駅は大きくグレー表示。
 function verticalHtml(r, t0, dm = 0) {
   let cum = 0;
   const time = m => t0 != null ? `<span class="rtv-time">${hm(t0 + m)}</span>` : '<span class="rtv-time"></span>';
+  // 徒歩だけの経路(幕張本郷->京成幕張本郷など): 出発駅・徒歩・到着駅だけを表示する
+  if (!r.segs.length && r.walkAfter) {
+    const w = r.walkAfter, wm = walkMinsFor(w);
+    return `<ol class="rtvert"><li class="rtv-seg"><div class="rtv-row rtv-head">${time(0)}<span class="rtv-rail walk-rail"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(stName(w.from))}</span><span class="rtv-tag">${esc(u('departure'))}</span></div>${walkRowHtml(w, wm)}<div class="rtv-row rtv-head">${time(wm + dm)}<span class="rtv-rail walk-rail"><i class="rtv-node goal"></i></span><span class="rtv-st big">${esc(stName(w.to))}</span><span class="rtv-tag goal-tag">${esc(u('arrival'))}</span></div></li></ol>`;
+  }
   // 区間ごとの丸めで合計がサマリーの所要時間(estMin)とずれないよう、差分を最長区間で調整する
   const segMins = r.segs.map(sg => Math.max(1, Math.round(segMinutes(sg))));
-  const rideDiff = (estMin(r) - transferMins(r)) - segMins.reduce((a, b) => a + b, 0);
+  // estMin には乗換え・最初/最後の徒歩も含まれるので、乗車分の差だけを区間で調整する
+  // (徒歩分まで最長区間に寄せると到着時刻が二重計上になる)。
+  const edgeWalk = (r.segs[0].walkBefore ? walkMinsFor(r.segs[0].walkBefore) : 0)
+    + (r.walkAfter ? walkMinsFor(r.walkAfter) : 0);
+  const rideDiff = (estMin(r) - transferMins(r) - edgeWalk) - segMins.reduce((a, b) => a + b, 0);
+  // 遅れは到着行にまとめて足さず、遅れている区間の後に時刻へ反映する
+  // (最後の区間が約9分なのに到着だけ大きく跳ぶ表示を防ぐ)。
+  const segDelay = sg => statusOf(sg.line) === 'delay' ? (S.data?.lines?.[sg.line]?.mx || 0) : 0;
   if (segMins.length) { const k = segMins.indexOf(Math.max(...segMins)); segMins[k] = Math.max(1, segMins[k] + rideDiff); }
   const rows = r.segs.map((sg, i) => {
     const l = LINE_BY_ID[sg.line], st = statusOf(sg.line), last = i === r.segs.length - 1;
@@ -1665,8 +1690,14 @@ function verticalHtml(r, t0, dm = 0) {
     const wbMins = wb ? walkMinsFor(wb) : 0;
     const head = i === 0
       ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail${wb ? ' walk-rail' : ''}"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(stName(sg.walkBefore?.from || sg.from))}</span><span class="rtv-tag">${esc(u('departure'))}</span></div>${wb ? `${walkRowHtml(wb, wbMins)}<div class="rtv-row rtv-head">${time(cum + wbMins)}<span class="rtv-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span></div>` : ''}`
-      : `${wb ? walkRowHtml(wb, wbMins) : ''}<div class="rtv-row rtv-head">${time(cum + wbMins)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span><span class="rtv-wait">${esc(uf('wait', waitAt(r, i)))}</span></div>`;
-    cum += waitAt(r, i);
+      : (() => { const ti = transferInfo(r, i);
+          // 到着駅の行に乗り換え合計(徒歩+待ち)を出し、徒歩連絡があれば徒歩行→乗車駅の行とつなぐ。
+          // 到着時刻 + 乗り換え合計 = 次の路線の発時刻(下の路線行)になる。
+          return wb
+            ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(wb.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span><span class="rtv-wait">${esc(transferLabel(ti))}</span></div>${walkRowHtml(wb, wbMins)}<div class="rtv-row rtv-head">${time(cum + wbMins)}<span class="rtv-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span></div>`
+            : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span><span class="rtv-wait">${esc(transferLabel(ti))}</span></div>`;
+        })();
+    cum += i ? waitAt(r, i) : wbMins;
     const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span>${lineChip(l, 'lg')}<span class="rtstops">${esc(uf('stopsMin', sg.stops, segMin))}</span>${pill(st)}</div>`;
     const midNames = sg.stations.slice(1, -1);
     const midRows = midNames.map((n, j) =>
@@ -1674,10 +1705,10 @@ function verticalHtml(r, t0, dm = 0) {
     const mids = midNames.length
       ? `<details class="rtv-mids"><summary class="rtv-row rtv-fold" aria-label="${esc(uf('midAria', midNames.length))}"><span class="rtv-time"></span><span class="rtv-rail"><i class="rtv-node fold"></i></span><span class="rtv-fold-label"><span class="rtv-fold-show">${esc(uf('showMid', midNames.length))}</span><span class="rtv-fold-hide">${esc(u('hideMid'))}</span><small>${esc(stName(midNames[0]))}${midNames.length > 1 ? `〜${esc(stName(midNames.at(-1)))}` : ''}</small></span><span class="rtv-chev" aria-hidden="true"></span></summary>${midRows}</details>`
       : '';
-    cum += segMin;
+    cum += segMin + segDelay(sg);
     const wa = last ? r.walkAfter : null;
     const waMins = wa ? walkMinsFor(wa) : 0;
-    const goal = last ? `${wa ? walkRowHtml(wa, waMins) : ''}<div class="rtv-row rtv-head">${time(cum + waMins + dm)}<span class="rtv-rail${wa ? ' walk-rail' : ''}"><i class="rtv-node goal"></i></span><span class="rtv-st big">${esc(stName(wa?.to || sg.to))}</span><span class="rtv-tag goal-tag">${esc(u('arrival'))}</span></div>` : '';
+    const goal = last ? `${wa ? walkRowHtml(wa, waMins) : ''}<div class="rtv-row rtv-head">${time(cum + waMins)}<span class="rtv-rail${wa ? ' walk-rail' : ''}"><i class="rtv-node goal"></i></span><span class="rtv-st big">${esc(stName(wa?.to || sg.to))}</span><span class="rtv-tag goal-tag">${esc(u('arrival'))}</span></div>` : '';
     return `<li class="rtv-seg" style="--c:${l.color};--pc:${pc}">${head}${line}${mids}${goal}</li>`;
   }).join('');
   return `<ol class="rtvert">${rows}</ol>`;
@@ -1692,12 +1723,8 @@ function refreshDuration() {
 }
 const segMinutes = sg => durModel ? durModel.segMinutes(sg).mins : sg.stops * minPerStop(sg.line);
 // 乗換え待ち。徒歩連絡(北朝霞⇔朝霞台など駅名が変わる乗換え)は歩行分を上乗せする。
-const waitAt = (r, i) => {
-  const w = r.segs[i]?.walkBefore;
-  const walk = w ? (S.rtOpt.mode === 'wheelchair' ? (w.wcMins ?? (w.mins != null ? w.mins * 1.6 : 7)) : (w.mins ?? 4))
-    : (i && stNorm(r.segs[i - 1].to) !== stNorm(r.segs[i].from) ? (S.rtOpt.mode === 'wheelchair' ? 7 : 4) : 0);
-  return (i ? rtWait() : 0) + walk;
-};
+// 表示する乗り換え合計(transferInfo)と時刻計算を一致させるため、徒歩分は丸めて数える。
+const waitAt = (r, i) => transferInfo(r, i).total;
 const transferMins = r => r.segs.reduce((a, sg, i) => a + (i ? waitAt(r, i) : 0), 0);
 const estMin = r => durModel ? durModel.routeMinutes(r, rtWait(), { wheelchair: S.rtOpt.mode === 'wheelchair' }).mins
   : Math.round(r.segs.reduce((a, sg) => a + sg.stops * minPerStop(sg.line), 0) + transferMins(r));
