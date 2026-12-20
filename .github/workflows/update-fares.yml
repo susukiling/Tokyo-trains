@@ -17,6 +17,19 @@ jobs:
           ODPT_TOKEN: ${{ secrets.ODPT_TOKEN }}
           ODPT_CHALLENGE_TOKEN: ${{ secrets.ODPT_CHALLENGE_TOKEN }}
         run: node scripts/build-fares.mjs
+      # 徒歩連絡(Valhalla公開サーバーで事前計算、キー不要)は週1回(月曜UTC)+手動実行時だけ。
+      # 最大600ペア・約1.1秒間隔で節度を持って取得。失敗しても既存の walking.json を保持する。
+      - name: build walking (weekly)
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "1" ]; then
+            git fetch -q -f origin +data:refs/remotes/origin/data || true
+            git show origin/data:network.json > data/network.json 2>/dev/null || true
+            git show origin/data:walking.json > data/walking.json 2>/dev/null || true
+            node scripts/build-walking.mjs || true
+          else
+            git fetch -q -f origin +data:refs/remotes/origin/data || true
+            git show origin/data:walking.json > data/walking.json 2>/dev/null || echo '{"pairs":{}}' > data/walking.json
+          fi
       - name: publish to data branch
         run: |
           for try in 1 2 3 4 5 6; do
@@ -26,7 +39,7 @@ jobs:
             git -C "$GITHUB_WORKSPACE" show origin/data:network.json > network.json 2>/dev/null || true
             git -C "$GITHUB_WORKSPACE" show origin/data:trains.json > trains.json 2>/dev/null || rm -f trains.json
             git -C "$GITHUB_WORKSPACE" show origin/data:news.json > news.json 2>/dev/null || rm -f news.json
-            cp "$GITHUB_WORKSPACE"/data/fares.json "$GITHUB_WORKSPACE"/data/timetable.json "$GITHUB_WORKSPACE"/data/segment-times.json .
+            cp "$GITHUB_WORKSPACE"/data/fares.json "$GITHUB_WORKSPACE"/data/timetable.json "$GITHUB_WORKSPACE"/data/segment-times.json . && { cp "$GITHUB_WORKSPACE"/data/walking.json . 2>/dev/null || git -C "$GITHUB_WORKSPACE" show origin/data:walking.json > walking.json 2>/dev/null || rm -f walking.json; }
             git add -A . && git commit -q -m "update fares/timetable"
             git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data && break
             cd "$GITHUB_WORKSPACE"; sleep $((try * 7))
