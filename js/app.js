@@ -11,7 +11,8 @@ import { symbolSvg } from './symbols.js';
 import { s2t } from './zhtw.js';
 import { EXTRA } from './langs.js';
 import * as AI from './ai.js';
-import { indexNet, search as routeSearch, norm as stNorm } from './route.js';
+import { indexNet, search as routeSearch, norm as stNorm, minPerStop } from './route.js';
+import { createDuration } from './duration.js';
 import { registerLang } from './i18n.js';
 import { FARE_URL } from './config.js';
 import { officialUrl } from './officialurls.js';
@@ -80,10 +81,10 @@ const U = {
     specDep:'出発指定', nextTrain:'次の電車', stayEst:'滞在後の目安', noDepData:'発時刻データなし', arrCalc:'到着希望から逆算', viaDepCalc:'経由駅出発から逆算', viaDepSpec:'経由駅出発指定',
     duration:'所要', about:'約', min:'分', depSuffix:'発', arrSuffix:'着', arrEst:'{0}・到着は目安', noDepText:'発時刻は時刻表データ未対応', durationOnly:'所要時間のみ表示しています',
     stopsTransfers:'{0}駅 ・ 乗換え{1}回', delayIncl:'遅れ込み 約{0}分', gmaps:'Googleマップで開く', badgeNext:'次の電車 {0}発', badgeDep:'{0}発',
-    noteNone:'この出発駅・路線は時刻表データ未対応のため、発時刻は表示していません。所要時間は駅数からの目安です。', notePlan:'発時刻は指定時刻または出発駅の時刻表(次の電車)に基づきます。所要時間・到着時刻は駅数からの目安です。',
+    noteNone:'この出発駅・路線は時刻表データ未対応のため、発時刻は表示していません。所要時間は時刻表・駅間距離からの目安です。', notePlan:'発時刻は指定時刻または出発駅の時刻表(次の電車)に基づきます。所要時間は時刻表の実測時間を優先し、無い区間は駅間距離から推定しています。',
     notFound:'経路が見つかりませんでした。駅名を候補から選んでください({0}はデータにありません)。', legTitle:'{0}区間目 {1} → {2}', affected:'影響あり', altRoute:'迂回ルート(影響のある路線を避ける)',
     altNone:'影響のある路線を避けた迂回ルートは見つかりませんでした。', stayAt:'{0}で約{1}分滞在', stayTimes:'({0}着 → {1}発の目安)', total:'合計 約{0}分(滞在約{1}分込み・目安)',
-    timeNoteArr:'{0}着の希望から逆算した出発目安です(所要時間は駅数からの目安計算で、時刻表に基づくものではありません)。', timeNoteArrStay:'{0}着の希望から、滞在約{1}分込みで逆算した出発目安です(所要時間は駅数からの目安計算です)。',
+    timeNoteArr:'{0}着の希望から逆算した出発目安です(所要時間は時刻表・駅間距離からの目安です)。', timeNoteArrStay:'{0}着の希望から、滞在約{1}分込みで逆算した出発目安です(所要時間は時刻表・駅間距離からの目安です)。',
     viaDepEarly:'経由駅の出発時刻が、到着目安より前になっています。時刻を見直してください。', viaDepLate:'経由駅を{0}に出発すると、到着は約{1}で希望時刻を過ぎる目安です。',
     boundFor:'{0}行', depFrom:'{0}発', weekday:'平日', holiday:'土休日', diaNote:'{0}ダイヤ・祝日は未判定',
     fare:'運賃', fareLoading:'運賃: 取得中、または未対応です。', fareNASection:'運賃: この区間は未対応です。', fareAdult:'大人 きっぷ {0}円 / IC {1}円', fareCross:'運賃: 会社をまたぐ経路は未対応です。',
@@ -107,10 +108,10 @@ const U = {
     specDep:'Specified departure', nextTrain:'Next train', stayEst:'Estimate after stay', noDepData:'No departure data', arrCalc:'Back-calculated from arrival', viaDepCalc:'Back-calculated from via departure', viaDepSpec:'Specified via departure',
     duration:'Duration', about:'~', min:'min', depSuffix:' dep', arrSuffix:' arr', arrEst:'{0} · arrival is an estimate', noDepText:'No timetable data for departure time', durationOnly:'Showing duration only',
     stopsTransfers:'{0} stops · {1} transfers', delayIncl:'~{0} min incl. delay', gmaps:'Open in Google Maps', badgeNext:'Next train {0}', badgeDep:'Dep {0}',
-    noteNone:'No timetable data for this station/line, so no departure time is shown. Duration is estimated from the number of stops.', notePlan:'Departure is based on the specified time or the station timetable (next train). Duration and arrival are estimates from the number of stops.',
+    noteNone:'No timetable data for this station/line, so no departure time is shown. Duration is estimated from timetables and station distances.', notePlan:'Departure is based on the specified time or the station timetable (next train). Duration uses timetable running times where available, otherwise station-distance estimates.',
     notFound:'No route found. Please choose station names from the suggestions ({0} not in the data).', legTitle:'Leg {0}: {1} → {2}', affected:'affected', altRoute:'Detour (avoiding affected lines)',
     altNone:'No detour avoiding the affected lines was found.', stayAt:'Stay about {1} min at {0}', stayTimes:'(arr {0} → dep {1}, estimate)', total:'Total ~{0} min (incl. ~{1} min stay, estimate)',
-    timeNoteArr:'Departure estimate back-calculated from your {0} arrival (duration estimated from stops, not from a timetable).', timeNoteArrStay:'Departure estimate back-calculated from your {0} arrival including a ~{1} min stay (duration estimated from stops).',
+    timeNoteArr:'Departure estimate back-calculated from your {0} arrival (duration from timetables / station distances).', timeNoteArrStay:'Departure estimate back-calculated from your {0} arrival including a ~{1} min stay (duration from timetables / station distances).',
     viaDepEarly:'The via-station departure is before the estimated arrival. Please check the times.', viaDepLate:'Leaving the via station at {0} gives an estimated arrival of {1}, past your desired time.',
     boundFor:'for {0}', depFrom:'from {0}', weekday:'Weekday', holiday:'Weekend/holiday', diaNote:'{0} timetable · holidays not judged',
     fare:'Fare', fareLoading:'Fare: loading or not supported.', fareNASection:'Fare: not supported for this section.', fareAdult:'Adult: ticket ¥{0} / IC ¥{1}', fareCross:'Fare: routes across companies are not supported.',
@@ -134,10 +135,10 @@ const U = {
     specDep:'指定出发', nextTrain:'下一班车', stayEst:'停留后估算', noDepData:'无出发时刻数据', arrCalc:'按希望到达倒推', viaDepCalc:'按经由站出发倒推', viaDepSpec:'指定经由站出发',
     duration:'所需时间', about:'约', min:'分钟', depSuffix:'出发', arrSuffix:'到达', arrEst:'{0}・到达为估算', noDepText:'无时刻表数据，无法显示出发时刻', durationOnly:'仅显示所需时间',
     stopsTransfers:'{0}站 ・ 换乘{1}次', delayIncl:'含延误约{0}分钟', gmaps:'在 Google 地图中打开', badgeNext:'下一班 {0}出发', badgeDep:'{0}出发',
-    noteNone:'该出发站・线路暂无时刻表数据，不显示出发时刻。所需时间按站数估算。', notePlan:'出发时刻基于指定时间或出发站时刻表（下一班车）。所需时间和到达时刻按站数估算。',
+    noteNone:'该出发站・线路暂无时刻表数据，不显示出发时刻。所需时间根据时刻表和站间距离估算。', notePlan:'出发时刻基于指定时间或出发站时刻表（下一班车）。所需时间优先使用时刻表实际运行时间，无数据区间按站间距离估算。',
     notFound:'未找到路线。请从候选里选择站名（{0}不在数据中）。', legTitle:'第{0}段 {1} → {2}', affected:'受影响', altRoute:'绕行路线（避开受影响线路）',
     altNone:'未找到避开受影响线路的绕行路线。', stayAt:'在{0}停留约{1}分钟', stayTimes:'（{0}到达 → {1}出发，估算）', total:'合计约{0}分钟（含停留约{1}分钟，估算）',
-    timeNoteArr:'按{0}到达的希望倒推的出发估算（所需时间按站数估算，非基于时刻表）。', timeNoteArrStay:'按{0}到达的希望、含约{1}分钟停留倒推的出发估算（所需时间按站数估算）。',
+    timeNoteArr:'按{0}到达的希望倒推的出发估算（所需时间根据时刻表・站间距离估算）。', timeNoteArrStay:'按{0}到达的希望、含约{1}分钟停留倒推的出发估算（所需时间根据时刻表・站间距离估算）。',
     viaDepEarly:'经由站出发时刻早于到达估算，请检查时间。', viaDepLate:'若{0}从经由站出发，预计约{1}到达，超过希望时刻。',
     boundFor:'开往{0}', depFrom:'{0}出发', weekday:'平日', holiday:'周末/节假日', diaNote:'{0}时刻表・节假日未判定',
     fare:'票价', fareLoading:'票价：加载中或暂不支持。', fareNASection:'票价：此区间暂不支持。', fareAdult:'成人 车票 {0}日元 / IC {1}日元', fareCross:'票价：跨公司路线暂不支持。',
@@ -161,10 +162,10 @@ const U = {
     specDep:'출발 지정', nextTrain:'다음 열차', stayEst:'체류 후 추정', noDepData:'출발 시각 데이터 없음', arrCalc:'도착 희망에서 역산', viaDepCalc:'경유역 출발에서 역산', viaDepSpec:'경유역 출발 지정',
     duration:'소요', about:'약 ', min:'분', depSuffix:' 출발', arrSuffix:' 도착', arrEst:'{0}・도착은 추정', noDepText:'시간표 데이터가 없어 출발 시각을 표시할 수 없음', durationOnly:'소요 시간만 표시 중',
     stopsTransfers:'{0}역 ・ 환승 {1}회', delayIncl:'지연 포함 약 {0}분', gmaps:'Google 지도에서 열기', badgeNext:'다음 열차 {0} 출발', badgeDep:'{0} 출발',
-    noteNone:'이 출발역·노선은 시간표 데이터가 없어 출발 시각을 표시하지 않습니다. 소요 시간은 역 수 기준 추정입니다.', notePlan:'출발 시각은 지정 시간 또는 출발역 시간표(다음 열차) 기준입니다. 소요 시간·도착 시각은 역 수 기준 추정입니다.',
+    noteNone:'이 출발역·노선은 시간표 데이터가 없어 출발 시각을 표시하지 않습니다. 소요 시간은 시간표·역간 거리 기준 추정입니다.', notePlan:'출발 시각은 지정 시간 또는 출발역 시간표(다음 열차) 기준입니다. 소요 시간은 시간표 실측을 우선하고, 없는 구간은 역간 거리로 추정합니다.',
     notFound:'경로를 찾지 못했습니다. 역명을 후보에서 선택해 주세요({0}은(는) 데이터에 없습니다).', legTitle:'{0}구간 {1} → {2}', affected:'영향 있음', altRoute:'우회 경로(영향 있는 노선 회피)',
     altNone:'영향 있는 노선을 피한 우회 경로를 찾지 못했습니다.', stayAt:'{0}에서 약 {1}분 체류', stayTimes:'({0} 도착 → {1} 출발 추정)', total:'합계 약 {0}분(체류 약 {1}분 포함・추정)',
-    timeNoteArr:'{0} 도착 희망에서 역산한 출발 추정입니다(소요 시간은 역 수 기준 추정으로 시간표 기반이 아닙니다).', timeNoteArrStay:'{0} 도착 희망에서 체류 약 {1}분을 포함해 역산한 출발 추정입니다(소요 시간은 역 수 기준 추정).',
+    timeNoteArr:'{0} 도착 희망에서 역산한 출발 추정입니다(소요 시간은 시간표·역간 거리 기준 추정).', timeNoteArrStay:'{0} 도착 희망에서 체류 약 {1}분을 포함해 역산한 출발 추정입니다(소요 시간은 시간표·역간 거리 기준 추정).',
     viaDepEarly:'경유역 출발 시간이 도착 추정보다 빠릅니다. 시간을 확인해 주세요.', viaDepLate:'경유역을 {0}에 출발하면 도착은 약 {1}로 희망 시간을 넘을 추정입니다.',
     boundFor:'{0}행', depFrom:'{0} 출발', weekday:'평일', holiday:'토·휴일', diaNote:'{0} 시간표・공휴일 미판정',
     fare:'요금', fareLoading:'요금: 불러오는 중이거나 미지원입니다.', fareNASection:'요금: 이 구간은 미지원입니다.', fareAdult:'성인 승차권 {0}엔 / IC {1}엔', fareCross:'요금: 회사를 넘나드는 경로는 미지원입니다.',
@@ -1260,7 +1261,7 @@ async function loadNet() {
   try {
     let r = await fetch(`${NET_URL}?t=${Math.floor(Date.now() / 3600000)}`).catch(() => null);
     if (!r || !r.ok) r = await fetch('data/network.json').catch(() => null);
-    if (r && r.ok) S.net = indexNet(await r.json());
+    if (r && r.ok) { S.net = indexNet(await r.json()); refreshDuration(); }
   } catch (e) { console.warn('network.json load failed', e); }
   S.netLoading = false; if (S.view === 'route') mount(); if (S.view === 'trains') paintTrains();
 }
@@ -1435,34 +1436,55 @@ function rankByWaitTime(list) {
 function routeCandidates(f, t, rankByWait = true) {
   const { r: primary, note } = searchOpt(f, t);
   if (!primary) return { list: [], note };
-  const seen = new Map();
-  const add = r => { if (!r) return; const k = r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/'); if (!seen.has(k)) seen.set(k, r); };
+  const seen = new Map(), seenSt = new Set();
+  // 駅の並びが同じ候補(高崎線と宇都宮線で東京→大宮、のような実質同じ経路)は1つだけ残す。
+  // 似た候補で上位5件が埋まると、有楽町線・武蔵野線のような別経路が入らなくなる。
+  const add = r => { if (!r) return; const k = r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/');
+    const sk = r.segs.flatMap(x => x.stations).join('>');
+    if (!seen.has(k) && !seenSt.has(sk)) { seen.set(k, r); seenSt.add(sk); } };
   add(primary);
   for (const w of [2.3, 6, 15, 30, 60]) add(routeSearch(S.net, f, t, { transfer: w }));
   // 最適経路の途中駅で別路線に乗り換える変種(例: 京葉線→南船橋で武蔵野線)。
   // 同じ路線の並びになる変種は、乗換えが一番遅いものだけ残して似た候補で埋まらないようにする。
   const variants = new Map();
-  for (const seg of primary.segs)
+  const combine = (a, b) => {
+    const segs = [];
+    for (const x of [...a, ...b]) {
+      const last = segs.at(-1);
+      if (last && last.line === x.line) { last.stations = [...last.stations, ...x.stations.slice(1)]; last.to = x.to; last.stops = last.stations.length - 1; }
+      else segs.push({ ...x, stations: [...x.stations] });
+    }
+    const out = segs.filter(x => x.stops > 0);
+    return { segs: out, stops: out.reduce((a2, x) => a2 + x.stops, 0), transfers: Math.max(0, out.length - 1) };
+  };
+  primary.segs.forEach((seg, si) => {
     for (const s of seg.stations.slice(1)) {
       if (stNorm(s) === stNorm(t)) continue;
       // 途中駅が同名別駅(小川町など)でも、最適経路で通る方の駅(同じグループの路線)として扱う
       const occ = S.net.st.get(stNorm(s)) || [], g0 = occ.find(o => o.line === seg.line)?.g;
       const sSpec = `${stNorm(s)}@${[...new Set(occ.filter(o => o.g === g0).map(o => o.line))].join(',')}`;
       const leg1 = routeSearch(S.net, f, sSpec, { avoid: new Set([seg.line]), transfer: 6 });
-      if (!leg1 || leg1.segs.at(-1).line === seg.line) continue;
-      const leg2 = routeSearch(S.net, sSpec, t, { transfer: 6 });
-      if (!leg2) continue;
-      const segs = [];
-      for (const x of [...leg1.segs, ...leg2.segs]) {
-        const last = segs.at(-1);
-        if (last && last.line === x.line) { last.stations = [...last.stations, ...x.stations.slice(1)]; last.to = x.to; last.stops = last.stations.length - 1; }
-        else segs.push({ ...x, stations: [...x.stations] });
+      if (leg1 && leg1.segs.at(-1).line !== seg.line) {
+        const leg2 = routeSearch(S.net, sSpec, t, { transfer: 6 });
+        if (leg2) {
+          const r = combine(leg1.segs, leg2.segs);
+          const sig = r.segs.map(x => x.line).join('/'), cur = variants.get(sig);
+          if (!cur || r.segs[0].stops > cur.segs[0].stops) variants.set(sig, r);
+        }
       }
-      const out = segs.filter(x => x.stops > 0);
-      const r = { segs: out, stops: out.reduce((a, x) => a + x.stops, 0), transfers: Math.max(0, out.length - 1) };
-      const sig = out.map(x => x.line).join('/'), cur = variants.get(sig);
-      if (!cur || out[0].stops > cur.segs[0].stops) variants.set(sig, r);
+      // 最適経路の途中駅まで来て、残りの最適経路の路線を避ける変種。
+      // 例: 東京→坂戸で浦和まで高崎線、そこから埼京線を避けると
+      // 南浦和→武蔵野線→北朝霞/朝霞台→東上線 が掘り出せる。
+      if (new Set(occ.map(o => o.line)).size < 2) continue;
+      const prefix = [...primary.segs.slice(0, si),
+        { ...seg, stations: seg.stations.slice(0, seg.stations.indexOf(s) + 1), to: s, stops: seg.stations.indexOf(s) }];
+      for (const id of new Set(primary.segs.map(x => x.line))) {
+        if (id === seg.line) continue;
+        const leg2 = routeSearch(S.net, sSpec, t, { avoid: new Set([id]), transfer: 6 });
+        if (leg2) add(combine(prefix, leg2.segs));
+      }
     }
+  });
   for (const r of variants.values()) add(r);
   // 見つかった候補の路線も順に避けて、別パターン(山手線経由など)を掘り出す
   for (let round = 0; round < 2; round++)
@@ -1471,6 +1493,13 @@ function routeCandidates(f, t, rankByWait = true) {
   const allLines = [...new Set([...seen.values()].flatMap(c => c.segs.map(x => x.line)))].slice(0, 8);
   for (let i = 0; i < allLines.length; i++) for (let j = i + 1; j < allLines.length; j++)
     add(routeSearch(S.net, f, t, { avoid: new Set([allLines[i], allLines[j]]), transfer: 6 }));
+  // 見つかった候補の路線に少しずつペナルティを足して繰り返し探すと、避けるだけでは
+  // 掘り出せない別経路(東京→坂戸の有楽町線経由など)も候補に入ってくる。
+  const penalty = {};
+  for (let i = 0; i < 12; i++) {
+    const r = routeSearch(S.net, f, t, { transfer: 6, penalty }); if (!r) break; add(r);
+    for (const id of new Set(r.segs.map(x => x.line))) penalty[id] = (penalty[id] || 0) + 6;
+  }
   const bad = [...new Set(primary.segs.map(x => x.line))].filter(id => ['suspended', 'delay'].includes(statusOf(id)));
   const detour = bad.length ? routeSearch(S.net, f, t, { avoid: new Set(bad), transfer: 6 }) : null;
   if (detour) add(detour);
@@ -1481,13 +1510,36 @@ function routeCandidates(f, t, rankByWait = true) {
     || (detour && r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/') === detour.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/'))
     || (primaryFare != null && fareValue(r) != null && fareValue(r) < primaryFare));
   const mode = S.rtOpt.mode;
-  rest.sort((a, b) => mode === 'cheap' ? (fareValue(a) ?? 1e9) - (fareValue(b) ?? 1e9) || estMin(a) - estMin(b)
-    : mode === 'transfers' || mode === 'walk' || mode === 'wheelchair' || mode === 'slow' ? a.transfers - b.transfers || estMin(a) - estMin(b)
-    : estMin(a) + a.transfers * 2 - (estMin(b) + b.transfers * 2));
-  let list = [primary, ...rest].slice(0, 5);
+  const baseScore = r => mode === 'cheap' ? (fareValue(r) ?? 1e9) + estMin(r) / 1000
+    : mode === 'transfers' || mode === 'walk' || mode === 'wheelchair' || mode === 'slow' ? r.transfers * 40 + estMin(r)
+    : estMin(r) + r.transfers * 2;
+  rest.sort((a, b) => baseScore(a) - baseScore(b));
+  // 上位5件は、既に選んだ候補と路線・駅が重なるものにペナルティを足して選ぶ。
+  // 似た経路(大宮経由の微妙な違い等)で埋まらず、有楽町線・武蔵野線のような
+  // 別経路も入るようにするため。料金モードでは安さ優先を崩さない。
+  let list = [primary]; const pool = [...rest];
+  const linesOf = r => new Set(r.segs.map(x => x.line));
+  const stationsOf = r => new Set(r.segs.flatMap(x => x.stations.map(stNorm)));
+  while (list.length < 5 && pool.length) {
+    let bi = 0, bs = Infinity;
+    pool.forEach((r, i) => {
+      let shared = 0;
+      if (mode !== 'cheap') {
+        const usedLines = new Set(list.flatMap(p => [...linesOf(p)])), rs = stationsOf(r);
+        shared = [...linesOf(r)].filter(x => usedLines.has(x)).length
+          + Math.max(...list.map(p => [...rs].filter(x => stationsOf(p).has(x)).length / Math.max(1, rs.size) * 2));
+      }
+      const s = baseScore(r) + 8 * shared;
+      if (s < bs) { bs = s; bi = i; }
+    });
+    list.push(pool.splice(bi, 1)[0]);
+  }
   // 料金比較できるよう、最安候補が落ちていたら末尾と入れ替える
   const priced = [primary, ...rest].map(r => [fareValue(r), r]).filter(([v]) => v != null).sort((a, b) => a[0] - b[0]);
   if (priced.length && !list.includes(priced[0][1])) list = [...list.slice(0, 4), priced[0][1]];
+  // 探索コスト順ではなく、時刻表ベースの所要時間を含むモード別スコア順に並べる
+  // (例: 東京→坂戸で大宮経由より池袋経由が速ければそちらを先頭に)。
+  list.sort((a, b) => baseScore(a) - baseScore(b));
   if (rankByWait) list = rankByWaitTime(list);
   return { list, note };
 }
@@ -1585,8 +1637,8 @@ function verticalHtml(r, t0, dm = 0) {
   let cum = 0;
   const time = m => t0 != null ? `<span class="rtv-time">${hm(t0 + m)}</span>` : '<span class="rtv-time"></span>';
   // 区間ごとの丸めで合計がサマリーの所要時間(estMin)とずれないよう、差分を最長区間で調整する
-  const segMins = r.segs.map(sg => Math.max(1, Math.round(sg.stops * 2.2)));
-  const rideDiff = (estMin(r) - r.transfers * rtWait()) - segMins.reduce((a, b) => a + b, 0);
+  const segMins = r.segs.map(sg => Math.max(1, Math.round(segMinutes(sg))));
+  const rideDiff = (estMin(r) - transferMins(r)) - segMins.reduce((a, b) => a + b, 0);
   if (segMins.length) { const k = segMins.indexOf(Math.max(...segMins)); segMins[k] = Math.max(1, segMins[k] + rideDiff); }
   const rows = r.segs.map((sg, i) => {
     const l = LINE_BY_ID[sg.line], st = statusOf(sg.line), last = i === r.segs.length - 1;
@@ -1594,8 +1646,8 @@ function verticalHtml(r, t0, dm = 0) {
     const segMin = segMins[i];
     const head = i === 0
       ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(stName(sg.from))}</span><span class="rtv-tag">${esc(u('departure'))}</span></div>`
-      : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span><span class="rtv-wait">${esc(uf('wait', rtWait()))}</span></div>`;
-    if (i) cum += rtWait();
+      : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span><span class="rtv-wait">${esc(uf('wait', waitAt(r, i)))}</span></div>`;
+    if (i) cum += waitAt(r, i);
     const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span>${lineChip(l, 'lg')}<span class="rtstops">${esc(uf('stopsMin', sg.stops, segMin))}</span>${pill(st)}</div>`;
     const midNames = sg.stations.slice(1, -1);
     const midRows = midNames.map((n, j) =>
@@ -1610,7 +1662,19 @@ function verticalHtml(r, t0, dm = 0) {
   return `<ol class="rtvert">${rows}</ol>`;
 }
 const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m) % 60).padStart(2, '0')}`;
-const estMin = r => Math.round(r.stops * 2.2 + r.transfers * rtWait());
+// 所要時間: 時刻表の実測時間(segment-times.json / 駅時刻表マッチング)を優先し、
+// 無い区間は駅間距離、最後に駅数×路線種別の目安で推定する(js/duration.js)。
+// データが揃うまでは従来の駅数推定で表示し、読み込み後に再描画される。
+let durModel = null, segTimesData = null, jrKmData = null;
+function refreshDuration() {
+  durModel = createDuration({ net: S.net, tt, segTimes: segTimesData, jrKm: jrKmData });
+}
+const segMinutes = sg => durModel ? durModel.segMinutes(sg).mins : sg.stops * minPerStop(sg.line);
+// 乗換え待ち。徒歩連絡(北朝霞⇔朝霞台など駅名が変わる乗換え)は歩行分を上乗せする。
+const waitAt = (r, i) => rtWait() + (i && stNorm(r.segs[i - 1].to) !== stNorm(r.segs[i].from) ? 4 : 0);
+const transferMins = r => r.segs.reduce((a, sg, i) => a + (i ? waitAt(r, i) : 0), 0);
+const estMin = r => durModel ? durModel.routeMinutes(r, rtWait()).mins
+  : Math.round(r.segs.reduce((a, sg) => a + sg.stops * minPerStop(sg.line), 0) + transferMins(r));
 function delayNote(r) {
   const ds = r.segs.map(s => ({ id: s.line, st: statusOf(s.line), d: S.data?.lines?.[s.line] })).filter(x => x.st === 'delay' || x.st === 'suspended');
   if (!ds.length) return '';
@@ -1796,9 +1860,12 @@ let odptFare = null, tt = null, extraTried = false;
 async function loadExtra() {
   if (extraTried) return; extraTried = true;
   try {
-    const [f, t] = await Promise.all([fetch(DATA_BASE + 'fares.json').then(r => r.ok ? r.json() : null).catch(() => null), fetch(DATA_BASE + 'timetable.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
+    const [f, t, sg] = await Promise.all([fetch(DATA_BASE + 'fares.json').then(r => r.ok ? r.json() : null).catch(() => null), fetch(DATA_BASE + 'timetable.json').then(r => r.ok ? r.json() : null).catch(() => null), fetch(DATA_BASE + 'segment-times.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
     if (f) { odptFare = {}; for (const [co, m] of Object.entries(f.fares)) { odptFare[co] = new Map(Object.entries(m).map(([k, v]) => [k.split('|').map(stNorm).sort().join('|'), v])); } }
-    if (t) { tt = new Map(); for (const [k, v] of Object.entries(t.tt)) { const [co, n] = k.split('|'); tt.set(`${co}|${stNorm(n)}`, v); } }
+    // ヶ/ケ表記ゆれ(霞ヶ関など)でキーが割れないよう正規化キーでマージする
+    if (t) { tt = new Map(); for (const [k, v] of Object.entries(t.tt)) { const [co, n] = k.split('|'); const key = `${co}|${stNorm(n)}`; tt.set(key, [...(tt.get(key) || []), ...v]); } }
+    if (sg) segTimesData = sg;
+    refreshDuration();
     if (S.view === 'route') renderRtOut();
   } catch (e) { console.warn('extra load failed', e); }
 }
@@ -1838,7 +1905,7 @@ function nextTrains(r, baseIn = null) {
 let jrFare = null;
 async function loadFare() {
   if (jrFare || !FARE_URL) return;
-  try { jrFare = indexFare(await (await fetch(FARE_URL)).json()); if (S.view === 'route') renderRtOut(); }
+  try { jrKmData = await (await fetch(FARE_URL)).json(); jrFare = indexFare(jrKmData); refreshDuration(); if (S.view === 'route') renderRtOut(); }
   catch (e) { jrFare = null; console.warn('fare load failed', e); }
 }
 function fareHtml(r) {
