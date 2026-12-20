@@ -15,6 +15,21 @@ export const SAME_NAME_GROUPS = {
 export const norm = s => String(s || '').split('@')[0].replace(/[〈(（].*?[〉)）]/g, '').replace(/ヶ/g, 'ケ').replace(/駅$/, '').trim();
 const parseSpec = s => { const [name, lines] = String(s || '').split('@'); return { name: norm(name), lines: lines ? new Set(lines.split(',').filter(Boolean)) : null }; };
 const TRANSFER = 6;   // 乗換え1回を、駅6つ分の重さとして扱う
+// 1駅の重さは路線で違う。地下鉄は駅間が短く1駅約2分、JR快速・中距離は駅間が長く
+// 1駅3分以上かかる。一律「1駅=1」だと、駅数の多い地下鉄が不利になり、
+// 駅数の少ないJR快速ばかり選ばれて地下鉄経由が候補に入らなくなる。
+const RAPID_LINES = new Set(['jr-takasaki', 'jr-utsunomiya', 'jr-tokaido', 'jr-yokosuka',
+  'jr-shonan-shinjuku', 'jr-ueno-tokyo', 'jr-saikyo', 'jr-chuo-rapid', 'jr-sobu-rapid', 'jr-joban-rapid']);
+export const isMetroLine = id => id.startsWith('tm-') || id.startsWith('yokosub-') || id === 'srr'
+  || (id.startsWith('toei-') && id !== 'toei-arakawa');
+// 探索コスト(駅数換算)と所要時間の目安(分/駅)
+export const stopWeight = id => isMetroLine(id) ? 0.7 : RAPID_LINES.has(id) ? 1.45 : id.startsWith('jr-') ? 1.05 : 0.9;
+export const minPerStop = id => isMetroLine(id) ? 1.9 : RAPID_LINES.has(id) ? 3.3 : id.startsWith('jr-') ? 2.5 : 2.2;
+// 駅名は違うが同じ乗換駅として扱う徒歩連絡(武蔵野線の北朝霞⇔東上線の朝霞台など)。
+// これが無いと武蔵野線から東上線へ乗り換えられず、東京→坂戸で武蔵野線経由が一切出てこない。
+export const WALK_TRANSFERS = [['北朝霞', '朝霞台'], ['新秋津', '秋津'], ['南越谷', '新越谷']];
+const WALK = new Map();
+for (const [a, b] of WALK_TRANSFERS) { (WALK.get(a) || WALK.set(a, []).get(a)).push(b); (WALK.get(b) || WALK.set(b, []).get(b)).push(a); }
 const distKm = (a, b) => { const R = 6371, p = Math.PI / 180, h = Math.sin((b[0]-a[0])*p/2)**2 + Math.cos(a[0]*p)*Math.cos(b[0]*p)*Math.sin((b[1]-a[1])*p/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
 
 // ODPTの京葉線 stationOrder は支線の西船橋を本線(市川塩浜〜二俣新町〜南船橋)に挟み込んだ
@@ -81,7 +96,7 @@ export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {}, tr
     const list = ix.lines[line], here = ix.st.get(k).find(x => x.line === line); if (!here) continue;
     for (const dir of [-1, 1]) {
       let j = here.i + dir; if (loops.has(line)) j = (j + list.length) % list.length; else if (j < 0 || j >= list.length) continue;
-      const nk = norm(list[j]); if (nk) push(nk, line, d + 1, id);
+      const nk = norm(list[j]); if (nk) push(nk, line, d + stopWeight(line), id);
     }
     for (const o of ix.st.get(k)) { if (o.line === line || avoid.has(o.line)) continue;
       if (o.g !== here.g) continue;   // 同名別駅(小川町など)では乗り換えられない
@@ -89,6 +104,10 @@ export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {}, tr
       // 南船橋での武蔵野線乗換えより優先しないよう、探索コストに上乗せする。
       const keiyoBranch = (line === 'jr-keiyo' && o.line === 'jr-keiyo-nishifuna') || (line === 'jr-keiyo-nishifuna' && o.line === 'jr-keiyo') ? 4 : 0;
       const ca = ix.rawCoords?.get(here.raw), cb = ix.rawCoords?.get(o.raw); if (ca && cb && distKm(ca, cb) > 2) continue; push(k, o.line, d + transfer + keiyoBranch + (penalty[o.line] || 0), id); }
+    // 徒歩連絡(北朝霞⇔朝霞台など): 駅名が違う乗換駅へ、乗換え+徒歩分の重さで移る
+    for (const nk of WALK.get(k) || [])
+      for (const o of ix.st.get(nk) || []) { if (avoid.has(o.line)) continue;
+        push(nk, o.line, d + transfer + 2 + (penalty[o.line] || 0), id); }
   }
   return null;
 }
