@@ -1,6 +1,19 @@
 // ルート検索: 駅の並び(data/network.json)から、乗換え回数と駅数が少ない経路を探す。時刻表は使わないので所要時間は出さない。
 // 同じ駅名の駅は乗換え可能とみなす(会社をまたぐ乗換えもこの近似)。
-export const norm = s => String(s || '').replace(/[〈(（].*?[〉)）]/g, '').replace(/ヶ/g, 'ケ').replace(/駅$/, '').trim();
+// ただし同名でも別の駅(小川町=都営新宿線と東武東上線/JR八高線、入谷=日比谷線とJR相模線、
+// 霞ケ関=東京メトロと東武東上線、栄町=都電荒川線と千葉モノレール)はグループに分け、
+// グループをまたぐ乗換えはしない。座標は同名で1つしか持てず(小川町の座標はどちらでもない場所を指す)、
+// 2kmガードだけでは防げないため、実データで確認した同名別駅をここに明示する。
+// 新しい同名別駅が増えたら、路線IDのグループを1行足す。
+export const SAME_NAME_GROUPS = {
+  '小川町': [['toei-shinjuku'], ['tobu-tojo', 'jr-hachiko']],
+  '入谷': [['tm-hibiya'], ['jr-sagami']],
+  '霞ケ関': [['tm-marunouchi', 'tm-chiyoda', 'tm-hibiya'], ['tobu-tojo']],
+  '栄町': [['toei-arakawa'], ['chiba-mono-1']],
+};
+// 駅の指定は「駅名」か、同名別駅を区別する「駅名@路線ID,路線ID」(候補から選んだとき)。
+export const norm = s => String(s || '').split('@')[0].replace(/[〈(（].*?[〉)）]/g, '').replace(/ヶ/g, 'ケ').replace(/駅$/, '').trim();
+const parseSpec = s => { const [name, lines] = String(s || '').split('@'); return { name: norm(name), lines: lines ? new Set(lines.split(',').filter(Boolean)) : null }; };
 const TRANSFER = 6;   // 乗換え1回を、駅6つ分の重さとして扱う
 const distKm = (a, b) => { const R = 6371, p = Math.PI / 180, h = Math.sin((b[0]-a[0])*p/2)**2 + Math.cos(a[0]*p)*Math.cos(b[0]*p)*Math.sin((b[1]-a[1])*p/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
 
@@ -29,33 +42,49 @@ export function indexNet(net) {
   const st = new Map(), names = new Map(), lines = {};
   for (const [line, l0] of Object.entries(fixBranchLines(net.lines))) {
     const list = (net.loops || []).includes(line) && l0.length > 1 && l0[0] === l0.at(-1) ? l0.slice(0, -1) : l0; lines[line] = list;
-    list.forEach((raw, i) => { const k = norm(raw); if (!k) return; (st.get(k) || st.set(k, []).get(k)).push({ line, i, raw }); if (!names.has(k)) names.set(k, k); });
+    list.forEach((raw, i) => { const k = norm(raw); if (!k) return;
+      // 同名別駅はグループ番号 g で区別する(通常の駅は全路線 g=0)。
+      // 表に無い路線が同名駅に現れたら、既存グループと混ざらないよう路線ごとの別グループにする。
+      const groups = SAME_NAME_GROUPS[k];
+      const g = groups ? groups.findIndex(gr => gr.includes(line)) : 0;
+      (st.get(k) || st.set(k, []).get(k)).push({ line, i, raw, g: g < 0 ? `x:${line}` : g });
+      if (!names.has(k)) names.set(k, k); });
   }
   const coords = new Map(Object.entries(net.coords || {}).map(([k, v]) => [norm(k), v]));
   const rawCoords = new Map(Object.entries(net.coords || {}));
-  return { net, lines, st, coords, rawCoords, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
+  // 同名別駅の一覧(候補表示で区別するために使う): 駅名 -> [{lines:[路線ID...]}]
+  const sameName = new Map();
+  for (const [k, occ] of st) {
+    const byG = new Map();
+    for (const o of occ) { if (!byG.has(o.g)) byG.set(o.g, []); if (!byG.get(o.g).includes(o.line)) byG.get(o.g).push(o.line); }
+    if (byG.size > 1) sameName.set(k, [...byG.values()].map(ls => ({ lines: ls })));
+  }
+  return { net, lines, st, coords, rawCoords, sameName, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
 }
 
 export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {}, transfer = TRANSFER } = {}) {
-  const from = norm(fromRaw), to = norm(toRaw);
-  if (!ix.st.has(from) || !ix.st.has(to) || from === to) return null;
+  const F = parseSpec(fromRaw), T = parseSpec(toRaw), from = F.name, to = T.name;
+  if (!ix.st.has(from) || !ix.st.has(to)) return null;
+  // 同じ駅名でも同名別駅同士(小川町(都営)->小川町(東武))は経路検索できる。同一駅なら null。
+  if (from === to && (!F.lines || !T.lines || [...F.lines].some(l => T.lines.has(l)))) return null;
   const loops = new Set(ix.net.loops || []);
   const key = (k, line) => `${k}|${line}`;
   const dist = new Map(), prev = new Map(), open = [];
   const push = (k, line, d, p) => { const id = key(k, line); if (d < (dist.get(id) ?? Infinity)) { dist.set(id, d); prev.set(id, p); open.push([d, k, line]); } };
-  for (const { line } of ix.st.get(from)) if (!avoid.has(line)) push(from, line, penalty[line] || 0, null);
+  for (const { line } of ix.st.get(from)) if (!avoid.has(line) && (!F.lines || F.lines.has(line))) push(from, line, penalty[line] || 0, null);
   const seen = new Set();
   while (open.length) {
     let mi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[mi][0]) mi = i;
     const [d, k, line] = open.splice(mi, 1)[0], id = key(k, line);
     if (seen.has(id)) continue; seen.add(id);
-    if (k === to) return build(ix, prev, id);
+    if (k === to && (!T.lines || T.lines.has(line)) && !(from === to && prev.get(id) == null)) return build(ix, prev, id);
     const list = ix.lines[line], here = ix.st.get(k).find(x => x.line === line); if (!here) continue;
     for (const dir of [-1, 1]) {
       let j = here.i + dir; if (loops.has(line)) j = (j + list.length) % list.length; else if (j < 0 || j >= list.length) continue;
       const nk = norm(list[j]); if (nk) push(nk, line, d + 1, id);
     }
     for (const o of ix.st.get(k)) { if (o.line === line || avoid.has(o.line)) continue;
+      if (o.g !== here.g) continue;   // 同名別駅(小川町など)では乗り換えられない
       // 京葉線本線⇔支線の乗換え(市川塩浜等)は候補として出すが、武蔵野線直通や
       // 南船橋での武蔵野線乗換えより優先しないよう、探索コストに上乗せする。
       const keiyoBranch = (line === 'jr-keiyo' && o.line === 'jr-keiyo-nishifuna') || (line === 'jr-keiyo-nishifuna' && o.line === 'jr-keiyo') ? 4 : 0;

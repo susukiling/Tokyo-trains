@@ -466,7 +466,7 @@ const uf = (k, ...a) => a.reduce((s, v, i) => s.split(`{${i}}`).join(v), u(k));
 // 駅名のローマ字併記(駅ID由来。無ければ日本語のまま)
 const stName = n => {
   if (S.lang === 'ja' || !n) return n;
-  const e = stationEntries().find(x => x.name === stNorm(n) || x.raws.includes(n));
+  const e = stationEntries().find(x => x.key === stNorm(n) || x.raws.includes(n));
   const r = e?.roma?.[0];
   return r ? `${n} (${r[0].toUpperCase() + r.slice(1)})` : n;
 };
@@ -1218,13 +1218,38 @@ function stationEntries() {
     const k = stNorm(nm), r = normRoma(sid.split('.').at(-1));
     if (k && r) { if (!roma.has(k)) roma.set(k, new Set()); roma.get(k).add(r); }
   }
-  const entries = [...S.net.st.entries()].map(([name, occ]) => {
-    const lineIds = [...new Set(occ.map(o => o.line))];
+  // 同名別駅(小川町など)は路線名で区別した候補を別々に出す。
+  // 選ぶと入力欄に「小川町（都営新宿線）」と入り、検索時に resolveStation() が
+  // 「小川町@toei-shinjuku」の指定に変えて、選んだ駅の同一性を経路検索まで保持する。
+  const lineLabel = id => { const l = LINE_BY_ID[id]; if (!l) return id;
+    const co = l.co === 'jre' ? 'JR' : companyLabel(l.co, 'ja'), ja = l.ja.replace(/[（(].*$/, '');
+    return ja.startsWith(co) ? ja : co + ja; };
+  const groupLabel = (name, ids) => {
+    const byCo = new Map();
+    for (const id of ids) { const l = LINE_BY_ID[id], co = l?.co || id;
+      if (!byCo.has(co)) byCo.set(co, []); byCo.get(co).push(id); }
+    const parts = [...byCo.values()].map(g => g.length === 1 ? lineLabel(g[0])
+      : lineLabel(g[0]) + g.slice(1).map(id => '・' + (LINE_BY_ID[id]?.ja || id).replace(/[（(].*$/, '')).join(''));
+    return `${name}（${parts.join('・')}）`;
+  };
+  const entries = [...S.net.st.entries()].flatMap(([name, occ]) => {
     const raws = [...new Set(occ.map(o => o.raw))].filter(r => r !== name);
-    return { name, raws, lineIds, lines: lineIds.map(id => LINE_BY_ID[id]?.ja || id), roma: [...(roma.get(name) || [])], kana: toHira(name) };
+    const base = { key: name, raws, roma: [...(roma.get(name) || [])], kana: toHira(name) };
+    const groups = S.net.sameName?.get(name);
+    if (!groups) { const lineIds = [...new Set(occ.map(o => o.line))];
+      return [{ ...base, name, lineIds, lines: lineIds.map(id => LINE_BY_ID[id]?.ja || id) }]; }
+    return groups.map(gr => ({ ...base, name: groupLabel(name, gr.lines), spec: `${name}@${gr.lines.join(',')}`,
+      lineIds: gr.lines, lines: gr.lines.map(id => LINE_BY_ID[id]?.ja || id) }));
   }).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
   S.net._entries = entries;
   return entries;
+}
+// 入力欄の表示名を経路検索用の指定に変える。同名別駅のラベル(小川町（都営新宿線）)は
+// 路線付き指定に、それ以外はそのまま。素の同名(小川町とだけ入力)は曖昧なまま検索するが、
+// 同名別駅をまたぐ乗換えは route.js 側で禁止しているのでワープはしない。
+function resolveStation(v) {
+  const s = String(v || '').trim();
+  return stationEntries().find(e => e.spec && e.name === s)?.spec || s;
 }
 function stationSuggest(q, limit = 12) {
   q = String(q || '').trim().replace(/駅$/, '');
@@ -1346,10 +1371,13 @@ function routeCandidates(f, t, rankByWait = true) {
   const variants = new Map();
   for (const seg of primary.segs)
     for (const s of seg.stations.slice(1)) {
-      if (s === t) continue;
-      const leg1 = routeSearch(S.net, f, s, { avoid: new Set([seg.line]), transfer: 6 });
+      if (stNorm(s) === stNorm(t)) continue;
+      // 途中駅が同名別駅(小川町など)でも、最適経路で通る方の駅(同じグループの路線)として扱う
+      const occ = S.net.st.get(stNorm(s)) || [], g0 = occ.find(o => o.line === seg.line)?.g;
+      const sSpec = `${stNorm(s)}@${[...new Set(occ.filter(o => o.g === g0).map(o => o.line))].join(',')}`;
+      const leg1 = routeSearch(S.net, f, sSpec, { avoid: new Set([seg.line]), transfer: 6 });
       if (!leg1 || leg1.segs.at(-1).line === seg.line) continue;
-      const leg2 = routeSearch(S.net, s, t, { transfer: 6 });
+      const leg2 = routeSearch(S.net, sSpec, t, { transfer: 6 });
       if (!leg2) continue;
       const segs = [];
       for (const x of [...leg1.segs, ...leg2.segs]) {
@@ -1556,15 +1584,16 @@ function renderRtOut() {
   const { from, to } = S.rt; if (!from || !to) { el.innerHTML = ''; return; }
   if (!S.net) { el.innerHTML = ''; return; }
   const via = (S.rtOpt.via || '').trim(), stay = +S.rtOpt.stay || 60;
-  const legs = via && stNorm(via) !== stNorm(from) && stNorm(via) !== stNorm(to) ? [[from, via], [via, to]] : [[from, to]];
+  const legs = via && resolveStation(via) !== resolveStation(from) && resolveStation(via) !== resolveStation(to) ? [[from, via], [via, to]] : [[from, to]];
   // 時刻指定の有無を先に判定する。指定があるときは待ち時間で候補の並びを変えない。
   const toMin0 = v => v ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : null;
   const timeSpecified = (S.rtOpt.timeMode === 'arr' ? toMin0(S.rtOpt.arr) : toMin0(S.rtDep)) != null
     || (legs.length > 1 && toMin0(S.rtOpt.viaDep) != null);
   const results = [];
   for (const [li, [f, t]] of legs.entries()) {
-    // 経由2区間目は出発が滞在後になるので、今からの待ち時間では並べ替えない
-    const { list, note } = routeCandidates(f, t, li === 0 && !timeSpecified);
+    // 経由2区間目は出発が滞在後になるので、今からの待ち時間では並べ替えない。
+    // 同名別駅のラベルは路線付き指定に変えて検索する(表示はラベルのまま)。
+    const { list, note } = routeCandidates(resolveStation(f), resolveStation(t), li === 0 && !timeSpecified);
     if (!list.length) { el.innerHTML = `<p class="rtnote">${esc(uf('notFound', [f, t].filter(n => !S.net.st.has(stNorm(n))).map(n => `「${n}」`).join('')))}</p>`; return; }
     results.push({ f, t, list, r: list[0], note, mins: estMin(list[0]) });
   }
@@ -1931,7 +1960,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-rtback]'))) { const d = S.rtDetail; S.rtDetail = null; mount();
     requestAnimationFrame(() => { window.scrollTo(0, d?.y || 0); const mn = $('.main'); if (mn) mn.scrollTop = d?.my || 0; }); return; }
   if ((x = g('[data-rgo]'))) { S.rtDetail = null; S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') { S.rtOpt.arr = $('#rtDep')?.value || ''; saveRtOpt(); } else S.rtDep = $('#rtDep')?.value || ''; return renderRtOut(); }
-  if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, S.rt.from, S.rt.to); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.rtDetail = null; S.view = 'myroute'; mount(); } return; }
+  if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, resolveStation(S.rt.from), resolveStation(S.rt.to)); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.rtDetail = null; S.view = 'myroute'; mount(); } return; }
   if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.rtDetail = null; S.view = 'route'; return mount(); }
   if ((x = g('[data-rdel]'))) { S.myroutes.splice(+x.dataset.rdel, 1); saveMy(); return renderMy(); }
   if ((x = g('[data-myadd]'))) { const id = $('#myAdd').value; if (id && !S.draft.includes(id)) S.draft.push(id); return renderMy(); }
