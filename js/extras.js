@@ -169,7 +169,7 @@ export async function loadHourly() {
 // サイト側はWorkerのURLだけを持つ(プレースホルダの間は取得しない)。
 // 手順: docs/YAHOO_RAIN_WORKER.md
 // 規約: クレジット表記必須・キャッシュ保存禁止(毎回取得し、保存しない)
-export const RAIN_WORKER_URL = 'RAIN_WORKER_URL_PLACEHOLDER';
+export const RAIN_WORKER_URL = 'https://tokyo-trains-rain.susukiling5.workers.dev';
 export const rainReady = () => !!RAIN_WORKER_URL && RAIN_WORKER_URL !== 'RAIN_WORKER_URL_PLACEHOLDER';
 export function parseRain(j) {
   const w = j?.Feature?.[0]?.Property?.WeatherList?.Weather;
