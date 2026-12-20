@@ -27,7 +27,18 @@ export const stopWeight = id => isMetroLine(id) ? 0.7 : RAPID_LINES.has(id) ? 1.
 export const minPerStop = id => isMetroLine(id) ? 1.9 : RAPID_LINES.has(id) ? 3.3 : id.startsWith('jr-') ? 2.5 : 2.2;
 // 駅名は違うが同じ乗換駅として扱う徒歩連絡(武蔵野線の北朝霞⇔東上線の朝霞台など)。
 // これが無いと武蔵野線から東上線へ乗り換えられず、東京→坂戸で武蔵野線経由が一切出てこない。
-export const WALK_TRANSFERS = [['北朝霞', '朝霞台'], ['新秋津', '秋津'], ['南越谷', '新越谷']];
+// 幕張本郷⇔京成幕張本郷・津田沼⇔新津田沼は座標データが欠けて walking.json のペア選定から
+// 漏れ、同じ場所なのに大回り経路(約40分)になっていたため明示する(座標が揃えば実測に置き換わる)。
+// 東京⇔有楽町など、同じ路線が通る駅同士はペア選定で除外されていたが、京葉線東京駅は
+// 有楽町寄りにあるように、別路線への乗り換えでは徒歩の方が自然な組があるため明示する。
+// 3・4番目は walking.json 実測が入るまでの推定(分・メートル)。
+export const WALK_TRANSFERS = [['北朝霞', '朝霞台'], ['新秋津', '秋津'], ['南越谷', '新越谷'],
+  ['幕張本郷', '京成幕張本郷'], ['津田沼', '新津田沼'],
+  ['東京', '有楽町', 10, 750], ['東京', '大手町', 6, 450], ['日比谷', '銀座', 7, 600],
+  ['新宿', '新宿三丁目', 8, 650], ['有楽町', '銀座一丁目', 6, 500],
+  ['上野', '京成上野', 5, 350], ['船橋', '京成船橋', 5, 350], ['千葉', '京成千葉', 5, 350],
+  ['勝田台', '東葉勝田台', 4, 250], ['本八幡', '京成八幡', 6, 450],
+  ['川崎', '京急川崎', 6, 450], ['北千住', '京成関屋', 8, 600]];
 const WALK = new Map();
 for (const [a, b] of WALK_TRANSFERS) { (WALK.get(a) || WALK.set(a, []).get(a)).push(b); (WALK.get(b) || WALK.set(b, []).get(b)).push(a); }
 const distKm = (a, b) => { const R = 6371, p = Math.PI / 180, h = Math.sin((b[0]-a[0])*p/2)**2 + Math.cos(a[0]*p)*Math.cos(b[0]*p)*Math.sin((b[1]-a[1])*p/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
@@ -82,8 +93,11 @@ export function indexNet(net, walking = null) {
     const [a, b] = k.split('|'); if (!a || !b || !st.has(a) || !st.has(b)) continue;
     addWalk(a, b, v); addWalk(b, a, v);
   }
-  for (const [a, b] of WALK_TRANSFERS) {
-    if (!(walk.get(a) || []).some(x => x.to === b)) { addWalk(a, b, null); addWalk(b, a, null); }
+  for (const [a, b, mins, meters] of WALK_TRANSFERS) {
+    if (!(walk.get(a) || []).some(x => x.to === b)) {
+      const v = mins ? [mins, meters, Math.max(mins, Math.round((meters || 300) / 48))] : null;
+      addWalk(a, b, v); addWalk(b, a, v);
+    }
   }
   return { net, lines, st, coords, rawCoords, sameName, walk, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
 }
@@ -149,9 +163,13 @@ function build(ix, prev, end) {
     if (isRide) segIdx++;
   }
   const lastSeg = segs.at(-1);
-  const walkAfter = lastSeg && lastSeg.stations.length === 1 && out.length
+  // 徒歩だけの経路(幕張本郷->京成幕張本郷など)は乗車区間が無いので、徒歩区間そのものを返す
+  const walkOnly = !out.length && segs.length > 1
+    && norm(segs[0].stations[0]) !== norm(lastSeg.stations[0])
+    ? walkInfo(segs[0].stations[0], lastSeg.stations[0]) : null;
+  const walkAfter = walkOnly || (lastSeg && lastSeg.stations.length === 1 && out.length
     && norm(out.at(-1).to) !== norm(lastSeg.stations[0])
-    ? walkInfo(out.at(-1).to, lastSeg.stations[0]) : null;
+    ? walkInfo(out.at(-1).to, lastSeg.stations[0]) : null);
   const walks = [...out.map(x => x.walkBefore).filter(Boolean), ...(walkAfter ? [walkAfter] : [])];
   return { segs: out, stops: out.reduce((a, s) => a + s.stops, 0), transfers: Math.max(0, out.length - 1),
     walks, walkAfter,
