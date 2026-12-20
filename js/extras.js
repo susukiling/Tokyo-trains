@@ -1,4 +1,4 @@
-// 地震情報(P2P地震情報 JSON API v2)・天気(気象庁)・デモデータ
+// 地震情報(P2P地震情報 JSON API v2)・天気(気象庁/Open-Meteo/Yahoo!気象情報API)・デモデータ
 import { LINES } from './lines.js';
 
 const KANTO = ['東京都', '神奈川県', '埼玉県', '千葉県', '茨城県', '栃木県', '群馬県'];
@@ -146,3 +146,38 @@ export async function loadCities() {
 const OUT = [[138.5,36.4],[138.7,36.9],[139.4,37.0],[139.9,37.1],[140.3,36.95],[140.6,36.6],[140.85,36.2],[140.75,35.8],[140.85,35.7],[140.4,35.5],[140.35,35.15],[139.9,34.9],[139.8,35.15],[139.8,35.4],[140.05,35.55],[139.9,35.65],[139.8,35.65],[139.7,35.55],[139.65,35.3],[139.7,35.15],[139.55,35.2],[139.15,35.15],[139.1,35.4],[138.95,35.45],[138.7,35.5],[138.6,35.8],[138.5,36.1]];
 export const proj = (lon, lat) => [(lon - 138.3) * 130 + 26, (37.2 - lat) * 160];
 export const outlinePath = () => 'M' + OUT.map(([x, y]) => proj(x, y).map(v => v.toFixed(1)).join(',')).join('L') + 'Z';
+
+// ---- 時間別予報(Open-Meteo、キー不要・非商用・CC BY 4.0) ----
+// 関東7都市を1リクエストで取得。失敗したら呼び出し側で既存表示を維持する
+export function parseHourly(j, cities = CITIES) {
+  const arr = Array.isArray(j) ? j : [j];
+  return cities.map((c, i) => {
+    const h = arr[i]?.hourly; if (!h?.time) return { ...c, hours: [] };
+    const hours = h.time.map((t, k) => ({ t, temp: h.temperature_2m?.[k] ?? null, pop: h.precipitation_probability?.[k] ?? null, code: h.weather_code?.[k] ?? null }));
+    return { ...c, hours };
+  });
+}
+export async function loadHourly() {
+  const lat = CITIES.map(c => c.lat).join(','), lon = CITIES.map(c => c.lon).join(',');
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation_probability,weather_code&timezone=Asia%2FTokyo&forecast_days=2`;
+  const r = await fetch(url); if (!r.ok) throw new Error('open-meteo ' + r.status);
+  return parseHourly(await r.json());
+}
+
+// ---- この先1時間の雨の強さ(Yahoo!気象情報API) ----
+// Client IDはサイト所有者がここを差し替える(プレースホルダの間は取得しない)
+// 規約: クレジット表記必須・キャッシュ保存禁止(毎回取得し、保存しない)
+export const YAHOO_CLIENT_ID = 'YAHOO_CLIENT_ID_PLACEHOLDER';
+export const yahooReady = () => !!YAHOO_CLIENT_ID && YAHOO_CLIENT_ID !== 'YAHOO_CLIENT_ID_PLACEHOLDER';
+export function parseRain(j) {
+  const w = j?.Feature?.[0]?.Property?.WeatherList?.Weather;
+  if (!Array.isArray(w)) return null;
+  return w.map(x => ({ type: x.Type, date: String(x.Date || ''), rain: x.Rainfall == null ? null : +x.Rainfall }))
+    .filter(x => x.rain != null && !isNaN(x.rain));
+}
+export async function loadRain(city) {
+  if (!yahooReady() || !city) return null;
+  const url = `https://map.yahooapis.jp/weather/V1/place?coordinates=${city.lon},${city.lat}&appid=${encodeURIComponent(YAHOO_CLIENT_ID)}&output=json`;
+  const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('yahoo weather ' + r.status);
+  return parseRain(await r.json());
+}
