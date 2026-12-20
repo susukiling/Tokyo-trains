@@ -616,9 +616,33 @@ function topbar(title) {
   return `<header class="top"><h1>${esc(title)}</h1><div class="topr"><span class="upd" id="upd"></span>${S.desktop ? langSeg() : ''}</div></header>`;
 }
 
+// 同一画面内の再描画(定期更新・チップ切替等)でスクロール位置が先頭に戻らないよう保持する。
+// 画面遷移時は保持しない(先頭から表示)。
+function captureScroll() {
+  const counts = {}, pos = new Map();
+  document.querySelectorAll('#app *').forEach(el => {
+    const base = el.dataset.scrollKey || (el.id ? '#' + el.id : el.tagName + '.' + [...el.classList].filter(c => !['on', 'show', 'sel'].includes(c)).join('.'));
+    const key = el.dataset.scrollKey || el.id ? base : base + ':' + (counts[base] = (counts[base] || 0) + 1);
+    if (el.scrollTop || el.scrollLeft) pos.set(key, [el.scrollTop, el.scrollLeft]);
+  });
+  return { win: [window.scrollY, window.scrollX], pos };
+}
+function restoreScroll(sv) {
+  if (!sv) return;
+  const counts = {};
+  document.querySelectorAll('#app *').forEach(el => {
+    const base = el.dataset.scrollKey || (el.id ? '#' + el.id : el.tagName + '.' + [...el.classList].filter(c => !['on', 'show', 'sel'].includes(c)).join('.'));
+    const key = el.dataset.scrollKey || el.id ? base : base + ':' + (counts[base] = (counts[base] || 0) + 1);
+    const p = sv.pos.get(key);
+    if (p) { el.scrollTop = p[0]; el.scrollLeft = p[1]; }
+  });
+  window.scrollTo(sv.win[1], sv.win[0]);
+}
 function mount() {
   clearInterval(boardTimer); boardTimer = 0;
   if (!S.desktop && S.view === 'board') S.view = 'status';
+  const sameView = document.body.dataset.page === S.view;
+  const sv = sameView ? captureScroll() : null;
   document.documentElement.lang = HTML_LANG[S.lang] || 'ja';
   document.title = t('appTitle');
   document.body.dataset.page = S.view; document.body.dataset.layout = S.desktop ? 'desktop' : 'mobile';
@@ -626,6 +650,7 @@ function mount() {
   $('#app').innerHTML = `<div class="shell ${S.desktop ? 'is-desktop' : 'is-mobile'}">${navHtml()}<main class="main v-${S.view}">${v()}</main></div>`;
   afterMount();
   paint();
+  if (sv) restoreScroll(sv); else window.scrollTo(0, 0);
 }
 
 // ---------- ホーム(オーロラ) ----------
@@ -669,10 +694,10 @@ function statusBanner() {
 // ---------- 運行情報(一覧・地図・操作型) ----------
 function statusView() {
   const groups = Object.keys(GROUPS).map(g => `<button class="fchip${S.group === g ? ' on' : ''}" data-group="${g}">${esc((g === 'jr' || g === 'metro' || g === 'private') ? t(g) : GROUPS[g][S.lang === 'ja' ? 'ja' : 'en'])}</button>`).join('');
-  const toolbar = `<div class="toolbar"><div class="chips">${groups}<button class="fchip${S.only ? ' on' : ''}" data-only="1">${esc(t('delayedOnly'))}</button></div>
+  const toolbar = `<div class="toolbar"><div class="chips" data-scroll-key="status-filter">${groups}<button class="fchip${S.only ? ' on' : ''}" data-only="1">${esc(t('delayedOnly'))}</button></div>
     <label class="search">${icon('search')}<input id="q" type="search" placeholder="${esc(t('search'))}" value="${esc(S.q)}" autocomplete="off"></label></div>`;
   if (S.desktop) {
-    return `${topbar(t('status'))}${toolbar}<div class="split"><section class="pane list"><ul id="list" class="rows"></ul></section><section class="pane mapwrap"><div id="detail" class="detail glass"></div></section></div>`;
+    return `${topbar(t('status'))}${toolbar}<div class="split"><section class="pane list" data-scroll-key="status-list"><ul id="list" class="rows"></ul></section><section class="pane mapwrap"><div id="detail" class="detail glass"></div></section></div>`;
   }
   return `${topbar(t('status'))}${toolbar}<ul id="list" class="rows"></ul><div id="detail" class="sheet glass"></div>`;
 }
@@ -929,10 +954,10 @@ function wxHourly() {
   if (city?.hours?.length) {
     const nowH = new Date(); nowH.setMinutes(0, 0, 0);
     const rows = city.hours.filter(h => new Date(h.t + ':00+09:00') >= nowH).slice(0, 24);
-    body = `<div class="wxhours">${rows.map(h => `<div class="wxhour"><small>${esc(h.t.slice(5, 10).replace('-', '/'))} ${esc(h.t.slice(11, 16))}</small>${wxIc(wmoIcon(h.code))}<b>${h.temp != null ? Math.round(h.temp) + '℃' : '–'}</b><small>${esc(u(wmoKey(h.code)))}</small><small class="wxpop">${esc(u('pop'))} ${h.pop != null ? h.pop + '%' : '–'}</small></div>`).join('')}</div>
+    body = `<div class="wxhours" data-scroll-key="wx-hours">${rows.map(h => `<div class="wxhour"><small>${esc(h.t.slice(5, 10).replace('-', '/'))} ${esc(h.t.slice(11, 16))}</small>${wxIc(wmoIcon(h.code))}<b>${h.temp != null ? Math.round(h.temp) + '℃' : '–'}</b><small>${esc(u(wmoKey(h.code)))}</small><small class="wxpop">${esc(u('pop'))} ${h.pop != null ? h.pop + '%' : '–'}</small></div>`).join('')}</div>
       <small class="src">${esc(u('sourceOpenMeteo'))}</small>`;
   }
-  return `<section class="card"><h3>${esc(u('hourly'))}</h3><div class="wxchips">${chips}</div>${body}${wxRain(sel)}</section>`;
+  return `<section class="card" data-scroll-key="wx-hourly-card"><h3>${esc(u('hourly'))}</h3><div class="wxchips">${chips}</div>${body}${wxRain(sel)}</section>`;
 }
 function wxRain(sel) {
   const credit = `<small class="src"><a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener">Webサービス by Yahoo! JAPAN</a></small>`;
@@ -947,15 +972,15 @@ function wxRain(sel) {
   const bars = list.map(x => `<div class="wxbar" title="${esc(hm(x.date))} ${x.rain}mm/h"><i style="height:${Math.max(2, Math.round(x.rain / maxRain * 44))}px"></i><small>${esc(hm(x.date))}</small></div>`).join('');
   return `<h3 class="wxrain-h">${esc(u('rainNext'))}(${esc(cityName(sel.n))})</h3>
     <p class="note">${esc(uf('rainNow', now.rain))}${mx && mx.rain > 0 ? ' ・ ' + esc(uf('rainMax', mx.rain, hm(mx.date))) : ' ・ ' + esc(u('rainNone'))}</p>
-    <div class="wxbars">${bars}</div>${credit}`;
+    <div class="wxbars" data-scroll-key="wx-rain-bars">${bars}</div>${credit}`;
 }
 function weatherView() {
   const warn = (S.warn || []).filter(w => w.text);
   const has = S.cities?.some(c => c.f);
   return `${topbar(u('weather'))}<div class="wxview">
-    ${warn.length ? `<section class="card wxw"><h3>${esc(u('warnings'))}</h3><ul>${warn.map(w => `<li><b>${esc(cityName(w.n))}</b> ${esc(wxText(w.text))}</li>`).join('')}</ul></section>` : ''}
-    ${has ? `<section class="card"><h3>${esc(u('todayTomorrow'))}</h3>${wxDetail().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<\/div><\/div>$/, '')}</section>
-    <section class="card"><h3>${esc(u('weekly'))}</h3>${wxWeek().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<small class="src">.*$/, '')}</section>` : `<p class="note">${esc(u('wxLoading'))}</p>`}
+    ${warn.length ? `<section class="card wxw" data-scroll-key="wx-warn-card"><h3>${esc(u('warnings'))}</h3><ul>${warn.map(w => `<li><b>${esc(cityName(w.n))}</b> ${esc(wxText(w.text))}</li>`).join('')}</ul></section>` : ''}
+    ${has ? `<section class="card" data-scroll-key="wx-today-card"><h3>${esc(u('todayTomorrow'))}</h3>${wxDetail().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<\/div><\/div>$/, '')}</section>
+    <section class="card" data-scroll-key="wx-week-card"><h3>${esc(u('weekly'))}</h3>${wxWeek().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<small class="src">.*$/, '')}</section>` : `<p class="note">${esc(u('wxLoading'))}</p>`}
     ${wxHourly()}
     <p class="note">${esc(u('wxSource'))}</p></div>`;
 }
