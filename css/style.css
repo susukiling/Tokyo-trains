@@ -772,3 +772,18 @@ body[data-page="home"] { background: var(--aurora-base); }
 .tut-skip { color:var(--on-sv); padding:0 10px !important; }
 .tut-spacer { flex:1; }
 @media (prefers-reduced-motion: reduce) { .tut-card { animation:none; } }
+
+/* 時間別予報(Open-Meteo)・雨の強さ(Yahoo) */
+.wxchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.wxchip{border:1px solid var(--line,#ccc);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit}
+.wxchip.on{background:var(--accent,#2b7fff);border-color:var(--accent,#2b7fff);color:#fff;font-weight:700}
+.wxhours{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.wxhour{flex:0 0 auto;width:76px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.wxhour .wi{width:34px;height:34px}
+.wxhour small{opacity:.75;font-size:11px;white-space:nowrap}
+.wxpop{color:#2b7fff;opacity:1!important}
+.wxrain-h{margin:16px 0 6px!important}
+.wxbars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}
+.wxbar{flex:0 0 auto;width:44px;text-align:center}
+.wxbar i{display:block;width:18px;margin:0 auto;background:#2b7fff;border-radius:3px 3px 0 0;min-height:2px}
+.wxbar small{font-size:10px;opacity:.75}
