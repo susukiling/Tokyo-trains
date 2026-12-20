@@ -1447,6 +1447,20 @@ function routeCandidates(f, t, rankByWait = true) {
     if (!seen.has(k) && !seenSt.has(sk)) { seen.set(k, r); seenSt.add(sk); } };
   add(primary);
   for (const w of [2.3, 6, 15, 30, 60]) add(routeSearch(S.net, f, t, { transfer: w }));
+  // 出発・到着駅から隣の駅へ歩く変種(例: 有楽町→東京まで歩いて京葉線)。
+  // 電車で1駅乗る方が探索コストは安いため通常の候補生成では掘り出せないが、
+  // 京葉線東京駅のようにホームが有楽町寄りにある場合は徒歩の方が自然なことがある。
+  const walkVar = (r, w, atStart) => {
+    if (!r?.segs.length) return null;
+    const segs = r.segs.map(x => ({ ...x, stations: [...x.stations] }));
+    const info = { from: atStart ? stNorm(f) : w.to, to: atStart ? w.to : stNorm(t), mins: w.mins, meters: w.meters, wcMins: w.wcMins };
+    if (atStart) segs[0].walkBefore = info;
+    return { segs, stops: r.stops, transfers: r.transfers, walks: [info, ...(r.walks || [])], walkAfter: atStart ? r.walkAfter : info, walkVariant: true };
+  };
+  for (const w of S.net.walk?.get(stNorm(f)) || [])
+    if ((w.mins ?? 4) <= 15 && stNorm(w.to) !== stNorm(t)) add(walkVar(routeSearch(S.net, w.to, t, { transfer: 6 }), w, true));
+  for (const w of S.net.walk?.get(stNorm(t)) || [])
+    if ((w.mins ?? 4) <= 15 && stNorm(w.to) !== stNorm(f)) add(walkVar(routeSearch(S.net, f, w.to, { transfer: 6 }), w, false));
   // 最適経路の途中駅で別路線に乗り換える変種(例: 京葉線→南船橋で武蔵野線)。
   // 同じ路線の並びになる変種は、乗換えが一番遅いものだけ残して似た候補で埋まらないようにする。
   const variants = new Map();
@@ -1534,7 +1548,7 @@ function routeCandidates(f, t, rankByWait = true) {
         shared = [...linesOf(r)].filter(x => usedLines.has(x)).length
           + Math.max(...list.map(p => [...rs].filter(x => stationsOf(p).has(x)).length / Math.max(1, rs.size) * 2));
       }
-      const s = baseScore(r) + 8 * shared;
+      const s = baseScore(r) + 8 * shared - (r.walkVariant ? 12 : 0); // 徒歩変種は提案として残しやすくする
       if (s < bs) { bs = s; bi = i; }
     });
     list.push(pool.splice(bi, 1)[0]);
