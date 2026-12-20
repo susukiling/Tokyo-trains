@@ -32,12 +32,14 @@ const lineFor = (rid, title) => {
 const EXTRA_OPS = ['Keisei', 'SaitamaRailway', 'Hokuso', 'ToyoRapid', 'Minatomirai', 'YokohamaSeaside', 'ChibaMonorail',
   'Enoden', 'ShonanMonorail', 'SaitamaTransit', 'Ryutetsu', 'KantoRailway', 'Chichibu', 'Jomo', 'Joshin',
   'WataraseKeikoku', 'Yagan', 'IzuHakone', 'OdakyuHakone', 'Shibayama', 'Choshi', 'Kominato', 'Isumi', 'Yamaman'];
-const sources = [];
-if (process.env.ODPT_TOKEN) sources.push(`https://api.odpt.org/api/v4/odpt:Railway?acl:consumerKey=${process.env.ODPT_TOKEN}`);
-if (process.env.ODPT_CHALLENGE_TOKEN) sources.push(`https://api-challenge.odpt.org/api/v4/odpt:Railway?acl:consumerKey=${process.env.ODPT_CHALLENGE_TOKEN}`);
+const APIS = [
+  { base: 'https://api.odpt.org/api/v4', token: process.env.ODPT_TOKEN },
+  { base: 'https://api-challenge.odpt.org/api/v4', token: process.env.ODPT_CHALLENGE_TOKEN },
+].filter(a => a.token);
+const sources = APIS.map(api => ({ api, url: `${api.base}/odpt:Railway?acl:consumerKey=${api.token}` }));
 // 駅検索できる路線を増やすため、標準APIにある他事業者も事業者指定で取る
 for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei', ...EXTRA_OPS])
-  if (process.env.ODPT_TOKEN) sources.push(`https://api.odpt.org/api/v4/odpt:Railway?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}`);
+  if (process.env.ODPT_TOKEN) sources.push({ api: APIS[0], url: `${APIS[0].base}/odpt:Railway?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}` });
 
 const lines = {}, skipped = new Set(), noOrder = new Set(), noNames = new Set();
 // 駅の座標(odpt:Station)。地図表示用。同名駅は平均
@@ -59,15 +61,15 @@ for (const u of coordSrc) {
     console.log(`station source: ${n} stations with coords (${u.slice(8, 30)})`);
   } catch (e) { console.warn('station source failed:', e.message); }
 }
-const coords = {};
-for (const [nm, m] of Object.entries(acc)) { const v = [...m.values()]; coords[nm] = [+(v.reduce((a, b) => a + b[0], 0) / v.length).toFixed(5), +(v.reduce((a, b) => a + b[1], 0) / v.length).toFixed(5)]; }
-for (const u of sources) {
+const ridApi = new Map();   // 路線ID -> {rid, api}(座標の路線単位取得用)
+for (const { api, url: u } of sources) {
   try {
     const arr = await get(u);
     console.log(`railway source: ${arr.length} railways (${u.slice(8, 30)})`);
     for (const r of arr) {
       const rid = r['owl:sameAs'], id = lineFor(rid, r['dc:title']), so = r['odpt:stationOrder'];
       if (!id) { skipped.add(rid); continue; }
+      if (rid && !ridApi.has(id)) ridApi.set(id, { rid, api });
       if (!Array.isArray(so) || !so.length) { noOrder.add(rid); continue; }
       // 事業者によっては stationOrder に駅名が無く駅IDだけ入っている。odpt:Station で引いた駅名で補う
       const names = so.slice().sort((a, b) => a['odpt:index'] - b['odpt:index'])
@@ -86,13 +88,40 @@ try {
     if (!lines[id]) { lines[id] = names; filled.push(id); }
   }
   // 同名別駅(千葉モノレール栄町など)の距離ガード用座標
-  for (const [nm, v] of Object.entries(stat._coords || {})) if (!coords[nm]) coords[nm] = v;
+  for (const [nm, v] of Object.entries(stat._coords || {})) if (!acc[nm]) acc[nm] = new Map([[v.join(','), v]]);
   console.log(`network: static station order filled ${filled.length} lines:`, filled.join(' '));
 } catch (e) { console.warn('static lines failed:', e.message); }
 // 京葉線の分岐(西船橋支線・武蔵野線直通)を正しい接続に直す。再生成で戻らないよう生成側でも適用
 const fixedLines = fixBranchLines(lines);
 for (const k of Object.keys(lines)) delete lines[k];
 Object.assign(lines, fixedLines);
+// 座標の補完: 無指定の odpt:Station は取得上限(1000件)で JR・京成などの駅が大量に欠け、
+// 徒歩連絡ペアの選定から漏れて同じ場所の駅同士が大回りになる(幕張本郷⇔京成幕張本郷など)。
+// 座標が欠けた駅を含む路線だけ、路線単位(odpt:railway)で駅を取得して補う。
+{
+  const usedSt = new Set(Object.values(lines).flat());
+  const needLines = Object.entries(lines).filter(([, st]) => st.some(nm => !acc[nm])).map(([id]) => id);
+  let queries = 0, added = 0;
+  for (const id of needLines) {
+    const ent = ridApi.get(id); if (!ent) continue;
+    try {
+      const arr = await get(`${ent.api.base}/odpt:Station?odpt:railway=${encodeURIComponent(ent.rid)}&acl:consumerKey=${ent.api.token}`);
+      queries++;
+      for (const st of arr) {
+        const nm = st['odpt:stationTitle']?.ja, la = st['geo:lat'], lo = st['geo:long'];
+        if (nm && st['owl:sameAs']) sidAll[st['owl:sameAs']] = nm;
+        if (!nm || la == null || lo == null) continue;
+        if (!acc[nm]) added++;
+        const o = acc[nm] || (acc[nm] = new Map()); o.set(`${la},${lo}`, [la, lo]);
+      }
+      await new Promise(res => setTimeout(res, 200));
+    } catch (e) { console.warn('station by railway failed:', id, e.message); }
+  }
+  const have = [...usedSt].filter(nm => acc[nm]).length;
+  console.log(`coords: ${have}/${usedSt.size} stations (railway queries ${queries}, added ${added})`);
+}
+const coords = {};
+for (const [nm, m] of Object.entries(acc)) { const v = [...m.values()]; coords[nm] = [+(v.reduce((a, b) => a + b[0], 0) / v.length).toFixed(5), +(v.reduce((a, b) => a + b[1], 0) / v.length).toFixed(5)]; }
 console.log(`network: ${Object.keys(lines).length} lines mapped; skipped ${skipped.size} railways`, [...skipped].join(' '));
 console.log(`network: no stationOrder ${noOrder.size}:`, [...noOrder].join(' '));
 console.log(`network: stationOrder without names ${noNames.size}:`, [...noNames].join(' '));

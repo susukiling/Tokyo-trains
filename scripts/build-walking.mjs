@@ -17,12 +17,25 @@ const OUT = new URL('../data/walking.json', import.meta.url);
 const MAX_PAIRS = Math.max(1, +(process.env.WALKING_MAX_PAIRS || 600));
 const MAX_STRAIGHT_KM = 1.0;   // 直線距離でこの範囲の駅ペアだけ候補にする
 const MAX_WALK_M = 1600;       // 実際の徒歩距離がこれを超えるペアは採用しない
-// network.json の座標は ODPT の取得上限で JR の一部駅が欠ける。
-// 既存の徒歩連絡3組の JR 側だけ、公知の駅座標で補う(徒歩ルートの起点として十分な精度)。
+// network.json の座標は ODPT の取得上限で JR・京成など一部駅が欠ける。
+// 既知の徒歩連絡の駅だけ、公知の駅座標で補う(徒歩ルートの起点として十分な精度)。
 const STATIC_COORDS = {
   '北朝霞': [35.81545, 139.58719],
   '新秋津': [35.77787, 139.49339],
   '南越谷': [35.87611, 139.79047],
+  '幕張本郷': [35.67278, 140.04222],
+  '京成幕張本郷': [35.672639, 140.042083],
+  '津田沼': [35.69111, 140.02056],
+  '新津田沼': [35.690222, 140.02361],
+  '京成上野': [35.7119, 139.7758],
+  '京成船橋': [35.7014, 139.9853],
+  '千葉': [35.6131, 140.1133],
+  '京成千葉': [35.6119, 140.1119],
+  '勝田台': [35.7286, 140.1233],
+  '東葉勝田台': [35.7297, 140.1236],
+  '京成八幡': [35.7239, 139.9225],
+  '川崎': [35.5313, 139.6969],
+  '京成関屋': [35.7445, 139.8118],
 };
 const havKm = (a, b) => { const R = 6371, p = Math.PI / 180, h = Math.sin((b[0] - a[0]) * p / 2) ** 2 + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.sin((b[1] - a[1]) * p / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const pairKey = (a, b) => [a, b].sort().join('|');
@@ -54,8 +67,12 @@ export function selectPairs(net, maxPairs = MAX_PAIRS) {
   const cand = [];
   for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
     const a = names[i], b = names[j], d = havKm(coords.get(a), coords.get(b));
-    if (d > MAX_STRAIGHT_KM || adjacent.has(pairKey(a, b))) continue;
-    if ([...stLines.get(a)].some(l => stLines.get(b).has(l))) continue; // 同じ路線の駅同士は電車が自然
+    if (d > MAX_STRAIGHT_KM) continue;
+    // 同じ路線が通る駅同士でも、互いにその路線以外の路線を持てば徒歩連絡が近道になる
+    // (東京⇔有楽町の京葉線乗り換えなど)。共有路線しか無い組だけ除外する。
+    const shared = [...stLines.get(a)].filter(l => stLines.get(b).has(l));
+    if (shared.length && (stLines.get(a).size <= shared.length || stLines.get(b).size <= shared.length)) continue;
+    if (!shared.length && adjacent.has(pairKey(a, b))) continue;
     cand.push([d, a, b]);
   }
   cand.sort((x, y) => x[0] - y[0]);
