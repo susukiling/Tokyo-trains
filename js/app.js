@@ -72,7 +72,7 @@ const U = {
     myEmpty:'まだありません。「ルート検索」の結果から保存するか、下で路線を選んで作れます。', searchThis:'この区間を検索', del:'削除', remove:'外す', saveMy:'マイルートに保存', myDefault:'マイルート',
     mode_best:'最適な経路', mode_transfers:'乗換回数が少ない', mode_walk:'徒歩が少ない', mode_wheelchair:'車椅子対応', mode_cheap:'料金が安い', mode_fast:'最も到着が早い', mode_simple:'わかりやすい経路', mode_slow:'ゆっくり乗り換え',
     sub_wheelchair:'ゆっくり歩く前提で計算', sub_simple:'乗換えが少なく、主要路線を通る', sub_slow:'乗換えに約10分の余裕を見る',
-    note_walk:'徒歩連絡の距離(OpenStreetMapで事前計算)が少ない経路を優先しています。データが無い区間は推定です。', note_wheelchair:'徒歩速度を落として計算し、乗換えが少ない経路を優先しています。エレベーターや段差の有無は保証できないため、各駅でご確認ください。', walkInfo:'徒歩 約{0}分・{1}m', walkTransfer:'徒歩連絡 約{0}分・{1}m', walkEst:'徒歩連絡 約{0}分(推定)',
+    note_walk:'徒歩連絡の距離(OpenStreetMapで事前計算)が少ない経路を優先しています。データが無い区間は推定です。', note_wheelchair:'徒歩速度を落として計算し、乗換えが少ない経路を優先しています。エレベーターや段差の有無は保証できないため、各駅でご確認ください。', walkInfo:'徒歩 約{0}分・{1}m', walkTransfer:'徒歩連絡 約{0}分・{1}m', walkEst:'徒歩連絡 約{0}分(推定)', walkLabel:'徒歩', walkSub:'約{0}分、{1} m', walkSubEst:'約{0}分（推定）',
     note_slow:'乗換え1回あたり約10分の余裕を見て所要時間・到着目安を計算しています。', cheapNote:'この区間は運賃が計算できない(会社をまたぐ等)ため、最適な経路を表示しています。',
     rtOptions:'経路オプション', close:'閉じる', viaTitle:'途中でご飯(経由駅)', viaStation:'経由駅', viaPh:'例: 池袋(空欄なら経由なし)', viaDep:'経由駅を出発', stay:'滞在時間', stayMin:'約{0}分',
     viaNote:'経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。',
@@ -99,7 +99,7 @@ const U = {
     myEmpty:'None yet. Save from a route search result, or build one below.', searchThis:'Search this section', del:'Delete', remove:'Remove', saveMy:'Save to My routes', myDefault:'My route',
     mode_best:'Best route', mode_transfers:'Fewest transfers', mode_walk:'Less walking', mode_wheelchair:'Wheelchair accessible', mode_cheap:'Cheapest fare', mode_fast:'Earliest arrival', mode_simple:'Easy-to-understand route', mode_slow:'Relaxed transfers',
     sub_wheelchair:'Calculated at a slower walking pace', sub_simple:'Few transfers, major lines', sub_slow:'Allow about 10 min per transfer',
-    note_walk:'Routes with less walking between stations (precomputed from OpenStreetMap) are preferred. Sections without data are estimates.', note_wheelchair:'Calculated at a slower walking speed, preferring fewer transfers. Elevators and steps cannot be guaranteed; please check at each station.', walkInfo:'Walk ~{0} min · {1} m', walkTransfer:'Walk ~{0} min · {1} m', walkEst:'Walk ~{0} min (estimate)',
+    note_walk:'Routes with less walking between stations (precomputed from OpenStreetMap) are preferred. Sections without data are estimates.', note_wheelchair:'Calculated at a slower walking speed, preferring fewer transfers. Elevators and steps cannot be guaranteed; please check at each station.', walkInfo:'Walk ~{0} min · {1} m', walkTransfer:'Walk ~{0} min · {1} m', walkEst:'Walk ~{0} min (estimate)', walkLabel:'Walk', walkSub:'~{0} min, {1} m', walkSubEst:'~{0} min (estimate)',
     note_slow:'Duration and arrival are estimated allowing about 10 minutes per transfer.', cheapNote:'Fares cannot be calculated for this section (e.g. across companies), so the best route is shown.',
     rtOptions:'Route options', close:'Close', viaTitle:'Stop over for a meal (via station)', viaStation:'Via station', viaPh:'e.g. Ikebukuro (blank = no stopover)', viaDep:'Leave via station at', stay:'Stay', stayMin:'About {0} min',
     viaNote:'Get off at the via station and continue after your stay. Setting a departure time from the via station fixes the restart time (takes priority over stay length).',
@@ -126,7 +126,7 @@ const U = {
     myEmpty:'尚无路线。可从路线搜索结果保存，或在下方选择线路创建。', searchThis:'搜索此区间', del:'删除', remove:'移除', saveMy:'保存到我的路线', myDefault:'我的路线',
     mode_best:'最佳路线', mode_transfers:'换乘最少', mode_walk:'步行较少', mode_wheelchair:'无障碍（轮椅）', mode_cheap:'票价便宜', mode_fast:'最早到达', mode_simple:'易懂路线', mode_slow:'从容换乘',
     sub_wheelchair:'按较慢步行速度计算', sub_simple:'换乘少，走主要线路', sub_slow:'每次换乘预留约10分钟',
-    note_walk:'优先选择站间步行距离（用 OpenStreetMap 预先计算）较少的路线。无数据区间为估算。', note_wheelchair:'按较慢的步行速度计算，优先换乘较少的路线。电梯和台阶情况无法保证，请在各站确认。', walkInfo:'步行约{0}分钟・{1}m', walkTransfer:'步行换乘约{0}分钟・{1}m', walkEst:'步行换乘约{0}分钟（估算）',
+    note_walk:'优先选择站间步行距离（用 OpenStreetMap 预先计算）较少的路线。无数据区间为估算。', note_wheelchair:'按较慢的步行速度计算，优先换乘较少的路线。电梯和台阶情况无法保证，请在各站确认。', walkInfo:'步行约{0}分钟・{1}m', walkTransfer:'步行换乘约{0}分钟・{1}m', walkEst:'步行换乘约{0}分钟（估算）', walkLabel:'步行', walkSub:'约{0}分钟、{1} m', walkSubEst:'约{0}分钟（估算）',
     note_slow:'按每次换乘预留约10分钟计算所需时间和到达估算。', cheapNote:'此区间无法计算票价（跨公司等），显示最佳路线。',
     rtOptions:'路线选项', close:'关闭', viaTitle:'中途吃饭（经由站）', viaStation:'经由站', viaPh:'例：池袋（留空则不经由）', viaDep:'从经由站出发', stay:'停留时间', stayMin:'约{0}分钟',
     viaNote:'在经由站下车，停留后继续显示后续路线。填写「从经由站出发」可固定再出发时间（优先于停留时间）。',
@@ -153,7 +153,7 @@ const U = {
     myEmpty:'아직 없습니다. 경로 검색 결과에서 저장하거나 아래에서 노선을 골라 만들 수 있습니다.', searchThis:'이 구간 검색', del:'삭제', remove:'제거', saveMy:'내 경로에 저장', myDefault:'내 경로',
     mode_best:'최적 경로', mode_transfers:'환승 최소', mode_walk:'도보 적게', mode_wheelchair:'휠체어 대응', mode_cheap:'요금 저렴', mode_fast:'가장 빠른 도착', mode_simple:'알기 쉬운 경로', mode_slow:'여유로운 환승',
     sub_wheelchair:'느린 도보 속도로 계산', sub_simple:'환승이 적고 주요 노선 경유', sub_slow:'환승마다 약 10분 여유',
-    note_walk:'역 간 도보 거리(OpenStreetMap으로 사전 계산)가 적은 경로를 우선합니다. 데이터가 없는 구간은 추정입니다.', note_wheelchair:'도보 속도를 낮춰 계산하고 환승이 적은 경로를 우선합니다. 엘리베이터와 단차 유무는 보장할 수 없으니 각 역에서 확인해 주세요.', walkInfo:'도보 약 {0}분・{1}m', walkTransfer:'도보 환승 약 {0}분・{1}m', walkEst:'도보 환승 약 {0}분(추정)',
+    note_walk:'역 간 도보 거리(OpenStreetMap으로 사전 계산)가 적은 경로를 우선합니다. 데이터가 없는 구간은 추정입니다.', note_wheelchair:'도보 속도를 낮춰 계산하고 환승이 적은 경로를 우선합니다. 엘리베이터와 단차 유무는 보장할 수 없으니 각 역에서 확인해 주세요.', walkInfo:'도보 약 {0}분・{1}m', walkTransfer:'도보 환승 약 {0}분・{1}m', walkEst:'도보 환승 약 {0}분(추정)', walkLabel:'도보', walkSub:'약 {0}분, {1} m', walkSubEst:'약 {0}분(추정)',
     note_slow:'환승 1회당 약 10분의 여유를 보고 소요 시간·도착 추정을 계산합니다.', cheapNote:'이 구간은 요금을 계산할 수 없어(회사 간 이동 등) 최적 경로를 표시합니다.',
     rtOptions:'경로 옵션', close:'닫기', viaTitle:'중간에 식사(경유역)', viaStation:'경유역', viaPh:'예: 이케부쿠로(비우면 경유 없음)', viaDep:'경유역 출발', stay:'체류 시간', stayMin:'약 {0}분',
     viaNote:'경유역에서 내려 체류한 뒤 이어지는 경로를 표시합니다. 「경유역 출발」을 넣으면 재출발 시간을 고정할 수 있습니다(체류 시간보다 우선).',
@@ -1586,7 +1586,7 @@ function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
     <span class="rtcand-top"><span class="rtcand-min">${esc(u('about'))}${m}<small>${esc(u('min'))}</small>${viaInfo ? `<small class="rtcand-total-note">${esc(u('viaTotal'))}</small>` : ''}</span>
     <span class="rtcand-fare">${minFare != null && fv === minFare ? `<span class="rtcand-cheap">${esc(u('cheapest'))}</span>` : ''}${esc(fareTxt)}</span></span>
     <span class="rtcand-times">${dep != null ? `${hm(dep)}${esc(u('depSuffix'))} - ${hm(dep + m + dm)}${esc(u('arrSuffix'))}` : esc(u('noDepData'))} ・ ${esc(transfers ? uf('transfersN', transfers) : u('direct'))}${dm ? ` ・ ${esc(uf('delayIncl', m + dm))}` : ''}</span>
-    ${li === 0 ? longWaitHtml(plan) : ''}${!viaInfo && walksOf(r).length ? `<span class="rtcand-walk">🚶 ${esc(uf('walkInfo', Math.round(walkMinsOf(r)), walkMetersOf(r)))}</span>` : ''}${viaHtml}${warn}</button>`;
+    ${li === 0 ? longWaitHtml(plan) : ''}${!viaInfo && walksOf(r).length ? `<span class="rtcand-walk">${walkIconSvg}<span>${esc(uf('walkInfo', Math.round(walkMinsOf(r)), walkMetersOf(r)))}</span></span>` : ''}${viaHtml}${warn}</button>`;
 }
 function searchOpt(from, to, avoid = new Set()) {
   const mode = RT_MODES[S.rtOpt.mode] || RT_MODES.best;
@@ -1641,6 +1641,14 @@ function applyRtOpt() {
   if ($('#rtDep')) { if (S.rtOpt.timeMode === 'arr') S.rtOpt.arr = $('#rtDep').value || ''; else S.rtDep = $('#rtDep').value || ''; }
   saveRtOpt(); S.rtDetail = null; mount(); renderRtOut();
 }
+
+// 徒歩区間: 参考画像風に青い点線+歩く人アイコン(SVG)+「徒歩 / 約○分、○m」
+const walkIconSvg = '<svg class="walk-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="13.5" cy="3.2" r="2.1" fill="currentColor"/><path d="M12.8 6.2 10.4 10l2.2 2.4.7 4.2 2.5 4.3M10.4 10l-2.7 2.2M12.6 12.4l-2.9 1.5-1 4.6M12.8 6.2l2.4 2 2.8.7M10.4 10l-1.8-2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const walkMinsFor = w => Math.round(S.rtOpt.mode === 'wheelchair' ? (w.wcMins ?? (w.mins != null ? w.mins * 1.6 : 7)) : (w.mins ?? 4));
+function walkRowHtml(w, mins) {
+  const sub = w.meters != null ? uf('walkSub', mins, w.meters) : uf('walkSubEst', mins);
+  return `<div class="rtv-row rtv-walkrow"><span class="rtv-walk-ic">${walkIconSvg}</span><span class="rtv-rail walk-rail"></span><span class="rtv-walk-body"><span class="rtv-walk-label">${esc(u('walkLabel'))}</span><span class="rtv-walk-sub">${esc(sub)}</span></span></div>`;
+}
 // 経路表示: ジョルダン風・縦1本ライン。途中駅は折りたたみ、乗換駅は大きくグレー表示。
 function verticalHtml(r, t0, dm = 0) {
   let cum = 0;
@@ -1654,10 +1662,10 @@ function verticalHtml(r, t0, dm = 0) {
     const pc = i ? LINE_BY_ID[r.segs[i - 1].line].color : l.color;
     const segMin = segMins[i];
     const wb = sg.walkBefore;
-    const walkTxt = wb ? (wb.meters != null ? uf('walkTransfer', Math.round(S.rtOpt.mode === 'wheelchair' ? (wb.wcMins ?? wb.mins * 1.6) : wb.mins), wb.meters) : uf('walkEst', Math.round(waitAt(r, i) - (i ? rtWait() : 0)))) : '';
+    const wbMins = wb ? walkMinsFor(wb) : 0;
     const head = i === 0
-      ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(stName(sg.walkBefore?.from || sg.from))}</span><span class="rtv-tag">${esc(u('departure'))}</span></div>${wb ? `<div class="rtv-row rtv-walkrow">${time(cum)}<span class="rtv-rail"></span><span class="rtv-walk">🚶 ${esc(walkTxt)} → ${esc(stName(sg.from))}</span></div>` : ''}`
-      : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span>${wb ? `<span class="rtv-walk">🚶 ${esc(walkTxt)}</span>` : ''}<span class="rtv-wait">${esc(uf('wait', waitAt(r, i)))}</span></div>`;
+      ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail${wb ? ' walk-rail' : ''}"><i class="rtv-node start"></i></span><span class="rtv-st big">${esc(stName(sg.walkBefore?.from || sg.from))}</span><span class="rtv-tag">${esc(u('departure'))}</span></div>${wb ? `${walkRowHtml(wb, wbMins)}<div class="rtv-row rtv-head">${time(cum + wbMins)}<span class="rtv-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span></div>` : ''}`
+      : `${wb ? walkRowHtml(wb, wbMins) : ''}<div class="rtv-row rtv-head">${time(cum + wbMins)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span><span class="rtv-wait">${esc(uf('wait', waitAt(r, i)))}</span></div>`;
     cum += waitAt(r, i);
     const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span>${lineChip(l, 'lg')}<span class="rtstops">${esc(uf('stopsMin', sg.stops, segMin))}</span>${pill(st)}</div>`;
     const midNames = sg.stations.slice(1, -1);
@@ -1668,8 +1676,8 @@ function verticalHtml(r, t0, dm = 0) {
       : '';
     cum += segMin;
     const wa = last ? r.walkAfter : null;
-    const waMins = wa ? Math.round(S.rtOpt.mode === 'wheelchair' ? (wa.wcMins ?? (wa.mins != null ? wa.mins * 1.6 : 7)) : (wa.mins ?? 4)) : 0;
-    const goal = last ? `${wa ? `<div class="rtv-row rtv-walkrow">${time(cum)}<span class="rtv-rail"></span><span class="rtv-walk">🚶 ${esc(wa.meters != null ? uf('walkTransfer', waMins, wa.meters) : uf('walkEst', waMins))} → ${esc(stName(wa.to))}</span></div>` : ''}<div class="rtv-row rtv-head">${time(cum + waMins + dm)}<span class="rtv-rail"><i class="rtv-node goal"></i></span><span class="rtv-st big">${esc(stName(sg.to))}</span><span class="rtv-tag goal-tag">${esc(u('arrival'))}</span></div>` : '';
+    const waMins = wa ? walkMinsFor(wa) : 0;
+    const goal = last ? `${wa ? walkRowHtml(wa, waMins) : ''}<div class="rtv-row rtv-head">${time(cum + waMins + dm)}<span class="rtv-rail${wa ? ' walk-rail' : ''}"><i class="rtv-node goal"></i></span><span class="rtv-st big">${esc(stName(wa?.to || sg.to))}</span><span class="rtv-tag goal-tag">${esc(u('arrival'))}</span></div>` : '';
     return `<li class="rtv-seg" style="--c:${l.color};--pc:${pc}">${head}${line}${mids}${goal}</li>`;
   }).join('');
   return `<ol class="rtvert">${rows}</ol>`;
