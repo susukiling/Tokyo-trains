@@ -6,7 +6,7 @@ import * as LA from './localads.js';
 import { BOARD_LANGS, LANG_LABEL, HTML_LANG, STATUS_ICON, tr, statusLabel, boardText } from './i18n.js';
 import * as FB from './firebase.js';
 import { causeText } from './causes.js';
-import { startQuake, quakeHtml, demoQuake, demoData, loadCities, loadWarnings } from './extras.js';
+import { startQuake, quakeHtml, demoQuake, demoData, loadCities, loadWarnings, loadHourly, loadRain, yahooReady, CITIES } from './extras.js';
 import { symbolSvg } from './symbols.js';
 import { s2t } from './zhtw.js';
 import { EXTRA } from './langs.js';
@@ -51,7 +51,7 @@ const S = {
   lang: store.get('lang', 'ja'), view: 'home', desktop: false, group: (g => GROUPS[g] ? g : 'jr')(store.get('group', 'jr')),
   tab: 'list', only: false, q: '', sel: null,
   data: null, fetchedOk: true, user: null, favs: new Set(store.get('favs', [])),
-  demo: store.get('demo', 'off'), rtab: 'search', rt: { from: '', to: '' }, rtOpt: { mode: 'best', via: '', stay: 60, timeMode: 'dep', arr: '', viaDep: '', ...store.get('rtOpt', {}) }, net: null, myroutes: store.get('myroutes', []), draft: [], showUnann: store.get('showUnann', true), aiText: store.get('aiText', false), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null,
+  demo: store.get('demo', 'off'), rtab: 'search', rt: { from: '', to: '' }, rtOpt: { mode: 'best', via: '', stay: 60, timeMode: 'dep', arr: '', viaDep: '', ...store.get('rtOpt', {}) }, net: null, myroutes: store.get('myroutes', []), draft: [], showUnann: store.get('showUnann', true), aiText: store.get('aiText', false), blangs: loadBlangs(), quakeOn: store.get('quakeOn', true), cities: null, hourly: null, rain: null, wxCity: store.get('wxCity', '東京'),
   boardGroup: 'all', boardStyle: 'panel', boardIdx: 0, boardLang: 0, boardPlay: true, boardTick: 0,
 };
 let boardTimer = 0;
@@ -460,6 +460,20 @@ const U6 = {
   ko: { longWait:'다음 열차 {0} 출발・대기 약 {1}', waitHM:'{0}시간 {1}분', waitM:'{0}분' },
 };
 for (const k of Object.keys(U6)) Object.assign(U[k], U6[k]);
+
+// 時間別予報(Open-Meteo)と雨の強さ(Yahoo!気象情報API)
+const U7 = {
+  ja: { hourly:'時間別予報(今日〜明日)', rainNext:'この先1時間の雨の強さ', rainNow:'いま {0}mm/h', rainMax:'最大 {0}mm/h({1})', rainNone:'雨の心配はなさそうです', rainForecast:'予測', rainObs:'実測',
+    yahooNotSet:'Yahoo!気象情報APIのClient IDが未設定のため、雨の強さは表示していません。', sourceOpenMeteo:'出典: Open-Meteo(CC BY 4.0)', wxClear:'晴れ', wxCloudy:'くもり', wxFog:'霧', wxRain:'雨', wxSnow:'雪', wxThunder:'雷雨' },
+  en: { hourly:'Hourly forecast (today–tomorrow)', rainNext:'Rain intensity, next hour', rainNow:'Now {0} mm/h', rainMax:'Max {0} mm/h ({1})', rainNone:'No rain expected', rainForecast:'forecast', rainObs:'observed',
+    yahooNotSet:'Rain intensity is not shown because the Yahoo! Weather API Client ID is not set.', sourceOpenMeteo:'Source: Open-Meteo (CC BY 4.0)', wxClear:'Clear', wxCloudy:'Cloudy', wxFog:'Fog', wxRain:'Rain', wxSnow:'Snow', wxThunder:'Thunderstorm' },
+  zh: { hourly:'逐小时预报（今天〜明天）', rainNext:'未来1小时的雨势', rainNow:'现在 {0}mm/h', rainMax:'最大 {0}mm/h（{1}）', rainNone:'预计不会下雨', rainForecast:'预测', rainObs:'实测',
+    yahooNotSet:'因未设置 Yahoo! 气象信息API的 Client ID，未显示雨势。', sourceOpenMeteo:'来源：Open-Meteo（CC BY 4.0）', wxClear:'晴', wxCloudy:'多云', wxFog:'雾', wxRain:'雨', wxSnow:'雪', wxThunder:'雷雨' },
+  ko: { hourly:'시간별 예보(오늘~내일)', rainNext:'앞으로 1시간 비의 강도', rainNow:'지금 {0}mm/h', rainMax:'최대 {0}mm/h({1})', rainNone:'비 걱정은 없을 것 같습니다', rainForecast:'예측', rainObs:'실측',
+    yahooNotSet:'Yahoo! 기상 정보 API의 Client ID가 설정되지 않아 비의 강도를 표시하지 않습니다.', sourceOpenMeteo:'출처: Open-Meteo(CC BY 4.0)', wxClear:'맑음', wxCloudy:'흐림', wxFog:'안개', wxRain:'비', wxSnow:'눈', wxThunder:'뇌우' },
+};
+for (const k of Object.keys(U7)) Object.assign(U[k], U7[k]);
+
 
 const u = k => (U[S.lang] || U.ja)[k] ?? U.ja[k] ?? k;
 const uf = (k, ...a) => a.reduce((s, v, i) => s.split(`{${i}}`).join(v), u(k));
@@ -902,6 +916,39 @@ function trainsBody() {
 }
 function trainsView() { loadNet(); if (!S.pos) loadPos(); return `${topbar(u('trains'))}<div class="trview"><div id="trbody">${trainsBody()}</div></div>`; }
 function paintTrains() { const b = $('#trbody'); if (b) { const sc = b.querySelector('.trscroll'), top = sc?.scrollTop, left = sc?.scrollLeft; b.innerHTML = trainsBody(); const n = b.querySelector('.trscroll'); if (n && sc) { n.scrollTop = top; n.scrollLeft = left; } } }
+
+// WMO天気コード(Open-Meteo)を既存アイコン群と文言キーに対応づける
+const wmoIcon = c => c == null ? 2 : c <= 1 ? 1 : c <= 3 || c === 45 || c === 48 ? 2 : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 4 : 3;
+const wmoKey = c => c == null ? 'wxCloudy' : c <= 1 ? 'wxClear' : c <= 3 ? 'wxCloudy' : c === 45 || c === 48 ? 'wxFog' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'wxSnow' : c >= 95 ? 'wxThunder' : 'wxRain';
+const wxCityObj = () => CITIES.find(c => c.n === S.wxCity) || CITIES[0];
+function wxHourly() {
+  const sel = wxCityObj();
+  const chips = CITIES.map(c => `<button class="wxchip${c.n === sel.n ? ' on' : ''}" data-wxcity="${esc(c.n)}">${esc(cityName(c.n))}</button>`).join('');
+  const city = (S.hourly || []).find(c => c.n === sel.n);
+  let body = `<p class="note">${esc(u('wxLoading'))}</p>`;
+  if (city?.hours?.length) {
+    const nowH = new Date(); nowH.setMinutes(0, 0, 0);
+    const rows = city.hours.filter(h => new Date(h.t + ':00+09:00') >= nowH).slice(0, 24);
+    body = `<div class="wxhours">${rows.map(h => `<div class="wxhour"><small>${esc(h.t.slice(5, 10).replace('-', '/'))} ${esc(h.t.slice(11, 16))}</small>${wxIc(wmoIcon(h.code))}<b>${h.temp != null ? Math.round(h.temp) + '℃' : '–'}</b><small>${esc(u(wmoKey(h.code)))}</small><small class="wxpop">${esc(u('pop'))} ${h.pop != null ? h.pop + '%' : '–'}</small></div>`).join('')}</div>
+      <small class="src">${esc(u('sourceOpenMeteo'))}</small>`;
+  }
+  return `<section class="card"><h3>${esc(u('hourly'))}</h3><div class="wxchips">${chips}</div>${body}${wxRain(sel)}</section>`;
+}
+function wxRain(sel) {
+  const credit = `<small class="src"><a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener">Webサービス by Yahoo! JAPAN</a></small>`;
+  if (!yahooReady()) return `<h3 class="wxrain-h">${esc(u('rainNext'))}(${esc(cityName(sel.n))})</h3><p class="note">${esc(u('yahooNotSet'))}</p>${credit}`;
+  const list = S.rain?.city === sel.n ? S.rain.list : null;
+  if (!list?.length) return `<h3 class="wxrain-h">${esc(u('rainNext'))}(${esc(cityName(sel.n))})</h3><p class="note">${esc(u('wxLoading'))}</p>${credit}`;
+  const fc = list.filter(x => x.type === 'forecast'), obs = list.filter(x => x.type === 'observation');
+  const now = obs.length ? obs[obs.length - 1] : list[0];
+  const mx = fc.reduce((a, x) => x.rain > (a?.rain ?? -1) ? x : a, null);
+  const hm = d => d.length >= 12 ? `${d.slice(8, 10)}:${d.slice(10, 12)}` : d;
+  const maxRain = Math.max(1, ...list.map(x => x.rain));
+  const bars = list.map(x => `<div class="wxbar" title="${esc(hm(x.date))} ${x.rain}mm/h"><i style="height:${Math.max(2, Math.round(x.rain / maxRain * 44))}px"></i><small>${esc(hm(x.date))}</small></div>`).join('');
+  return `<h3 class="wxrain-h">${esc(u('rainNext'))}(${esc(cityName(sel.n))})</h3>
+    <p class="note">${esc(uf('rainNow', now.rain))}${mx && mx.rain > 0 ? ' ・ ' + esc(uf('rainMax', mx.rain, hm(mx.date))) : ' ・ ' + esc(u('rainNone'))}</p>
+    <div class="wxbars">${bars}</div>${credit}`;
+}
 function weatherView() {
   const warn = (S.warn || []).filter(w => w.text);
   const has = S.cities?.some(c => c.f);
@@ -909,6 +956,7 @@ function weatherView() {
     ${warn.length ? `<section class="card wxw"><h3>${esc(u('warnings'))}</h3><ul>${warn.map(w => `<li><b>${esc(cityName(w.n))}</b> ${esc(wxText(w.text))}</li>`).join('')}</ul></section>` : ''}
     ${has ? `<section class="card"><h3>${esc(u('todayTomorrow'))}</h3>${wxDetail().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<\/div><\/div>$/, '')}</section>
     <section class="card"><h3>${esc(u('weekly'))}</h3>${wxWeek().replace(/^<div class="pnl wxd"><div class="pbody"><small class="psec">[^<]*<\/small>/, '').replace(/<small class="src">.*$/, '')}</section>` : `<p class="note">${esc(u('wxLoading'))}</p>`}
+    ${wxHourly()}
     <p class="note">${esc(u('wxSource'))}</p></div>`;
 }
 function weatherPanel() {
@@ -1940,6 +1988,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-pushopt]'))) { const p = PUSH.loadPrefs(); p[x.dataset.pushopt] = !p[x.dataset.pushopt]; PUSH.sync(p).catch(() => {}); return mount(); }
   if ((x = g('[data-pushdel]'))) { const p = PUSH.loadPrefs(); p.lines = p.lines.filter(i => i !== x.dataset.pushdel); PUSH.sync(p).catch(() => {}); return mount(); }
   if ((x = g('[data-torient]'))) { store.set('torient', x.dataset.torient); return paintTrains(); }
+  if ((x = g('[data-wxcity]'))) { S.wxCity = x.dataset.wxcity; store.set('wxCity', S.wxCity); S.rain = null; refreshRain(); return mount(); }
   if ((x = g('[data-themeset]'))) { applyTheme(x.dataset.themeset); return mount(); }
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
@@ -2043,7 +2092,12 @@ function showQuake(e) {
 startQuake(showQuake);
 window.__demoQuake = () => showQuake(demoQuake());   // 確認用: コンソールから呼べる
 window.__S = S;   // 確認用
-const refreshWeather = () => loadCities().then(c => { S.cities = c; if (S.view === 'board') paintBoard(); else if (S.view === 'weather') mount(); }).catch(() => {});
+const refreshRain = () => { const c = wxCityObj(); loadRain(c).then(list => { if (list) { S.rain = { city: c.n, list }; if (S.view === 'weather') mount(); } }).catch(() => {}); };
+const refreshWeather = () => {
+  loadCities().then(c => { S.cities = c; if (S.view === 'board') paintBoard(); else if (S.view === 'weather') mount(); }).catch(() => {});
+  loadHourly().then(h => { S.hourly = h; if (S.view === 'weather') mount(); }).catch(() => {});   // 失敗時は既存表示のまま
+  refreshRain();
+};
 refreshWeather(); setInterval(refreshWeather, 30 * 60_000);
 const refreshAiNews = () => fetch(`${DATA_BASE}news.json?t=${Math.floor(Date.now() / 300000)}`).then(r => r.ok ? r.json() : null).then(j => { if (j) { S.aiNews = j; if (S.view === 'board') paintBoard(); } }).catch(() => {});
 refreshAiNews(); setInterval(refreshAiNews, 10 * 60_000);
