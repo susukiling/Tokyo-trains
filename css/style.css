@@ -464,6 +464,7 @@ body[data-page="home"] { background: var(--aurora-base); }
 .rtinfo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; font-weight: 600; margin-top: 2px; }
 .rtinfo-label { flex: none; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: var(--on-sc); background: var(--sc); border-radius: 7px; padding: 2px 8px; }
 .rtinfo.rtmuted { color: var(--on-sv); font-weight: 500; font-size: 13px; }
+.rtfare-break { flex-basis: 100%; font-size: 12px; font-weight: 500; color: var(--on-sv); line-height: 1.6; }
 .rtnext-list { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .rtnext-chip { background: var(--sc-mid); border-radius: 999px; padding: 3px 11px; font-size: 13.5px; }
 .rtnext-chip b { font-weight: 800; }
