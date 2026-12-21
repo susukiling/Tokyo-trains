@@ -1,0 +1,34 @@
+name: update-walking
+# 徒歩連絡は週1回+手動。運賃ワークフローから切り離し、運賃公開を塞がないようにした。
+# 既存ペアは再計算しないため通常は数分で終わる(全再計算は WALKING_REFRESH=1 の手動実行)。
+on:
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: '全ペアを再計算する'
+        type: boolean
+        default: false
+  schedule: [{ cron: '30 19 * * 1' }]   # 月曜19:30 UTC = 火曜04:30 JST
+permissions: { contents: write }
+concurrency: { group: update-walking, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: build walking
+        env:
+          WALKING_REFRESH: '${{ inputs.refresh && 1 || 0 }}'
+        run: |
+          mkdir -p data
+          git fetch -q -f --depth=1 origin +data:refs/remotes/origin/data || true
+          git show origin/data:network.json > data/network.json 2>/dev/null || true
+          git show origin/data:walking.json > data/walking.json 2>/dev/null || true
+          [ "$WALKING_REFRESH" = "1" ] || unset WALKING_REFRESH
+          node scripts/build-walking.mjs
+      - name: publish to data branch
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+        run: bash scripts/publish-data.sh "update walking" data/walking.json

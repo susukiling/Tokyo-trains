@@ -1,11 +1,10 @@
 name: update-delay
 on:
-  schedule: [{ cron: '*/10 * * * *' }]   # 予備。GitHubのcronは数時間おきにしか動かないことがあるため、本体は自己再起動ループ
+  schedule: [{ cron: '*/10 * * * *' }]   # 予備。GitHubのcronは間引かれるため、本体は自己再起動ループ
   workflow_dispatch:
 permissions:
   contents: write
   actions: write
-# 動いているループがあれば新しい起動は待機(待機は1件まで。古い待機は置き換わる)
 concurrency: { group: update-delay, cancel-in-progress: false }
 jobs:
   fetch:
@@ -15,34 +14,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      # 約50分間、1分ごとに取得して公開。終わったら自分自身を再起動して途切れさせない
+      # 約50分間、1分ごとに取得して公開。終わったら自分自身を再起動して途切れさせない。
+      # 路線ネットワーク(network.json)は毎回作り直さない: dataブランチの既存分をそのまま使い、
+      # 更新は週1回の update-network ワークフローに分けた(従来はループ開始が数分遅れていた)。
       - name: fetch and publish every minute
-        env: { ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}', ODPT_CHALLENGE_TOKEN: '${{ secrets.ODPT_CHALLENGE_TOKEN }}', FIREBASE_SERVICE_ACCOUNT: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
+        env:
+          ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}'
+          ODPT_CHALLENGE_TOKEN: '${{ secrets.ODPT_CHALLENGE_TOKEN }}'
+          FIREBASE_SERVICE_ACCOUNT: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
+          GITHUB_TOKEN: '${{ github.token }}'
         run: |
-          node scripts/build-network.mjs || true
-          # プッシュ通知用(秘密情報 FIREBASE_SERVICE_ACCOUNT があるときだけ使う)
+          mkdir -p data
+          git fetch -q -f --depth=1 origin +data:refs/remotes/origin/data 2>/dev/null || true
+          git show origin/data:network.json > data/network.json 2>/dev/null || node scripts/build-network.mjs || true
           [ -n "$FIREBASE_SERVICE_ACCOUNT" ] && npm install --no-save --no-audit --no-fund firebase-admin >/dev/null 2>&1 || true
           end=$((SECONDS + 3000))
           while [ $SECONDS -lt $end ]; do
             t0=$SECONDS
             node scripts/fetch-delay.mjs || true
             [ -n "$FIREBASE_SERVICE_ACCOUNT" ] && { node scripts/notify.mjs || true; }
-            # dataブランチの全ファイルを保持して自分の更新分だけ上書きする(保持リスト漏れ防止)。
-            # 公開直前にdataが変わっていたら取り直してやり直す(force push競合対策)。
-            for try in 1 2 3; do
-              git fetch -q -f --depth=1 origin +data:refs/remotes/origin/data 2>/dev/null || true
-              base=$(git rev-parse -q --verify origin/data 2>/dev/null || echo none)
-              rm -rf /tmp/out && mkdir /tmp/out
-              [ "$base" != none ] && { git archive origin/data 2>/dev/null | tar -x -C /tmp/out || true; }
-              cp data/delay.json /tmp/out/delay.json 2>/dev/null || true
-              cp data/network.json data/trains.json /tmp/out/ 2>/dev/null || true
-              git fetch -q -f --depth=1 origin +data:refs/remotes/origin/data 2>/dev/null || true
-              now=$(git rev-parse -q --verify origin/data 2>/dev/null || echo none)
-              [ "$now" != "$base" ] && continue
-              ( cd /tmp/out && git init -q -b data && git config user.name "delay-bot" && git config user.email "bot@users.noreply.github.com"
-                git add -A . && git commit -q -m "update delay data"
-                git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data ) && break || true
-            done
+            bash scripts/publish-data.sh "update delay data" data/delay.json data/trains.json || true
             d=$((SECONDS - t0)); [ $d -lt 60 ] && sleep $((60 - d))
           done
           exit 0
