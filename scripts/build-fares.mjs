@@ -53,8 +53,44 @@ function lineFor(rid, title) {
   return null;
 }
 
+// 列車種別: ODPTの odpt:trainType 末尾と odpt:trainName から日本語種別名を作る。
+// 対応表に無い種別は名乗らない(null)。有料列車(特急・ライナー等)は通常候補に
+// 混ぜないよう paid フラグを立てる。Fライナーは追加料金なしなので例外。
+const TYPE_JA = { Local: '各駅停車', Rapid: '快速', Express: '急行', SemiExpress: '準急',
+  RapidExpress: '快速急行', LimitedExpress: '特急', SemiLimitedExpress: '準特急',
+  CommuterRapid: '通勤快速', CommuterExpress: '通勤急行', CommuterSemiExpress: '通勤準急',
+  SpecialRapid: '新快速', ChuoSpecialRapid: '中央特快', OmeSpecialRapid: '青梅特快',
+  CommuterSpecialRapid: '通勤特別快速', HolidayRapid: 'ホリデー快速', SectionRapid: '区間快速',
+  SectionExpress: '区間急行', SectionSemiExpress: '区間準急', AirportExpress: 'エアポート急行',
+  RapidLimitedExpress: '快速特急', CommuterLimitedExpress: '通勤特急', Liner: 'ライナー' };
+// 廃止済み種別が古いODPTデータに残っていても表示・集計しない。
+// 京葉線の通勤快速は2024-03-16改正で廃止(現行は快速と各駅停車)。
+const ABOLISHED_TYPES = new Set(['jr-keiyo|CommuterRapid']);
+function trainTypeOf(t, lineId = null) {
+  const name = t['odpt:trainName']?.ja || (typeof t['odpt:trainName'] === 'string' ? t['odpt:trainName'] : '');
+  const suffix = String(t['odpt:trainType'] || '').split('.').pop();
+  if (ABOLISHED_TYPES.has(`${lineId}|${suffix}`)) return { ja: null, paid: true, abolished: true };
+  // 列車名が種別を兼ねるもの(TJライナー・川越特急・Fライナー等)は列車名を優先する
+  const ja = /ライナー|特急|ホームウェイ|S-TRAIN/.test(name) && name.length <= 14 ? name : (TYPE_JA[suffix] || null);
+  const paid = !/Fライナー|F-Liner/.test(name + suffix)
+    && (/ライナー|ホームウェイ|S-TRAIN|スカイライナー|成田エクスプレス/.test(name)
+      || /LimitedExpress|Liner|Homeway|Skyliner|NaritaExpress/.test(suffix));
+  return { ja, paid };
+}
 // 区間実測時間の集計: segObs[lineId][cal]['from|to'] = [分,...]
-const segObs = {}, coverage = {};
+// 停車パターンの集計: patObs[lineId][cal][key] = {t, paid, n, stops}
+// 種別をまたいだ最速ペアの継ぎ接ぎ(存在しない停車パターン)を避けるため、
+// 列車時刻表の停車駅列そのものを種別ごとに数える。
+const segObs = {}, patObs = {}, coverage = {};
+function observePattern(lineId, cal, type, stops) {
+  if (!lineId || !cal || stops.length < 2) return;
+  const names = stops.map(s => normName(s.name)).filter(Boolean);
+  if (names.length < 2) return;
+  const key = `${type.ja || ''}|${type.paid ? 1 : 0}|${names.join('>')}`;
+  const byCal = (patObs[lineId] ||= {})[cal] ||= {};
+  const cur = byCal[key] ||= { t: type.ja, paid: type.paid, n: 0, stops: names };
+  cur.n++;
+}
 function observeStops(lineId, cal, stops) {
   // stops: [{name, arr, dep}] 時刻順。日またぎは +1440 で補正する。
   if (!lineId || !cal || stops.length < 2) return 0;
@@ -120,9 +156,16 @@ for (const [co, op, base0, key0, wantFare] of OPS) {
         }
         if (dep == null) continue;
         const dest = (o['odpt:destinationStation'] || [])[0]; const dn = name.get(dest) || (dest || '').split('.').pop();
-        (byDest[dn] ||= []).push(dep);
+        // 種別も一緒に持つ(次の電車表示で種別を出し、有料ライナーを除くため)
+        const ty = trainTypeOf(o, lineId);
+        (byDest[`${dn}\t${ty.ja || ''}\t${ty.paid ? 1 : 0}`] ||= []).push(dep);
       }
-      for (const [dn, mins] of Object.entries(byDest)) { out.push([dn, cal, mins.sort((a, b) => a - b).map((m, i, a) => i ? m - a[i - 1] : m).join(',')]); nt++; }
+      for (const [k, mins] of Object.entries(byDest)) {
+        const [dn, ja, paid] = k.split('\t');
+        const row = [dn, cal, mins.sort((a, b) => a - b).map((m, i, a) => i ? m - a[i - 1] : m).join(',')];
+        if (ja || paid === '1') row.push(ja || '', paid === '1' ? 1 : 0);
+        out.push(row); nt++;
+      }
     }
   });
   // 列車時刻表: 路線×曜日区分ごとに取得(1000件上限に当たらないよう分割)。
@@ -144,7 +187,9 @@ for (const [co, op, base0, key0, wantFare] of OPS) {
           const sid = o['odpt:station'] || o['odpt:departureStation'] || o['odpt:arrivalStation'];
           return { name: name.get(sid), arr: hm(o['odpt:arrivalTime']), dep: hm(o['odpt:departureTime']) };
         }).filter(s => s.name && (s.arr != null || s.dep != null));
-        if (stops.length > 1) { nTrain++; nSeg += observeStops(lineId, c, stops); }
+        const ty = trainTypeOf(t, lineId);
+        // 廃止種別は停車パターンだけでなく区間ペア時間の集計からも除く
+        if (stops.length > 1 && !ty.abolished) { nTrain++; nSeg += observeStops(lineId, c, stops); observePattern(lineId, c, ty, stops); }
       }
     }
   });
@@ -172,8 +217,19 @@ for (const [lineId, byCal] of Object.entries(segObs)) {
     }
   }
 }
+// 停車パターンは本数4本以上・路線×曜日ごとに上位32件まで(サイズ抑制)。
+// 有料パターンも paid フラグ付きで残すが、アプリ側の通常候補では使わない。
+const pat = {};
+for (const [lineId, byCal] of Object.entries(patObs)) {
+  pat[lineId] = {};
+  for (const [cal, m] of Object.entries(byCal)) {
+    const list = Object.values(m).filter(p => p.n >= 4).sort((a, b) => b.n - a.n).slice(0, 32);
+    if (list.length) pat[lineId][cal] = list;
+  }
+  if (!Object.keys(pat[lineId]).length) delete pat[lineId];
+}
 const stamp = new Date().toISOString();
 await writeFile(new URL('../data/fares.json', import.meta.url), JSON.stringify({ updatedAt: stamp, fares }));
 await writeFile(new URL('../data/timetable.json', import.meta.url), JSON.stringify({ updatedAt: stamp, tt }));
-await writeFile(new URL('../data/segment-times.json', import.meta.url), JSON.stringify({ updatedAt: stamp, seg, coverage }));
-console.log('written', 'segment lines', Object.keys(seg).length);
+await writeFile(new URL('../data/segment-times.json', import.meta.url), JSON.stringify({ updatedAt: stamp, seg, pat, coverage }));
+console.log('written', 'segment lines', Object.keys(seg).length, 'pattern lines', Object.keys(pat).length);
