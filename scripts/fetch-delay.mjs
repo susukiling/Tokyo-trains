@@ -79,6 +79,15 @@ const classify = (text = '') => {
   if (/平常|通常/.test(text)) return 'normal';
   return 'other';
 };
+// 独立した取得を並列化する(逐次だと1分周期に収まらない)。
+// 同時接続は6本まで。ODPTへの総リクエスト数は変えない。
+async function pool(items, n, fn) {
+  const out = new Array(items.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); }
+  }));
+  return out;
+}
 const norm = s => (s || '').replace(/[()（）\s]/g, '');
 
 async function getJson(url, ms = 20000) {
@@ -127,34 +136,36 @@ try {
 
 if (process.env.ODPT_TOKEN) {
   try {
-    const info = await getJson(`https://api.odpt.org/api/v4/odpt:TrainInformation?acl:consumerKey=${process.env.ODPT_TOKEN}`);
+    const K = process.env.ODPT_TOKEN;
+    const infoUrl = op => `https://api.odpt.org/api/v4/odpt:TrainInformation?${op ? `odpt:operator=odpt.Operator:${op}&` : ''}acl:consumerKey=${K}`;
+    // 無指定・TWR・MIR・横浜市営・多摩モノ・都営は互いに独立なので並列に取る
+    const OPS = { MIR: ['tx'], YokohamaMunicipal: ['yokosub-blue', 'yokosub-green'], TamaMonorail: ['tama-mono'] };
+    const [info, twr, opArrs, toei] = await Promise.all([
+      getJson(infoUrl()),
+      getJson(infoUrl('TWR')).catch(e => { console.warn('twr failed:', e.message); return []; }),
+      pool(Object.keys(OPS), 3, op => getJson(infoUrl(op)).catch(e => { console.warn(`odpt ${op} failed:`, e.message); return null; })),
+      getJson(infoUrl('Toei')).catch(e => { console.warn('toei failed:', e.message); return []; }),
+    ]);
     result.sources.push('odpt');
-    try { info.push(...await getJson(`https://api.odpt.org/api/v4/odpt:TrainInformation?odpt:operator=odpt.Operator:TWR&acl:consumerKey=${process.env.ODPT_TOKEN}`)); } catch (e) { console.warn('twr failed:', e.message); }
+    info.push(...twr);
     // 追加のODPT運行情報(標準API・オペレーター指定): つくばエクスプレス(MIR)、横浜市営地下鉄
     // 配列が空のときは「発表なし=平常」とみなす(ODPTは異常がないと項目を返さない場合があるため。要・実データで確認)
-    const OPS = { MIR: ['tx'], YokohamaMunicipal: ['yokosub-blue', 'yokosub-green'], TamaMonorail: ['tama-mono'] };
-    for (const [op, ids] of Object.entries(OPS)) {
-      try {
-        const arr = await getJson(`https://api.odpt.org/api/v4/odpt:TrainInformation?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}`);
-        console.log(`ODPT ${op}: ${arr.length} item(s)`);
-        const seen = new Set();
-        for (const it of arr) {
-          const ja = it['odpt:trainInformationText']?.ja || '', en = it['odpt:trainInformationText']?.en || '';
-          const st = it['odpt:trainInformationStatus']?.ja || '', rw = String(it['odpt:railway'] || '');
-          const hit = ids.filter(id => ids.length === 1 || rw.includes(id.endsWith('blue') ? 'Blue' : 'Green') || !/Blue|Green/.test(rw));
-          const rg = it['odpt:trainInformationRange'] || it['odpt:trainInformationArea'];
-          const r = typeof rg === 'string' ? rg : (rg?.ja || '');
-          for (const id of hit) { result.lines[id] = { s: st || ja ? classify(st + ja) : 'normal', t: ja, te: en, ...(r ? { r } : {}) }; seen.add(id); }
-        }
-        for (const id of ids) if (!seen.has(id)) result.lines[id] = { s: 'normal', t: '', te: '' };
-      } catch (e) { console.warn(`odpt ${op} failed:`, e.message); }
-    }
+    Object.entries(OPS).forEach(([op, ids], idx) => {
+      const arr = opArrs[idx]; if (!arr) return;
+      console.log(`ODPT ${op}: ${arr.length} item(s)`);
+      const seen = new Set();
+      for (const it of arr) {
+        const ja = it['odpt:trainInformationText']?.ja || '', en = it['odpt:trainInformationText']?.en || '';
+        const st = it['odpt:trainInformationStatus']?.ja || '', rw = String(it['odpt:railway'] || '');
+        const hit = ids.filter(id => ids.length === 1 || rw.includes(id.endsWith('blue') ? 'Blue' : 'Green') || !/Blue|Green/.test(rw));
+        const rg = it['odpt:trainInformationRange'] || it['odpt:trainInformationArea'];
+        const r = typeof rg === 'string' ? rg : (rg?.ja || '');
+        for (const id of hit) { result.lines[id] = { s: st || ja ? classify(st + ja) : 'normal', t: ja, te: en, ...(r ? { r } : {}) }; seen.add(id); }
+      }
+      for (const id of ids) if (!seen.has(id)) result.lines[id] = { s: 'normal', t: '', te: '' };
+    });
     // 標準APIの無指定取得には日暮里・舎人ライナー等が含まれないため、都営はオペレーター指定でも取得して補う
-    try {
-      const have = new Set(info.map(i => i['odpt:railway']));
-      const toei = await getJson(`https://api.odpt.org/api/v4/odpt:TrainInformation?odpt:operator=odpt.Operator:Toei&acl:consumerKey=${process.env.ODPT_TOKEN}`);
-      info.push(...toei.filter(i => !have.has(i['odpt:railway'])));
-    } catch (e) { console.warn('toei failed:', e.message); }
+    { const have = new Set(info.map(i => i['odpt:railway'])); info.push(...toei.filter(i => !have.has(i['odpt:railway']))); }
     console.log('ODPT railways:', [...new Set(info.map(i => i['odpt:railway']))].join(' '));
     for (const it of info) {
       if (!globalThis.__odptDumped) { globalThis.__odptDumped = 1; console.log('ODPT item keys:', Object.keys(it).join(',')); }
@@ -194,6 +205,10 @@ function writePositions() {
   }
   return out;
 }
+// チャレンジ枠の運行情報はJR列車位置と独立なので、先に取得を開始して後で受け取る
+const challengeInfoP = jrKey
+  ? getJson(`https://api-challenge.odpt.org/api/v4/odpt:TrainInformation?acl:consumerKey=${jrKey}`).catch(e => { console.warn('odpt-info failed:', e.message); return null; })
+  : Promise.resolve(null);
 const jrStat = {};   // 路線ごとの 運転中本数/遅れ本数/最大遅れ分
 if (jrKey) {
   try {
@@ -227,7 +242,9 @@ if (jrKey) {
 const TRAIN_OPS = ['TokyoMetro', 'Toei', 'Tokyu', 'Keikyu', 'Keio', 'Tobu', 'Seibu', 'Odakyu', 'Sotetsu', 'Keisei', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'TWR'];
 const lineByRailway = rw => { const suf = (rw || '').split('.').pop(); return LINES.find(l => l.odpt === rw)?.id || INFO_MAP[suf] || INFO_MAP[(rw || '').split(':').pop()] || null; };
 const posUsed = new Set();
-// 診断: 演算子を指定せずに odpt:Train を取り、どの会社の列車が実際に返ってくるかを数える(0本が「走っていない」のか「提供がない」のかを区別するため)
+// 診断用の全列車取得(odpt:Train 無指定×2)は毎分2回の大きなリクエストになるため廃止。
+// 必要なときは TRAIN_POS_DIAG=1 で有効化できる。
+if (process.env.TRAIN_POS_DIAG) {
 for (const [key, base, nm] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org', 'standard'], [jrKey, 'https://api-challenge.odpt.org', 'challenge']]) {
   if (!key) continue;
   try {
@@ -236,32 +253,39 @@ for (const [key, base, nm] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org', 
     console.log(`train-pos-all ${nm}: total=${all.length} ` + Object.entries(c).map(([o, v]) => `${o}=${v.n}(delay${v.d})`).join(' '));
   } catch (e) { console.warn(`train-pos-all ${nm} failed:`, e.message.slice(0, 120)); }
 }
-for (const [key, base] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org'], [jrKey, 'https://api-challenge.odpt.org']]) {
-  if (!key) continue;
-  for (const op of TRAIN_OPS) {
-    try {
-      const trains = await getJson(`${base}/api/v4/odpt:Train?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${key}`);
-      const withDelay = trains.filter(x => typeof x['odpt:delay'] === 'number').length;
-      console.log(`train-pos ${base.includes('challenge') ? 'challenge' : 'standard'} ${op}: trains=${trains.length} withDelay=${withDelay}`);
-      if (trains.length >= 3 && !posUsed.has(op)) for (const x of trains) { const id = lineByRailway(x['odpt:railway']); if (id) addPos(id, x); }
-      if (trains.length < 3 || !withDelay || posUsed.has(op)) continue;
-      const by = {}, unmapped = new Set();
-      for (const x of trains) {
-        const rw = x['odpt:railway'] || '', id = lineByRailway(rw); if (!id) { unmapped.add(rw.split(':').pop()); continue; }
-        const o = (by[id] ||= { n: 0, late: 0, max: 0 }); o.n++;
-        const d = x['odpt:delay'] || 0; if (d >= 300) o.late++; o.max = Math.max(o.max, d);
-      }
-      if (unmapped.size) console.log(`train-pos ${op}: 路線に対応づけできない railway: ${[...unmapped].join(' ')}`);
-      for (const [id, o] of Object.entries(by)) {
-        if (result.lines[id] && result.lines[id].s !== 'normal') continue;
-        const late = o.late >= 2 || (o.late >= 1 && o.late / o.n >= 0.25), mins = Math.round(o.max / 60);
-        result.lines[id] = late
-          ? { s: 'delay', t: `${o.late}本の列車に遅れが出ています(最大約${mins}分)。`, te: `${o.late} trains are delayed (up to about ${mins} min).`, u: 1 }
-          : (result.lines[id] || { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.' });
-      }
-      posUsed.add(op); result.sources.push('odpt-train-' + op); result.ok = true;
-    } catch (e) { console.warn(`train-pos ${op} failed:`, e.message.slice(0, 120)); }
-  }
+}
+{
+  // 14事業者×2API=28リクエストを逐次に取ると1分周期を超えるため、同時6本で並列取得し、
+  // 処理順は従来どおり(標準API優先・posUsedで重複排除)にして結果を変えない。
+  const jobs = [];
+  for (const [key, base] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org'], [jrKey, 'https://api-challenge.odpt.org']])
+    if (key) for (const op of TRAIN_OPS) jobs.push({ key, base, op });
+  const fetched = await pool(jobs, 6, async ({ key, base, op }) => {
+    try { return await getJson(`${base}/api/v4/odpt:Train?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${key}`); }
+    catch (e) { console.warn(`train-pos ${op} failed:`, e.message.slice(0, 120)); return null; }
+  });
+  jobs.forEach(({ base, op }, idx) => {
+    const trains = fetched[idx]; if (!trains) return;
+    const withDelay = trains.filter(x => typeof x['odpt:delay'] === 'number').length;
+    console.log(`train-pos ${base.includes('challenge') ? 'challenge' : 'standard'} ${op}: trains=${trains.length} withDelay=${withDelay}`);
+    if (trains.length >= 3 && !posUsed.has(op)) for (const x of trains) { const id = lineByRailway(x['odpt:railway']); if (id) addPos(id, x); }
+    if (trains.length < 3 || !withDelay || posUsed.has(op)) return;
+    const by = {}, unmapped = new Set();
+    for (const x of trains) {
+      const rw = x['odpt:railway'] || '', id = lineByRailway(rw); if (!id) { unmapped.add(rw.split(':').pop()); continue; }
+      const o = (by[id] ||= { n: 0, late: 0, max: 0 }); o.n++;
+      const d = x['odpt:delay'] || 0; if (d >= 300) o.late++; o.max = Math.max(o.max, d);
+    }
+    if (unmapped.size) console.log(`train-pos ${op}: 路線に対応づけできない railway: ${[...unmapped].join(' ')}`);
+    for (const [id, o] of Object.entries(by)) {
+      if (result.lines[id] && result.lines[id].s !== 'normal') continue;
+      const late = o.late >= 2 || (o.late >= 1 && o.late / o.n >= 0.25), mins = Math.round(o.max / 60);
+      result.lines[id] = late
+        ? { s: 'delay', t: `${o.late}本の列車に遅れが出ています(最大約${mins}分)。`, te: `${o.late} trains are delayed (up to about ${mins} min).`, u: 1 }
+        : (result.lines[id] || { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.' });
+    }
+    posUsed.add(op); result.sources.push('odpt-train-' + op); result.ok = true;
+  });
 }
 
 try { await writeFile(new URL('../data/trains.json', import.meta.url), JSON.stringify({ at: new Date().toISOString(), lines: writePositions() })); } catch (e) { console.warn('trains.json failed', e.message); }
@@ -270,7 +294,7 @@ const jrId = suf => JR_MAP[suf];
 const planned = t => /\d{1,2}月\d{1,2}日/.test(t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248))) && !/\d{1,2}時\d{1,2}分頃/.test(t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)));
 if (jrKey) {
   try {
-    const info = await getJson(`https://api-challenge.odpt.org/api/v4/odpt:TrainInformation?acl:consumerKey=${jrKey}`);
+    const info = await challengeInfoP; if (!info) throw new Error('odpt-info unavailable');
     const put = (id, it) => {
       const ja = it['odpt:trainInformationText']?.ja || '', en = it['odpt:trainInformationText']?.en || '';
       const cause = it['odpt:trainInformationCause']?.ja || '', rg = it['odpt:trainInformationRange']?.ja || it['odpt:trainInformationRange'] || '';
