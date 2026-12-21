@@ -1,0 +1,508 @@
+{
+ "ok": true,
+ "updatedAt": "2026-12-26T15:55:34.812Z",
+ "sources": [
+  "odpt",
+  "odpt-challenge",
+  "odpt-train-Toei",
+  "odpt-train-Keio",
+  "odpt-train-Tobu",
+  "odpt-info"
+ ],
+ "lines": {
+  "tx": {
+   "s": "normal",
+   "t": "現在、平常通り運転しています。",
+   "te": "Service On Schedule"
+  },
+  "yokosub-blue": {
+   "s": "normal",
+   "t": "平常運行",
+   "te": "Normal service"
+  },
+  "yokosub-green": {
+   "s": "normal",
+   "t": "平常運行",
+   "te": "Normal service"
+  },
+  "tama-mono": {
+   "s": "normal",
+   "t": "平常通り運転しております。",
+   "te": ""
+  },
+  "tm-ginza": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-marunouchi": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-hibiya": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-tozai": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-chiyoda": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-yurakucho": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-hanzomon": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-namboku": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "tm-fukutoshin": {
+   "s": "normal",
+   "t": "現在、平常どおり運転しています。",
+   "te": "Normal service"
+  },
+  "rinkai": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": ""
+  },
+  "toei-asakusa": {
+   "s": "delay",
+   "t": "浅草線は、京成線内にて発生した脱線事故のため、西馬込～押上駅間を10分間隔で運転しています。振替輸送を実施しています。",
+   "te": ""
+  },
+  "toei-mita": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-shinjuku": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-oedo": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "toei-arakawa": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "nippori-toneri": {
+   "s": "normal",
+   "t": "現在、１５分以上の遅延はありません。",
+   "te": ""
+  },
+  "jr-yamanote": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-keihin-tohoku": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-saikyo": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-chuo-rapid": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-chuo-sobu": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-sobu-rapid": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-joban-rapid": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-joban-local": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-takasaki": {
+   "s": "delay",
+   "t": "1本の列車に遅れが出ています(最大約20分)。",
+   "te": "1 trains are delayed (up to about 20 min).",
+   "u": 1,
+   "n": 1,
+   "run": 3,
+   "mx": 20
+  },
+  "jr-utsunomiya": {
+   "s": "suspended",
+   "t": "宇都宮線は、烏山線内での保守工事等のため、１２月２８日（月）および２９日（火）９時３０分頃から１５時２０分頃まで、宇都宮〜宝積寺駅間で烏山線との直通列車を運休します。なお、運休区間のバスおよびタクシーによる代行輸送は行いません。",
+   "te": "",
+   "c": "集中工事",
+   "r": "宇都宮〜宝積寺駅間"
+  },
+  "jr-tokaido": {
+   "s": "suspended",
+   "t": "始発駅２６日発車の寝台特急「サンライズ瀬戸・出雲」は、ＪＲ西日本管内での倒竹の影響で、上下列車が全区間で運休となっています。",
+   "te": "",
+   "c": "倒竹",
+   "r": "全線"
+  },
+  "jr-yokosuka": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-nambu": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-yokohama": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-keiyo": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-musashino": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-ome": {
+   "s": "suspended",
+   "t": "青梅線（青梅〜奥多摩駅間）は、降雪が見込まれるため、２６日（土）日中から２７日（日）早朝にかけて、列車に遅れや運休、行先変更が発生する可能性があります。今後の気象情報や運行情報にご注意ください。",
+   "te": "",
+   "c": "降雪予報",
+   "r": "青梅〜奥多摩駅間"
+  },
+  "jr-itsukaichi": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "keio-main": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-sagamihara": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-inokashira": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-takao": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "tobu-isesaki": {
+   "s": "delay",
+   "t": "1本の列車に遅れが出ています(最大約5分)。",
+   "te": "1 trains are delayed (up to about 5 min).",
+   "u": 1
+  },
+  "tobu-noda": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-tojo": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "keikyu-main": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-airport": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-daishi": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-zushi": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "keikyu-kurihama": {
+   "s": "normal",
+   "t": "京急線は平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-toyoko": {
+   "s": "normal",
+   "t": "東横線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-meguro": {
+   "s": "normal",
+   "t": "目黒線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-shinyokohama": {
+   "s": "normal",
+   "t": "東急新横浜線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-denentoshi": {
+   "s": "normal",
+   "t": "田園都市線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-oimachi": {
+   "s": "normal",
+   "t": "大井町線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-ikegami": {
+   "s": "normal",
+   "t": "池上線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-tamagawa": {
+   "s": "normal",
+   "t": "東急多摩川線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-setagaya": {
+   "s": "normal",
+   "t": "世田谷線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tokyu-kodomonokuni": {
+   "s": "normal",
+   "t": "こどもの国線は、平常通り運転しています。",
+   "te": ""
+  },
+  "tobu-kameido": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-sano": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-daishi": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-utsunomiya": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-koizumi": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-nikko": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-kiryu": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-ogose": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "tobu-kinugawa": {
+   "s": "normal",
+   "t": "平常どおり運転しています。",
+   "te": ""
+  },
+  "jr-kururi": {
+   "s": "other",
+   "t": "久留里線（久留里〜上総亀山駅間）は、２０２７年３月３１日までバス・タクシーによる代行輸送を行います。",
+   "te": "",
+   "c": "台風",
+   "r": "久留里〜上総亀山駅間"
+  },
+  "jr-shonan-shinjuku": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-sagami": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-tsurumi": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-hachiko": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-sobu-main": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-narita": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-narita-abiko": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-narita-airport": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-kashima": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-uchibo": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-sotobo": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "jr-togane": {
+   "s": "normal",
+   "t": "平常運転",
+   "te": "Service on schedule"
+  },
+  "keio-new": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-keibajo": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "keio-dobutsuen": {
+   "s": "normal",
+   "t": "平常通り運転しています。",
+   "te": "Normal operation"
+  },
+  "seibu-ikebukuro": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-chichibu": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-yurakucho": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-toshima": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-sayama": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-yamaguchi": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-shinjuku": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-haijima": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-tamako": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-kokubunji": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-seibuen": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  },
+  "seibu-tamagawa": {
+   "s": "normal",
+   "t": "西武鉄道各線は平常通り運行しております。",
+   "te": "Seibu Line are operating on schedule."
+  }
+ },
+ "unmatched": []
+}
