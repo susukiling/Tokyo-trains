@@ -73,7 +73,7 @@ const U = {
     mode_best:'最適な経路', mode_transfers:'乗換回数が少ない', mode_walk:'徒歩が少ない', mode_wheelchair:'車椅子対応', mode_cheap:'料金が安い', mode_fast:'最も到着が早い', mode_simple:'わかりやすい経路', mode_slow:'ゆっくり乗り換え',
     sub_wheelchair:'ゆっくり歩く前提で計算', sub_simple:'乗換えが少なく、主要路線を通る', sub_slow:'乗換えに約10分の余裕を見る',
     note_walk:'徒歩連絡の距離(OpenStreetMapで事前計算)が少ない経路を優先しています。データが無い区間は推定です。', note_wheelchair:'徒歩速度を落として計算し、乗換えが少ない経路を優先しています。エレベーターや段差の有無は保証できないため、各駅でご確認ください。', walkInfo:'徒歩 約{0}分・{1}m', walkTransfer:'徒歩連絡 約{0}分・{1}m', walkEst:'徒歩連絡 約{0}分(推定)', walkLabel:'徒歩', walkSub:'約{0}分、{1} m', walkSubEst:'約{0}分（推定）',
-    note_slow:'乗換え1回あたり約10分の余裕を見て所要時間・到着目安を計算しています。', cheapNote:'この区間は運賃が計算できない(会社をまたぐ等)ため、最適な経路を表示しています。',
+    note_slow:'乗換え1回あたり約10分の余裕を見て所要時間・到着目安を計算しています。', cheapNote:'この区間は運賃が計算できないため、最適な経路を表示しています。',
     rtOptions:'経路オプション', close:'閉じる', viaTitle:'途中でご飯(経由駅)', viaStation:'経由駅', viaPh:'例: 池袋(空欄なら経由なし)', viaDep:'経由駅を出発', stay:'滞在時間', stayMin:'約{0}分',
     viaNote:'経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。',
     departure:'出発', transfer:'乗換え', wait:'待ち約{0}分', transferMins:'乗り換え 約{0}分', transferBreak:'乗り換え 約{0}分（徒歩{1}分＋待ち{2}分）', transferTotal:'乗り換え合計 約{0}分', stopsMin:'{0}駅・約{1}分', showMid:'途中{0}駅を表示', hideMid:'途中駅を隠す', arrival:'到着', midAria:'途中{0}駅を表示・非表示',
@@ -87,7 +87,7 @@ const U = {
     timeNoteArr:'{0}着の希望から逆算した出発目安です(所要時間は時刻表・駅間距離からの目安です)。', timeNoteArrStay:'{0}着の希望から、滞在約{1}分込みで逆算した出発目安です(所要時間は時刻表・駅間距離からの目安です)。',
     viaDepEarly:'経由駅の出発時刻が、到着目安より前になっています。時刻を見直してください。', viaDepLate:'経由駅を{0}に出発すると、到着は約{1}で希望時刻を過ぎる目安です。',
     boundFor:'{0}行', depFrom:'{0}発', weekday:'平日', holiday:'土休日', diaNote:'{0}ダイヤ・祝日は未判定',
-    fare:'運賃', fareLoading:'運賃: 取得中、または未対応です。', fareNASection:'運賃: この区間は未対応です。', fareAdult:'大人 きっぷ {0}円 / IC {1}円', fareCross:'運賃: 会社をまたぐ経路は未対応です。',
+    fare:'運賃', fareLoading:'運賃: 取得中、または未対応です。', fareNASection:'運賃: この区間は未対応です。', fareAdult:'大人 きっぷ {0}円 / IC {1}円', fareCross:'運賃: 運賃データのない会社を含むため未対応です。', fareNote:'各社運賃の合算です。連絡割引等により実際と異なる場合があります。', fareDiscount:'東京メトロ⇔都営 連絡割引 −{0}円', fareTicketOnly:'大人 きっぷ {0}円',
     fareNoJr:'運賃: JRの運賃データが未設定です。', fareNA:'運賃: この区間は未対応です(101km以上など)。', fareJr:'JR東日本・大人・2026/3改定後 きっぷ {0}円', fareIc:' / IC {0}円', fareSpecial:'(特定運賃)',
     warnings:'気象警報・注意報', todayTomorrow:'今日と明日', weekly:'週間天気', wxLoading:'天気を読み込み中です…', wxSource:'出典: 気象庁。今日の気温は、夕方以降は発表されません。',
     kantoWx:'関東の天気', kantoTT:'関東の天気 ・ 今日と明日', kantoWeekly:'関東の週間天気(上: 最高気温 / 下: 最低気温 ℃)', today:'今日', tomorrow:'明日', pop:'降水確率', minMax:'最低/最高', sourceJma:'出典: 気象庁',
@@ -100,7 +100,7 @@ const U = {
     mode_best:'Best route', mode_transfers:'Fewest transfers', mode_walk:'Less walking', mode_wheelchair:'Wheelchair accessible', mode_cheap:'Cheapest fare', mode_fast:'Earliest arrival', mode_simple:'Easy-to-understand route', mode_slow:'Relaxed transfers',
     sub_wheelchair:'Calculated at a slower walking pace', sub_simple:'Few transfers, major lines', sub_slow:'Allow about 10 min per transfer',
     note_walk:'Routes with less walking between stations (precomputed from OpenStreetMap) are preferred. Sections without data are estimates.', note_wheelchair:'Calculated at a slower walking speed, preferring fewer transfers. Elevators and steps cannot be guaranteed; please check at each station.', walkInfo:'Walk ~{0} min · {1} m', walkTransfer:'Walk ~{0} min · {1} m', walkEst:'Walk ~{0} min (estimate)', walkLabel:'Walk', walkSub:'~{0} min, {1} m', walkSubEst:'~{0} min (estimate)',
-    note_slow:'Duration and arrival are estimated allowing about 10 minutes per transfer.', cheapNote:'Fares cannot be calculated for this section (e.g. across companies), so the best route is shown.',
+    note_slow:'Duration and arrival are estimated allowing about 10 minutes per transfer.', cheapNote:'Fares cannot be calculated for this section, so the best route is shown.',
     rtOptions:'Route options', close:'Close', viaTitle:'Stop over for a meal (via station)', viaStation:'Via station', viaPh:'e.g. Ikebukuro (blank = no stopover)', viaDep:'Leave via station at', stay:'Stay', stayMin:'About {0} min',
     viaNote:'Get off at the via station and continue after your stay. Setting a departure time from the via station fixes the restart time (takes priority over stay length).',
     departure:'Depart', transfer:'Transfer', wait:'Wait ~{0} min', transferMins:'Transfer ~{0} min', transferBreak:'Transfer ~{0} min (walk {1} + wait {2})', transferTotal:'Transfers total ~{0} min', stopsMin:'{0} stops · ~{1} min', showMid:'Show {0} stops', hideMid:'Hide stops', arrival:'Arrive', midAria:'Show or hide {0} intermediate stops',
@@ -114,7 +114,7 @@ const U = {
     timeNoteArr:'Departure estimate back-calculated from your {0} arrival (duration from timetables / station distances).', timeNoteArrStay:'Departure estimate back-calculated from your {0} arrival including a ~{1} min stay (duration from timetables / station distances).',
     viaDepEarly:'The via-station departure is before the estimated arrival. Please check the times.', viaDepLate:'Leaving the via station at {0} gives an estimated arrival of {1}, past your desired time.',
     boundFor:'for {0}', depFrom:'from {0}', weekday:'Weekday', holiday:'Weekend/holiday', diaNote:'{0} timetable · holidays not judged',
-    fare:'Fare', fareLoading:'Fare: loading or not supported.', fareNASection:'Fare: not supported for this section.', fareAdult:'Adult: ticket ¥{0} / IC ¥{1}', fareCross:'Fare: routes across companies are not supported.',
+    fare:'Fare', fareLoading:'Fare: loading or not supported.', fareNASection:'Fare: not supported for this section.', fareAdult:'Adult: ticket ¥{0} / IC ¥{1}', fareCross:'Fare: not supported (includes an operator without fare data).', fareNote:'Sum of each operator\u2019s fare. May differ from the actual fare due to transfer discounts, etc.', fareDiscount:'Tokyo Metro \u21d4 Toei transfer discount \u2212¥{0}', fareTicketOnly:'Adult: ticket ¥{0}',
     fareNoJr:'Fare: JR fare data is not set.', fareNA:'Fare: not supported for this section (e.g. over 101 km).', fareJr:'JR East, adult, after Mar 2026 revision: ticket ¥{0}', fareIc:' / IC ¥{0}', fareSpecial:' (special fare)',
     warnings:'Weather warnings / advisories', todayTomorrow:'Today & tomorrow', weekly:'Weekly forecast', wxLoading:'Loading weather…', wxSource:'Source: Japan Meteorological Agency. Today\u2019s temperatures are not announced after the evening.',
     kantoWx:'Kanto weather', kantoTT:'Kanto weather · Today & tomorrow', kantoWeekly:'Kanto weekly forecast (top: high / bottom: low °C)', today:'Today', tomorrow:'Tomorrow', pop:'Rain %', minMax:'Low/High', sourceJma:'Source: JMA',
@@ -127,7 +127,7 @@ const U = {
     mode_best:'最佳路线', mode_transfers:'换乘最少', mode_walk:'步行较少', mode_wheelchair:'无障碍（轮椅）', mode_cheap:'票价便宜', mode_fast:'最早到达', mode_simple:'易懂路线', mode_slow:'从容换乘',
     sub_wheelchair:'按较慢步行速度计算', sub_simple:'换乘少，走主要线路', sub_slow:'每次换乘预留约10分钟',
     note_walk:'优先选择站间步行距离（用 OpenStreetMap 预先计算）较少的路线。无数据区间为估算。', note_wheelchair:'按较慢的步行速度计算，优先换乘较少的路线。电梯和台阶情况无法保证，请在各站确认。', walkInfo:'步行约{0}分钟・{1}m', walkTransfer:'步行换乘约{0}分钟・{1}m', walkEst:'步行换乘约{0}分钟（估算）', walkLabel:'步行', walkSub:'约{0}分钟、{1} m', walkSubEst:'约{0}分钟（估算）',
-    note_slow:'按每次换乘预留约10分钟计算所需时间和到达估算。', cheapNote:'此区间无法计算票价（跨公司等），显示最佳路线。',
+    note_slow:'按每次换乘预留约10分钟计算所需时间和到达估算。', cheapNote:'此区间无法计算票价，显示最佳路线。',
     rtOptions:'路线选项', close:'关闭', viaTitle:'中途吃饭（经由站）', viaStation:'经由站', viaPh:'例：池袋（留空则不经由）', viaDep:'从经由站出发', stay:'停留时间', stayMin:'约{0}分钟',
     viaNote:'在经由站下车，停留后继续显示后续路线。填写「从经由站出发」可固定再出发时间（优先于停留时间）。',
     departure:'出发', transfer:'换乘', wait:'等待约{0}分钟', transferMins:'换乘约{0}分钟', transferBreak:'换乘约{0}分钟（步行{1}分钟＋等待{2}分钟）', transferTotal:'换乘合计约{0}分钟', stopsMin:'{0}站・约{1}分钟', showMid:'显示中间{0}站', hideMid:'隐藏中间站', arrival:'到达', midAria:'显示或隐藏中间{0}站',
@@ -141,7 +141,7 @@ const U = {
     timeNoteArr:'按{0}到达的希望倒推的出发估算（所需时间根据时刻表・站间距离估算）。', timeNoteArrStay:'按{0}到达的希望、含约{1}分钟停留倒推的出发估算（所需时间根据时刻表・站间距离估算）。',
     viaDepEarly:'经由站出发时刻早于到达估算，请检查时间。', viaDepLate:'若{0}从经由站出发，预计约{1}到达，超过希望时刻。',
     boundFor:'开往{0}', depFrom:'{0}出发', weekday:'平日', holiday:'周末/节假日', diaNote:'{0}时刻表・节假日未判定',
-    fare:'票价', fareLoading:'票价：加载中或暂不支持。', fareNASection:'票价：此区间暂不支持。', fareAdult:'成人 车票 {0}日元 / IC {1}日元', fareCross:'票价：跨公司路线暂不支持。',
+    fare:'票价', fareLoading:'票价：加载中或暂不支持。', fareNASection:'票价：此区间暂不支持。', fareAdult:'成人 车票 {0}日元 / IC {1}日元', fareCross:'票价：包含无票价数据的公司，暂不支持。', fareNote:'为各公司票价的合计。因联程优惠等，可能与实际票价不同。', fareDiscount:'东京地铁⇔都营 联程优惠 −{0}日元', fareTicketOnly:'成人 车票 {0}日元',
     fareNoJr:'票价：JR票价数据未设置。', fareNA:'票价：此区间暂不支持（101km以上等）。', fareJr:'JR东日本・成人・2026年3月修订后 车票 {0}日元', fareIc:' / IC {0}日元', fareSpecial:'（特定票价）',
     warnings:'气象警报・注意报', todayTomorrow:'今天和明天', weekly:'一周天气', wxLoading:'正在加载天气…', wxSource:'来源：日本气象厅。今天的气温在傍晚以后不再发布。',
     kantoWx:'关东天气', kantoTT:'关东天气 ・ 今天和明天', kantoWeekly:'关东一周天气（上：最高气温 / 下：最低气温 ℃）', today:'今天', tomorrow:'明天', pop:'降水概率', minMax:'最低/最高', sourceJma:'来源：日本气象厅',
@@ -154,7 +154,7 @@ const U = {
     mode_best:'최적 경로', mode_transfers:'환승 최소', mode_walk:'도보 적게', mode_wheelchair:'휠체어 대응', mode_cheap:'요금 저렴', mode_fast:'가장 빠른 도착', mode_simple:'알기 쉬운 경로', mode_slow:'여유로운 환승',
     sub_wheelchair:'느린 도보 속도로 계산', sub_simple:'환승이 적고 주요 노선 경유', sub_slow:'환승마다 약 10분 여유',
     note_walk:'역 간 도보 거리(OpenStreetMap으로 사전 계산)가 적은 경로를 우선합니다. 데이터가 없는 구간은 추정입니다.', note_wheelchair:'도보 속도를 낮춰 계산하고 환승이 적은 경로를 우선합니다. 엘리베이터와 단차 유무는 보장할 수 없으니 각 역에서 확인해 주세요.', walkInfo:'도보 약 {0}분・{1}m', walkTransfer:'도보 환승 약 {0}분・{1}m', walkEst:'도보 환승 약 {0}분(추정)', walkLabel:'도보', walkSub:'약 {0}분, {1} m', walkSubEst:'약 {0}분(추정)',
-    note_slow:'환승 1회당 약 10분의 여유를 보고 소요 시간·도착 추정을 계산합니다.', cheapNote:'이 구간은 요금을 계산할 수 없어(회사 간 이동 등) 최적 경로를 표시합니다.',
+    note_slow:'환승 1회당 약 10분의 여유를 보고 소요 시간·도착 추정을 계산합니다.', cheapNote:'이 구간은 요금을 계산할 수 없어 최적 경로를 표시합니다.',
     rtOptions:'경로 옵션', close:'닫기', viaTitle:'중간에 식사(경유역)', viaStation:'경유역', viaPh:'예: 이케부쿠로(비우면 경유 없음)', viaDep:'경유역 출발', stay:'체류 시간', stayMin:'약 {0}분',
     viaNote:'경유역에서 내려 체류한 뒤 이어지는 경로를 표시합니다. 「경유역 출발」을 넣으면 재출발 시간을 고정할 수 있습니다(체류 시간보다 우선).',
     departure:'출발', transfer:'환승', wait:'대기 약 {0}분', transferMins:'환승 약 {0}분', transferBreak:'환승 약 {0}분(도보 {1}분+대기 {2}분)', transferTotal:'환승 합계 약 {0}분', stopsMin:'{0}역・약 {1}분', showMid:'중간 {0}역 표시', hideMid:'중간역 숨기기', arrival:'도착', midAria:'중간 {0}역 표시·숨기기',
@@ -168,7 +168,7 @@ const U = {
     timeNoteArr:'{0} 도착 희망에서 역산한 출발 추정입니다(소요 시간은 시간표·역간 거리 기준 추정).', timeNoteArrStay:'{0} 도착 희망에서 체류 약 {1}분을 포함해 역산한 출발 추정입니다(소요 시간은 시간표·역간 거리 기준 추정).',
     viaDepEarly:'경유역 출발 시간이 도착 추정보다 빠릅니다. 시간을 확인해 주세요.', viaDepLate:'경유역을 {0}에 출발하면 도착은 약 {1}로 희망 시간을 넘을 추정입니다.',
     boundFor:'{0}행', depFrom:'{0} 출발', weekday:'평일', holiday:'토·휴일', diaNote:'{0} 시간표・공휴일 미판정',
-    fare:'요금', fareLoading:'요금: 불러오는 중이거나 미지원입니다.', fareNASection:'요금: 이 구간은 미지원입니다.', fareAdult:'성인 승차권 {0}엔 / IC {1}엔', fareCross:'요금: 회사를 넘나드는 경로는 미지원입니다.',
+    fare:'요금', fareLoading:'요금: 불러오는 중이거나 미지원입니다.', fareNASection:'요금: 이 구간은 미지원입니다.', fareAdult:'성인 승차권 {0}엔 / IC {1}엔', fareCross:'요금: 요금 데이터가 없는 회사를 포함해 미지원입니다.', fareNote:'각 회사 요금의 합계입니다. 연락 할인 등으로 실제와 다를 수 있습니다.', fareDiscount:'도쿄 메트로⇔도에이 연락 할인 −{0}엔', fareTicketOnly:'성인 승차권 {0}엔',
     fareNoJr:'요금: JR 요금 데이터가 설정되지 않았습니다.', fareNA:'요금: 이 구간은 미지원입니다(101km 이상 등).', fareJr:'JR 동일본・성인・2026년 3월 개정 후 승차권 {0}엔', fareIc:' / IC {0}엔', fareSpecial:'(특정 요금)',
     warnings:'기상 경보・주의보', todayTomorrow:'오늘과 내일', weekly:'주간 날씨', wxLoading:'날씨를 불러오는 중…', wxSource:'출처: 일본 기상청. 오늘 기온은 저녁 이후에는 발표되지 않습니다.',
     kantoWx:'간토 날씨', kantoTT:'간토 날씨 ・ 오늘과 내일', kantoWeekly:'간토 주간 날씨(위: 최고 기온 / 아래: 최저 기온 ℃)', today:'오늘', tomorrow:'내일', pop:'강수 확률', minMax:'최저/최고', sourceJma:'출처: 일본 기상청',
@@ -1410,14 +1410,64 @@ const RT_MODES = {
   slow: { subKey: 'sub_slow', transfer: 30, wait: 10, noteKey: 'note_slow' },
 };
 const rtWait = () => RT_MODES[S.rtOpt.mode]?.wait || 5; // 乗換え待ちの目安(分)
-function fareInfo(r) { // 計算できる場合だけ {ticket, ic}。会社またぎ等は null(捏造しない)
-  const jr = r.segs.every(x => LINE_BY_ID[x.line].co === 'jre');
-  const cos = new Set(r.segs.map(x => LINE_BY_ID[x.line].co));
-  if (jr && jrFare) { const v = fare(jrFare, r.segs.flatMap(x => x.stations || []), odptFare); return v ? { ticket: v.ticket, ic: v.ic ?? null, special: !!v.special } : null; }
-  if (!jr && cos.size === 1) { const m = odptFare?.[[...cos][0]]; if (!m) return null;
-    const a = r.segs[0].stations?.[0], b = r.segs.at(-1).stations?.at(-1);
-    const v = a && b ? m.get([a, b].map(stNorm).sort().join('|')) : null; return v ? { ticket: v[0], ic: v[1] } : null; }
-  return null;
+// 会社跨ぎ運賃: 首都圏の連絡運賃は原則「各社運賃の合算」(PASMO公式)。
+// 区間を会社ごとにまとめ、JRはjrfare、他社はfares.jsonの駅ペア表で引いて合計する。
+// 例外: 東京メトロ⇔都営は全区間70円引きで、実際の乗換駅ではなく両社で最安となる
+// 乗換経路で計算されるため、2社だけの経路は共通駅を全て試して最安を取る。
+// 接続駅近傍の乗継割引(10〜20円)等は注記で断る。データの無い会社(京成・小田急等)を
+// 含む経路は部分合算でごまかさず null(捏造しない)。
+const farePair = (co, a, b) => { const m = odptFare?.[co]; if (!m || !a || !b || stNorm(a) === stNorm(b)) return null;
+  const v = m.get([a, b].map(stNorm).sort().join('|')); return v ? { ticket: v[0], ic: v[1] ?? null } : null; };
+const fareStationsCache = new WeakMap(); // 運賃表Map -> 駅名Set(メトロ⇔都営の共通駅探索用)
+function fareStations(co) { const m = odptFare?.[co]; if (!m) return null;
+  let set = fareStationsCache.get(m);
+  if (!set) { set = new Set(); for (const k of m.keys()) k.split('|').forEach(x => set.add(x)); fareStationsCache.set(m, set); }
+  return set; }
+function fareInfo(r) { // 計算できる場合だけ {ticket, ic, parts, discount}。できなければ null
+  if (!r?.segs?.length) return null;
+  // 連続する同会社の区間を1つにまとめる。徒歩連絡境界(蒲田/京急蒲田等)は
+  // 前後の区間の発着駅名がそのまま各社の駅になるので自然に切れる。
+  // 直通境界(和光市・泉岳寺等)も区間が分かれている前提で切れる。
+  const groups = [];
+  for (const sg of r.segs) { const co = LINE_BY_ID[sg.line]?.co; if (!co) return null;
+    const last = groups.at(-1);
+    if (last && last.co === co) { for (const st of sg.stations || []) if (stNorm(last.stations.at(-1) || '') !== stNorm(st)) last.stations.push(st); }
+    else groups.push({ co, stations: [...(sg.stations || [])] }); }
+  if (groups.some(g => g.stations.length < 2)) return null;
+  const multi = groups.length > 1;
+  // メトロ⇔都営の2社だけ: 最安の乗換駅で計算して70円引き(公式の計算方法)
+  if (groups.length === 2 && groups.every(g => g.co === 'tm' || g.co === 'toei') && groups[0].co !== groups[1].co) {
+    const [g1, g2] = groups, from = g1.stations[0], to = g2.stations.at(-1);
+    const s1 = fareStations(g1.co), s2 = fareStations(g2.co);
+    let best = null;
+    if (s1 && s2) for (const s of s1) { if (!s2.has(s)) continue;
+      const a = farePair(g1.co, from, s), b = farePair(g2.co, s, to); if (!a || !b) continue;
+      const cand = { ticket: a.ticket + b.ticket - 70, ic: a.ic != null && b.ic != null ? a.ic + b.ic - 70 : null,
+        parts: [{ co: g1.co, from, to: s, ...a }, { co: g2.co, from: s, to, ...b }], discount: 70 };
+      if (!best || (cand.ic ?? cand.ticket) < (best.ic ?? best.ticket)) best = cand; }
+    if (best) return best;
+    // 共通駅で引けなければ下の境界合算-70円に落とす
+  }
+  const parts = [];
+  for (const g of groups) {
+    const from = g.stations[0], to = g.stations.at(-1);
+    if (g.co === 'jre') {
+      if (!jrFare) return null;
+      // 会社跨ぎのときは改札共用駅の他社経由IC最安精算(alt)を使わない。
+      // 使うと、合算する他社区間と重なって二重計上になるため(中野・西船橋・北千住・綾瀬が境界の場合)。
+      const v = fare(jrFare, g.stations, multi ? null : odptFare);
+      if (!v) return null;
+      parts.push({ co: g.co, from, to, ticket: v.ticket, ic: v.ic ?? null, special: !!v.special });
+    } else {
+      const v = farePair(g.co, from, to); if (!v) return null;
+      parts.push({ co: g.co, from, to, ...v });
+    }
+  }
+  // メトロと都営が隣り合う場合(3社以上でも)は連絡割引70円を1回引く
+  const discount = parts.some((p, i) => i && [parts[i - 1].co, p.co].sort().join() === 'tm,toei') ? 70 : 0;
+  return { ticket: parts.reduce((a, p) => a + p.ticket, 0) - discount,
+    ic: parts.every(p => p.ic != null) ? parts.reduce((a, p) => a + p.ic, 0) - discount : null,
+    special: parts.some(p => p.special), parts, discount };
 }
 const fareValue = r => { const v = fareInfo(r); return v ? (v.ic ?? v.ticket) : null; };
 // 次の電車までの待ちが30分を超える候補があるときは、待ち時間+所要時間=到着時刻の早い順に並べ替える。
@@ -1976,20 +2026,19 @@ async function loadFare() {
   catch (e) { jrFare = null; console.warn('fare load failed', e); }
 }
 function fareHtml(r) {
-  const jr = r.segs.every(s => LINE_BY_ID[s.line].co === 'jre');
-  const cos = new Set(r.segs.map(z => LINE_BY_ID[z.line].co));
-  if (!jr && cos.size === 1) {
-    const co = [...cos][0], m = odptFare?.[co];
-    if (!m) return `<p class="rtinfo rtmuted">${esc(u('fareLoading'))}</p>`;
-    const a = r.segs[0].stations?.[0], b = r.segs[r.segs.length - 1].stations?.slice(-1)[0];
-    const v = a && b ? m.get([a, b].map(stNorm).sort().join('|')) : null;
-    return v ? `<p class="rtinfo rtfare"><span class="rtinfo-label">${esc(u('fare'))}</span>${esc(uf('fareAdult', v[0], v[1]))}</p>` : `<p class="rtinfo rtmuted">${esc(u('fareNASection'))}</p>`;
+  const v = fareInfo(r);
+  if (!v) {
+    if (r.segs.some(z => LINE_BY_ID[z.line]?.co === 'jre') && !jrFare) return `<p class="rtinfo rtmuted">${esc(u('fareNoJr'))}</p>`;
+    if (!odptFare) return `<p class="rtinfo rtmuted">${esc(u('fareLoading'))}</p>`;
+    return `<p class="rtinfo rtmuted">${esc(u('fareNASection'))}</p>`;
   }
-  if (!jr) return `<p class="rtinfo rtmuted">${esc(u('fareCross'))}</p>`;
-  if (!jrFare) return `<p class="rtinfo rtmuted">${esc(u('fareNoJr'))}</p>`;
-  const v = fare(jrFare, r.segs.flatMap(z => z.stations || []), odptFare);
-  if (!v) return `<p class="rtinfo rtmuted">${esc(u('fareNA'))}</p>`;
-  return `<p class="rtinfo rtfare"><span class="rtinfo-label">${esc(u('fare'))}</span>${esc(uf('fareJr', v.ticket))}${v.ic != null ? esc(uf('fareIc', v.ic)) : ''}${v.special ? esc(u('fareSpecial')) : ''}</p>`;
+  const total = v.parts.length === 1 && v.parts[0].co === 'jre'
+    ? `${esc(uf('fareJr', v.ticket))}${v.ic != null ? esc(uf('fareIc', v.ic)) : ''}${v.special ? esc(u('fareSpecial')) : ''}`
+    : v.ic != null ? esc(uf('fareAdult', v.ticket, v.ic)) : esc(uf('fareTicketOnly', v.ticket));
+  // 会社跨ぎは内訳(会社ごとの区間運賃)と連絡割引・注記を出す
+  const breakHtml = v.parts.length > 1
+    ? `<small class="rtfare-break">${v.parts.map(pt => `${esc(coName({ co: pt.co }))} ${esc(stName(pt.from))}→${esc(stName(pt.to))} ${esc(uf('ticketFare', pt.ticket))}${pt.ic != null ? ` / ${esc(uf('icFare', pt.ic))}` : ''}`).join('<br>')}${v.discount ? `<br>${esc(uf('fareDiscount', v.discount))}` : ''}<br>${esc(u('fareNote'))}</small>` : '';
+  return `<p class="rtinfo rtfare"><span class="rtinfo-label">${esc(u('fare'))}</span>${total}${breakHtml}</p>`;
 }
 function renderMy() {
   const el = $('#myList'); if (el) {

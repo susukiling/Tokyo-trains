@@ -12,16 +12,17 @@ import { JR_MAP, INFO_MAP } from './maps.mjs';
 const T = process.env.ODPT_TOKEN, C = process.env.ODPT_CHALLENGE_TOKEN;
 const STD = 'https://api.odpt.org/api/v4/', CH = 'https://api-challenge.odpt.org/api/v4/';
 // [会社key, ODPT operator, base, key, 運賃を取るか]
-// 既存8社は従来どおり。追加分はカタログ確認済みの駅時刻表/列車時刻表保有事業者で、
-// 運賃は取らない(取得時間とファイルサイズを抑える。時刻表と区間時間だけ広げる)。
+// 会社跨ぎ運賃は各社運賃の合算で出すため、ODPTに運賃データがある会社は取る
+// (相鉄・横浜市営・TX・りんかい・ゆりかもめ・多摩モノを含む。駅数が少ない会社ばかりで
+// 取得時間・サイズ増は小さい)。京成・小田急はODPTに運賃データ自体が無いため取らない。
 const OPS = [
   ['tm', 'TokyoMetro', STD, T, true], ['toei', 'Toei', STD, T, true],
   ['jre', 'JR-East', CH, C, false], ['tokyu', 'Tokyu', CH, C, true], ['keio', 'Keio', CH, C, true],
   ['tobu', 'Tobu', CH, C, true], ['keikyu', 'Keikyu', CH, C, true], ['seibu', 'Seibu', CH, C, true],
-  ['yokosub', 'YokohamaMunicipal', STD, T, false], ['keisei', 'Keisei', STD, T, false],
-  ['tx', 'MIR', STD, T, false], ['rinkai', 'TWR', STD, T, false],
-  ['tamamono', 'TamaMonorail', STD, T, false], ['yurikamome', 'Yurikamome', STD, T, false],
-  ['sotetsu', 'Sotetsu', CH, C, false], ['odakyu', 'Odakyu', CH, C, false]];
+  ['yokosub', 'YokohamaMunicipal', STD, T, true], ['keisei', 'Keisei', STD, T, false],
+  ['tx', 'MIR', STD, T, true], ['rinkai', 'TWR', STD, T, true],
+  ['tamamono', 'TamaMonorail', STD, T, true], ['yurikamome', 'Yurikamome', STD, T, true],
+  ['sotetsu', 'Sotetsu', CH, C, true], ['odakyu', 'Odakyu', CH, C, false]];
 const codes = {};
 const get = async url => { for (let i = 0; i < 6; i++) { try { const r = await fetch(url); if (r.ok) return await r.json(); codes[r.status] = (codes[r.status] || 0) + 1; if (r.status === 404) return []; if (i === 5) console.log('giving up', r.status, url.replace(/consumerKey=.*/, 'KEY')); } catch (e) { codes[e.code || 'err'] = (codes[e.code || 'err'] || 0) + 1; } await new Promise(r => setTimeout(r, 1000 * (i + 1) ** 2)); } return null; };
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); }
