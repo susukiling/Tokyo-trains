@@ -24,7 +24,32 @@ const OPS = [
   ['tamamono', 'TamaMonorail', STD, T, true], ['yurikamome', 'Yurikamome', STD, T, true],
   ['sotetsu', 'Sotetsu', CH, C, true], ['odakyu', 'Odakyu', CH, C, false]];
 const codes = {};
-const get = async url => { for (let i = 0; i < 6; i++) { try { const r = await fetch(url); if (r.ok) return await r.json(); codes[r.status] = (codes[r.status] || 0) + 1; if (r.status === 404) return []; if (i === 5) console.log('giving up', r.status, url.replace(/consumerKey=.*/, 'KEY')); } catch (e) { codes[e.code || 'err'] = (codes[e.code || 'err'] || 0) + 1; } await new Promise(r => setTimeout(r, 1000 * (i + 1) ** 2)); } return null; };
+// 同時接続の上限(既定8)。事業者を並列に回してもODPTへの同時リクエストはここで抑える。
+const CONC = Math.max(1, +(process.env.ODPT_CONCURRENCY || 8));
+let inFlight = 0; const waiters = [];
+const acquire = () => inFlight < CONC ? (inFlight++, Promise.resolve()) : new Promise(r => waiters.push(r));
+const release = () => { const n = waiters.shift(); if (n) n(); else inFlight--; };
+// 再試行は最大4回・待ちは指数(1,2,4秒)+ゆらぎ、Retry-Afterがあれば尊重(上限20秒)。
+// 従来は6回・最大25秒待ちで、429が数百件出ると待ち時間だけで数十分になっていた。
+const get = async url => {
+  for (let i = 0; i < 4; i++) {
+    let wait = Math.min(2 ** i, 8) * 1000 + Math.random() * 500;
+    try {
+      await acquire();
+      let r; try { r = await fetch(url); } finally { release(); }
+      if (r.ok) return await r.json();
+      codes[r.status] = (codes[r.status] || 0) + 1;
+      if (r.status === 404) return [];
+      const ra = +(r.headers.get('retry-after') || 0);
+      if (ra) wait = Math.min(ra * 1000, 20000);
+      if (i === 3) console.log('giving up', r.status, url.replace(/consumerKey=.*/, 'KEY'));
+    } catch (e) { codes[e.code || 'err'] = (codes[e.code || 'err'] || 0) + 1; }
+    if (i < 3) await new Promise(r => setTimeout(r, wait));
+  }
+  return null;
+};
+// BUILD_PART=timetable の日は運賃取得を省く(運賃改定は稀。週1回+手動で全取得)。
+const PART = process.env.BUILD_PART || 'all';
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); }
 const hm = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
 const calOf = s => /Weekday$/.test(s || '') ? 'w' : /(SaturdayHoliday|Holiday)$/.test(s || '') ? 'h' : null;
@@ -114,9 +139,11 @@ function observeStops(lineId, cal, stops) {
 }
 
 const fares = {}, tt = {};
-for (const [co, op, base0, key0, wantFare] of OPS) {
+// 事業者は4並列(同時接続は get のセマフォで上限8)。逐次だと16事業者分が直列に積み上がる。
+const tAll = Date.now();
+await pool(OPS, 4, async ([co, op, base0, key0, wantFare]) => { const tOp = Date.now();
   let base = base0, key = key0;
-  if (!key) { console.log(co, 'skip (no token)'); continue; }
+  if (!key) { console.log(co, 'skip (no token)'); return; }
   const A = o => `${base}${o}${o.includes('?') ? '&' : '?'}acl:consumerKey=${key}`;
   let stations = await get(A(`odpt:Station?odpt:operator=odpt.Operator:${op}`)) || [];
   if (!stations.length) { // 標準/チャレンジのどちらに載っているか分からない事業者は反対側も試す
@@ -132,9 +159,9 @@ for (const [co, op, base0, key0, wantFare] of OPS) {
   const unmapped = new Set();
   // 駅時刻表の列車番号から停車順を復元するための受け皿(TrainTimetableが無い事業者用)
   const byTrainNumber = new Map();
-  await pool(stations, 3, async s => {
+  await pool(stations, 8, async s => {
     const id = s['owl:sameAs'], nm = name.get(id); if (!nm) return;
-    if (wantFare) {
+    if (wantFare && PART !== 'timetable') {
       const arr = await get(A(`odpt:RailwayFare?odpt:fromStation=${id}`));
       if (!arr) fail++; else for (const f of arr) {
         const to = name.get(f['odpt:toStation']); if (!to || f['odpt:ticketFare'] == null) continue;
@@ -171,7 +198,7 @@ for (const [co, op, base0, key0, wantFare] of OPS) {
   // 列車時刻表: 路線×曜日区分ごとに取得(1000件上限に当たらないよう分割)。
   // 停車駅ペアの発→着を区間実測時間として集計する。
   const railways = await get(A(`odpt:Railway?odpt:operator=odpt.Operator:${op}`)) || [];
-  await pool(railways, 3, async r => {
+  await pool(railways, 8, async r => {
     const rid = r['owl:sameAs'], lineId = lineFor(rid, r['dc:title']);
     if (!lineId) { unmapped.add(rid); return; }
     for (const [cal, calId] of [['w', 'odpt.Calendar:Weekday'], ['h', 'odpt.Calendar:SaturdayHoliday']]) {
@@ -202,8 +229,8 @@ for (const [co, op, base0, key0, wantFare] of OPS) {
     if (nSeg) console.log(co, 'segment times reconstructed from station timetables:', nSeg);
   }
   coverage[co] = { stations: stations.length, timetableRows: nt, trains: nTrain, segmentObs: nSeg, unmappedRailways: [...unmapped] };
-  console.log(co, 'stations', stations.length, 'fares', nf, 'timetable rows', nt, 'trains', nTrain, 'segment obs', nSeg, 'unmapped', [...unmapped].join(','), 'failed', fail, JSON.stringify(codes));
-}
+  console.log(co, Math.round((Date.now() - tOp) / 1000) + 's', 'stations', stations.length, 'fares', nf, 'timetable rows', nt, 'trains', nTrain, 'segment obs', nSeg, 'unmapped', [...unmapped].join(','), 'failed', fail, JSON.stringify(codes));
+});
 for (const k of Object.keys(fares)) if (!Object.keys(fares[k]).length) delete fares[k];
 // 中央値に集計(観測2件以上、または1件でも採用。外れ値に強い中央値を使う)
 const seg = {};
@@ -229,7 +256,8 @@ for (const [lineId, byCal] of Object.entries(patObs)) {
   if (!Object.keys(pat[lineId]).length) delete pat[lineId];
 }
 const stamp = new Date().toISOString();
-await writeFile(new URL('../data/fares.json', import.meta.url), JSON.stringify({ updatedAt: stamp, fares }));
+if (PART !== 'timetable') await writeFile(new URL('../data/fares.json', import.meta.url), JSON.stringify({ updatedAt: stamp, fares }));
 await writeFile(new URL('../data/timetable.json', import.meta.url), JSON.stringify({ updatedAt: stamp, tt }));
 await writeFile(new URL('../data/segment-times.json', import.meta.url), JSON.stringify({ updatedAt: stamp, seg, pat, coverage }));
+console.log('total', Math.round((Date.now() - tAll) / 1000) + 's', 'part', PART);
 console.log('written', 'segment lines', Object.keys(seg).length, 'pattern lines', Object.keys(pat).length);

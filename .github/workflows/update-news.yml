@@ -1,35 +1,36 @@
 name: update-news
 on:
   workflow_dispatch:
-  schedule: [{ cron: '7,37 * * * *' }]
-permissions: { contents: write }
+  schedule: [{ cron: '7,37 * * * *' }]   # 予備。GitHubのcronは間引かれるため、本体は自己再起動
+permissions:
+  contents: write
+  actions: write
 concurrency: { group: update-news, cancel-in-progress: false }
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: fetch news candidates
-        env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}', GROQ_API_KEY: '${{ secrets.GROQ_API_KEY }}' }
-        run: node scripts/fetch-news.mjs
-      - name: publish to data branch
+      # 1回のジョブで25分間隔に2回取得し、終わったら自分を再起動する。
+      # cron間引きで数時間空く事態を避け、AIへのリクエスト頻度は従来(30分に1回)と同程度に保つ。
+      - name: fetch and publish twice
+        env:
+          GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}'
+          GROQ_API_KEY: '${{ secrets.GROQ_API_KEY }}'
+          GITHUB_TOKEN: '${{ github.token }}'
         run: |
-          [ -f data/news.json ] || exit 0
-          for try in 1 2 3 4 5 6; do
-            git fetch -q -f origin +data:refs/remotes/origin/data || true
-            base=$(git rev-parse -q --verify origin/data 2>/dev/null || echo none)
-            rm -rf /tmp/out && mkdir -p /tmp/out
-            # dataブランチの全ファイルを保持して news.json だけ上書き(保持リスト漏れ防止)
-            [ "$base" != none ] && { git archive origin/data 2>/dev/null | tar -x -C /tmp/out || true; }
-            cp "$GITHUB_WORKSPACE"/data/news.json /tmp/out/
-            git fetch -q -f origin +data:refs/remotes/origin/data || true
-            now=$(git rev-parse -q --verify origin/data 2>/dev/null || echo none)
-            if [ "$now" != "$base" ]; then sleep $((try * 7)); continue; fi
-            cd /tmp/out && git init -q -b data && git config user.name "delay-bot" && git config user.email "bot@users.noreply.github.com"
-            git add -A . && git commit -q -m "update news"
-            git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data && break
-            cd "$GITHUB_WORKSPACE"; sleep $((try * 7))
+          mkdir -p data
+          for i in 1 2; do
+            t0=$SECONDS
+            node scripts/fetch-news.mjs || true
+            [ -f data/news.json ] && bash scripts/publish-data.sh "update news" data/news.json || true
+            rm -f data/news.json
+            if [ $i -eq 1 ]; then d=$((SECONDS - t0)); [ $d -lt 1500 ] && sleep $((1500 - d)); fi
           done
+      - name: restart myself
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/update-news.yml/dispatches -f ref=main

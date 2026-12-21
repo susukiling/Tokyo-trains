@@ -1,7 +1,13 @@
 name: update-fares
 on:
   workflow_dispatch:
-  schedule: [{ cron: '30 18 * * *' }]
+    inputs:
+      part:
+        description: '取得範囲 (all=運賃+時刻表 / timetable=時刻表のみ)'
+        type: choice
+        options: [all, timetable]
+        default: all
+  schedule: [{ cron: '30 18 * * *' }]   # 毎日03:30 JST。運賃は月曜だけ全取得、他は時刻表のみ
 permissions: { contents: write }
 concurrency: { group: update-fares, cancel-in-progress: false }
 jobs:
@@ -14,37 +20,19 @@ jobs:
         with: { node-version: 20 }
       - name: build
         env:
-          ODPT_TOKEN: ${{ secrets.ODPT_TOKEN }}
-          ODPT_CHALLENGE_TOKEN: ${{ secrets.ODPT_CHALLENGE_TOKEN }}
-        run: node scripts/build-fares.mjs
-      # 徒歩連絡(Valhalla公開サーバーで事前計算、キー不要)は週1回(月曜UTC)+手動実行時だけ。
-      # 最大600ペア・約1.1秒間隔で節度を持って取得。失敗しても既存の walking.json を保持する。
-      - name: build walking (weekly)
+          ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}'
+          ODPT_CHALLENGE_TOKEN: '${{ secrets.ODPT_CHALLENGE_TOKEN }}'
+          PART_INPUT: '${{ inputs.part }}'
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "1" ]; then
-            git fetch -q -f origin +data:refs/remotes/origin/data || true
-            git show origin/data:network.json > data/network.json 2>/dev/null || true
-            git show origin/data:walking.json > data/walking.json 2>/dev/null || true
-            node scripts/build-walking.mjs || true
-          else
-            git fetch -q -f origin +data:refs/remotes/origin/data || true
-            git show origin/data:walking.json > data/walking.json 2>/dev/null || echo '{"pairs":{}}' > data/walking.json
-          fi
+          mkdir -p data
+          if [ -n "$PART_INPUT" ]; then export BUILD_PART="$PART_INPUT";
+          elif [ "$(date -u +%u)" = "1" ]; then export BUILD_PART=all;
+          else export BUILD_PART=timetable; fi
+          echo "BUILD_PART=$BUILD_PART"
+          node scripts/build-fares.mjs
       - name: publish to data branch
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
         run: |
-          for try in 1 2 3 4 5 6; do
-            git fetch -q -f origin +data:refs/remotes/origin/data || true
-            base=$(git rev-parse -q --verify origin/data 2>/dev/null || echo none)
-            rm -rf /tmp/out && mkdir -p /tmp/out
-            # dataブランチの全ファイルを保持して自分の更新分だけ上書き(保持リスト漏れ防止)
-            [ "$base" != none ] && { git archive origin/data 2>/dev/null | tar -x -C /tmp/out || true; }
-            cp "$GITHUB_WORKSPACE"/data/fares.json "$GITHUB_WORKSPACE"/data/timetable.json "$GITHUB_WORKSPACE"/data/segment-times.json /tmp/out/
-            cp "$GITHUB_WORKSPACE"/data/walking.json /tmp/out/ 2>/dev/null || true
-            git fetch -q -f origin +data:refs/remotes/origin/data || true
-            now=$(git rev-parse -q --verify origin/data 2>/dev/null || echo none)
-            if [ "$now" != "$base" ]; then sleep $((try * 7)); continue; fi
-            cd /tmp/out && git init -q -b data && git config user.name "delay-bot" && git config user.email "bot@users.noreply.github.com"
-            git add -A . && git commit -q -m "update fares/timetable"
-            git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data && break
-            cd "$GITHUB_WORKSPACE"; sleep $((try * 7))
-          done
+          files="data/timetable.json data/segment-times.json"
+          [ -f data/fares.json ] && files="data/fares.json $files"
+          bash scripts/publish-data.sh "update fares/timetable" $files

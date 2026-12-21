@@ -141,20 +141,34 @@ async function main() {
   console.log(`walking: ${pairs.length} pairs to compute (candidates ${candidateCount}, cap ${MAX_PAIRS}, mandatory ${pairs.filter(p => p.mandatory).length})`);
   const base = process.env.VALHALLA_API_BASE || 'https://valhalla1.openstreetmap.de';
   const gapMs = Math.max(0, +(process.env.WALKING_GAP_MS ?? 1100));
-  const out = {};
-  let requests = 0, failed = 0;
+  // 既存ペアは再計算しない(駅座標はほぼ変わらない)。毎回455ペア×2リクエストを
+  // 1.1秒間隔で直列計算すると最低でも約17分かかっていた。新規ペアだけ計算する。
+  // 全再計算したいときは WALKING_REFRESH=1。
+  let prev = {}, prevFailed = {}, prevAt = 0;
+  if (process.env.WALKING_REFRESH !== '1') {
+    try { const j = JSON.parse(await readFile(OUT, 'utf8')); prev = j.pairs || {}; prevFailed = j.failed || {}; prevAt = Date.parse(j.updatedAt || '') || 0; } catch {}
+  }
+  // 失敗ペア(遠すぎる等)は28日間再試行しない。毎週同じ5ペアで約10秒+リクエストを無駄にしないため。
+  const failedFresh = Date.now() - prevAt < 28 * 86400e3;
+  const out = {}; let requests = 0, failed = 0, reused = 0;
   for (const p of pairs) {           // 公開サーバーへの配慮で直列・間隔あり
+    const k = pairKey(p.a, p.b);
+    if (prev[k]) { out[k] = prev[k]; reused++; continue; }
+    if (failedFresh && prevFailed[k]) { failed++; continue; }
     requests++;
     const v = await fetchWalk(p, base, gapMs).catch(() => null);
-    if (v) out[pairKey(p.a, p.b)] = v; else failed++;
+    if (v) out[k] = v; else failed++;
     await sleep(gapMs);
   }
+  console.log(`walking: reused ${reused} existing pairs, computed ${requests}`);
   for (const p of pairs) if (p.mandatory && !out[pairKey(p.a, p.b)]) console.warn(`walking: mandatory pair failed: ${p.a} <-> ${p.b}`);
   console.log(`walking: pairs tried ${requests}, ok ${Object.keys(out).length}, failed/too-far ${failed}`);
   if (!Object.keys(out).length && existsSync(OUT)) { console.warn('walking: no results; keeping existing data/walking.json'); return; }
+  const failedMap = {};
+  for (const p of pairs) { const k = pairKey(p.a, p.b); if (!out[k]) failedMap[k] = 1; }
   await writeFile(OUT, JSON.stringify({
     updatedAt: new Date().toISOString(), source: 'valhalla-pedestrian',
-    attribution: '© OpenStreetMap contributors', pairs: out,
+    attribution: '© OpenStreetMap contributors', pairs: out, failed: failedMap,
   }));
   console.log('walking: wrote data/walking.json');
 }

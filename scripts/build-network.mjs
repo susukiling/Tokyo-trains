@@ -7,6 +7,8 @@ import { JR_MAP, INFO_MAP } from './maps.mjs';
 
 const OUT = new URL('../data/network.json', import.meta.url);
 const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url.replace(/consumerKey=.*/, 'KEY')} -> HTTP ${r.status}`); return r.json(); };
+// 取得元は数十件あるが互いに独立。逐次だと開始が数分遅れるため同時6本で並列取得する。
+async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); })); }
 const lineFor = (rid, title) => {
   const exact = LINES.find(l => l.odpt === rid); if (exact) return exact.id;
   const m = /^odpt\.Railway:([^.]+)\.(.+)$/.exec(rid || ''); if (!m) return null;
@@ -49,7 +51,7 @@ if (process.env.ODPT_CHALLENGE_TOKEN) coordSrc.push(`https://api-challenge.odpt.
 if (process.env.ODPT_TOKEN) for (const op of ['TWR', 'MIR', 'YokohamaMunicipal', 'TamaMonorail', 'Toei', 'TokyoMetro', ...EXTRA_OPS])
   coordSrc.push(`https://api.odpt.org/api/v4/odpt:Station?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${process.env.ODPT_TOKEN}`);
 const acc = {}, sidAll = {};
-for (const u of coordSrc) {
+await pool(coordSrc, 6, async u => {
   try {
     const arr = await get(u); let n = 0;
     for (const st of arr) {
@@ -60,9 +62,9 @@ for (const u of coordSrc) {
     }
     console.log(`station source: ${n} stations with coords (${u.slice(8, 30)})`);
   } catch (e) { console.warn('station source failed:', e.message); }
-}
+});
 const ridApi = new Map();   // 路線ID -> {rid, api}(座標の路線単位取得用)
-for (const { api, url: u } of sources) {
+await pool(sources, 6, async ({ api, url: u }) => {
   try {
     const arr = await get(u);
     console.log(`railway source: ${arr.length} railways (${u.slice(8, 30)})`);
@@ -78,7 +80,7 @@ for (const { api, url: u } of sources) {
       if (names.length > (lines[id]?.length || 0)) lines[id] = names;   // 同じ路線が複数あれば長いほうを採用
     }
   } catch (e) { console.warn('network source failed:', e.message); }
-}
+});
 // ODPTに stationOrder が無い路線(京成・埼玉高速・江ノ電など)は静的駅順で補う
 try {
   const stat = JSON.parse(await readFile(new URL('./static-lines.json', import.meta.url), 'utf8'));
@@ -102,8 +104,8 @@ Object.assign(lines, fixedLines);
   const usedSt = new Set(Object.values(lines).flat());
   const needLines = Object.entries(lines).filter(([, st]) => st.some(nm => !acc[nm])).map(([id]) => id);
   let queries = 0, added = 0;
-  for (const id of needLines) {
-    const ent = ridApi.get(id); if (!ent) continue;
+  await pool(needLines, 6, async id => {
+    const ent = ridApi.get(id); if (!ent) return;
     try {
       const arr = await get(`${ent.api.base}/odpt:Station?odpt:railway=${encodeURIComponent(ent.rid)}&acl:consumerKey=${ent.api.token}`);
       queries++;
@@ -114,9 +116,8 @@ Object.assign(lines, fixedLines);
         if (!acc[nm]) added++;
         const o = acc[nm] || (acc[nm] = new Map()); o.set(`${la},${lo}`, [la, lo]);
       }
-      await new Promise(res => setTimeout(res, 200));
     } catch (e) { console.warn('station by railway failed:', id, e.message); }
-  }
+  });
   const have = [...usedSt].filter(nm => acc[nm]).length;
   console.log(`coords: ${have}/${usedSt.size} stations (railway queries ${queries}, added ${added})`);
 }
