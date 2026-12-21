@@ -41,7 +41,8 @@ h1,h2,h3,h4,p { margin: 0; }
 
 /* ---- シェル ---- */
 .shell { min-height: 100dvh; }
-.is-desktop { display: grid; grid-template-columns: 96px 1fr; }
+/* デスクトップは左ナビを画面に固定し、本文はその分だけ右へ寄せる(各ページ共通) */
+.is-desktop { padding-left: 96px; }
 .main { min-width: 0; position: relative; }
 .is-mobile .main { padding: calc(env(safe-area-inset-top) + 8px) 16px calc(112px + env(safe-area-inset-bottom)); }
 .is-desktop .main { padding: 20px 28px 28px; height: 100dvh; overflow: auto; display: flex; flex-direction: column; }
@@ -59,7 +60,8 @@ h1,h2,h3,h4,p { margin: 0; }
 .nav .navitem.on .pillind { background: var(--sc); color: var(--on-sc); }
 .nav.bar { position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; height: 68px; border-radius: 34px; display: flex; justify-content: space-around; align-items: center; padding: 0 8px; }
 .nav.bar .pillind { width: 56px; }
-.nav.rail { position: sticky; top: 0; height: 100dvh; padding: 24px 0; display: flex; flex-direction: column; gap: 14px; align-items: center; background: var(--sc-low); }
+.nav.rail { position: fixed; left: 0; top: 0; bottom: 0; width: 96px; z-index: 20; padding: 24px 0; display: flex; flex-direction: column; gap: 14px; align-items: center; background: var(--sc-low); overflow-y: auto; scrollbar-width: none; }
+.nav.rail::-webkit-scrollbar { display: none; }
 
 /* ---- 共通パーツ ---- */
 .seg { display: inline-flex; background: var(--sc-high); border-radius: 999px; padding: 3px; gap: 2px; max-width: 100%; }
@@ -734,6 +736,7 @@ body[data-page="home"] { background: var(--aurora-base); }
 .rtcand-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:13px; }
 .rtchip-st { font-weight:700; }
 .rtchip-arrow { opacity:.55; }
+.rtchip-type { font-size:12px; font-weight:800; padding:2px 8px; border:1px solid currentColor; border-radius:999px; opacity:.85; white-space:nowrap; }
 .rtcand-warn { color:#b25e00; font-size:13px; font-weight:700; }
 .rtcand-walk { font-size:13px; font-weight:700; color: var(--on-sv); }
 .rtv-walk { font-size:12px; font-weight:700; color: var(--on-sv); white-space:nowrap; }
