@@ -67,7 +67,7 @@ const t = k => tr(S.lang, k);
 const U = {
   ja: { route:'ルート検索', myroute:'マイルート', weather:'天気', loadingStations:'駅のデータを読み込み中…', noStationData:'駅のデータがまだありません(取得後に使えます)。',
     fromPh:'出発駅', toPh:'到着駅', swap:'入れ替え', timeSpec:'時刻指定', dep:'出発', arr:'到着', arrWish:'到着希望', depTime:'出発時刻', blankNote:'空欄なら所要時間のみ',
-    options:'オプション', viaPrefix:'経由', search:'検索', rtNote:'乗換え回数と駅数が少ない経路を探します。所要時間は駅数からの目安です。同じ名前の駅は乗換えできるとみなします。急行・直通は考慮していません。',
+    options:'オプション', viaPrefix:'経由', search:'検索', rtNote:'乗換え回数と駅数が少ない経路を探します。所要時間は駅数からの目安です。同じ名前の駅は乗換えできるとみなします。急行・快速の停車パターンと直通列車も考慮します。',
     stationAirport:'駅/空港', moreLines:'他{0}路線', myCreate:'マイルートを作る(路線を選ぶ)', myNamePh:'名前(例: 通勤)', name:'名前', line:'路線', addLine:'路線を追加', save:'保存',
     myEmpty:'まだありません。「ルート検索」の結果から保存するか、下で路線を選んで作れます。', searchThis:'この区間を検索', del:'削除', remove:'外す', saveMy:'マイルートに保存', myDefault:'マイルート',
     mode_best:'最適な経路', mode_transfers:'乗換回数が少ない', mode_walk:'徒歩が少ない', mode_wheelchair:'車椅子対応', mode_cheap:'料金が安い', mode_fast:'最も到着が早い', mode_simple:'わかりやすい経路', mode_slow:'ゆっくり乗り換え',
@@ -76,7 +76,7 @@ const U = {
     note_slow:'乗換え1回あたり約10分の余裕を見て所要時間・到着目安を計算しています。', cheapNote:'この区間は運賃が計算できないため、最適な経路を表示しています。',
     rtOptions:'経路オプション', close:'閉じる', viaTitle:'途中でご飯(経由駅)', viaStation:'経由駅', viaPh:'例: 池袋(空欄なら経由なし)', viaDep:'経由駅を出発', stay:'滞在時間', stayMin:'約{0}分',
     viaNote:'経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。',
-    departure:'出発', transfer:'乗換え', wait:'待ち約{0}分', transferMins:'乗り換え 約{0}分', transferBreak:'乗り換え 約{0}分（徒歩{1}分＋待ち{2}分）', transferTotal:'乗り換え合計 約{0}分', stopsMin:'{0}駅・約{1}分', showMid:'途中{0}駅を表示', hideMid:'途中駅を隠す', arrival:'到着', midAria:'途中{0}駅を表示・非表示',
+    departure:'出発', transfer:'乗換え', wait:'待ち約{0}分', transferMins:'乗り換え 約{0}分', transferBreak:'乗り換え 約{0}分（徒歩{1}分＋待ち{2}分）', transferTotal:'乗り換え合計 約{0}分', stopsMin:'{0}駅・約{1}分', expressStops:'通過駅あり・停車駅のみ表示', throughTrain:'直通（乗り換えなし）', showMid:'途中{0}駅を表示', hideMid:'途中駅を隠す', arrival:'到着', midAria:'途中{0}駅を表示・非表示',
     suspended:'運転見合わせ', delayMax:'最大約{0}分の遅れ', delayUnknown:'遅れあり(遅れ時間は未公表)', delayWord:'遅れ',
     specDep:'出発指定', nextTrain:'次の電車', stayEst:'滞在後の目安', noDepData:'発時刻データなし', arrCalc:'到着希望から逆算', viaDepCalc:'経由駅出発から逆算', viaDepSpec:'経由駅出発指定',
     duration:'所要', about:'約', min:'分', depSuffix:'発', arrSuffix:'着', arrEst:'{0}・到着は目安', noDepText:'発時刻は時刻表データ未対応', durationOnly:'所要時間のみ表示しています',
@@ -94,7 +94,7 @@ const U = {
     tokyoHigh:'最高{0}℃' },
   en: { route:'Route search', myroute:'My routes', weather:'Weather', loadingStations:'Loading station data…', noStationData:'Station data is not available yet.',
     fromPh:'From station', toPh:'To station', swap:'Swap', timeSpec:'Time', dep:'Depart', arr:'Arrive', arrWish:'Arrive by', depTime:'Departure time', blankNote:'Leave blank for duration only',
-    options:'Options', viaPrefix:'Via', search:'Search', rtNote:'Finds a route with few transfers and stops. Times are estimated from the number of stops. Stations with the same name are treated as transferable. Express and through services are not considered.',
+    options:'Options', viaPrefix:'Via', search:'Search', rtNote:'Finds a route with few transfers and stops. Times are estimated from the number of stops. Stations with the same name are treated as transferable. Express stopping patterns and through services are considered.',
     stationAirport:'Stations', moreLines:'+{0} more lines', myCreate:'Create a route (choose lines)', myNamePh:'Name (e.g. Commute)', name:'Name', line:'Line', addLine:'Add line', save:'Save',
     myEmpty:'None yet. Save from a route search result, or build one below.', searchThis:'Search this section', del:'Delete', remove:'Remove', saveMy:'Save to My routes', myDefault:'My route',
     mode_best:'Best route', mode_transfers:'Fewest transfers', mode_walk:'Less walking', mode_wheelchair:'Wheelchair accessible', mode_cheap:'Cheapest fare', mode_fast:'Earliest arrival', mode_simple:'Easy-to-understand route', mode_slow:'Relaxed transfers',
@@ -103,7 +103,7 @@ const U = {
     note_slow:'Duration and arrival are estimated allowing about 10 minutes per transfer.', cheapNote:'Fares cannot be calculated for this section, so the best route is shown.',
     rtOptions:'Route options', close:'Close', viaTitle:'Stop over for a meal (via station)', viaStation:'Via station', viaPh:'e.g. Ikebukuro (blank = no stopover)', viaDep:'Leave via station at', stay:'Stay', stayMin:'About {0} min',
     viaNote:'Get off at the via station and continue after your stay. Setting a departure time from the via station fixes the restart time (takes priority over stay length).',
-    departure:'Depart', transfer:'Transfer', wait:'Wait ~{0} min', transferMins:'Transfer ~{0} min', transferBreak:'Transfer ~{0} min (walk {1} + wait {2})', transferTotal:'Transfers total ~{0} min', stopsMin:'{0} stops · ~{1} min', showMid:'Show {0} stops', hideMid:'Hide stops', arrival:'Arrive', midAria:'Show or hide {0} intermediate stops',
+    departure:'Depart', transfer:'Transfer', wait:'Wait ~{0} min', transferMins:'Transfer ~{0} min', transferBreak:'Transfer ~{0} min (walk {1} + wait {2})', transferTotal:'Transfers total ~{0} min', stopsMin:'{0} stops · ~{1} min', expressStops:'Skips some stations · stops only', throughTrain:'Through service (no transfer)', showMid:'Show {0} stops', hideMid:'Hide stops', arrival:'Arrive', midAria:'Show or hide {0} intermediate stops',
     suspended:'Suspended', delayMax:'Delays up to ~{0} min', delayUnknown:'Delayed (delay time not announced)', delayWord:'Delayed',
     specDep:'Specified departure', nextTrain:'Next train', stayEst:'Estimate after stay', noDepData:'No departure data', arrCalc:'Back-calculated from arrival', viaDepCalc:'Back-calculated from via departure', viaDepSpec:'Specified via departure',
     duration:'Duration', about:'~', min:'min', depSuffix:' dep', arrSuffix:' arr', arrEst:'{0} · arrival is an estimate', noDepText:'No timetable data for departure time', durationOnly:'Showing duration only',
@@ -121,7 +121,7 @@ const U = {
     tokyoHigh:'High {0}°C' },
   zh: { route:'路线搜索', myroute:'我的路线', weather:'天气', loadingStations:'正在加载车站数据…', noStationData:'车站数据尚未就绪。',
     fromPh:'出发站', toPh:'到达站', swap:'交换', timeSpec:'时间指定', dep:'出发', arr:'到达', arrWish:'希望到达', depTime:'出发时间', blankNote:'留空则只显示所需时间',
-    options:'选项', viaPrefix:'经由', search:'搜索', rtNote:'查找换乘次数和站数较少的路线。所需时间按站数估算。同名车站视为可换乘。不考虑快车和直通运行。',
+    options:'选项', viaPrefix:'经由', search:'搜索', rtNote:'查找换乘次数和站数较少的路线。所需时间按站数估算。同名车站视为可换乘。考虑快车停靠模式和直通列车。',
     stationAirport:'车站', moreLines:'另有{0}条线路', myCreate:'创建我的路线（选择线路）', myNamePh:'名称（例：通勤）', name:'名称', line:'线路', addLine:'添加线路', save:'保存',
     myEmpty:'尚无路线。可从路线搜索结果保存，或在下方选择线路创建。', searchThis:'搜索此区间', del:'删除', remove:'移除', saveMy:'保存到我的路线', myDefault:'我的路线',
     mode_best:'最佳路线', mode_transfers:'换乘最少', mode_walk:'步行较少', mode_wheelchair:'无障碍（轮椅）', mode_cheap:'票价便宜', mode_fast:'最早到达', mode_simple:'易懂路线', mode_slow:'从容换乘',
@@ -130,7 +130,7 @@ const U = {
     note_slow:'按每次换乘预留约10分钟计算所需时间和到达估算。', cheapNote:'此区间无法计算票价，显示最佳路线。',
     rtOptions:'路线选项', close:'关闭', viaTitle:'中途吃饭（经由站）', viaStation:'经由站', viaPh:'例：池袋（留空则不经由）', viaDep:'从经由站出发', stay:'停留时间', stayMin:'约{0}分钟',
     viaNote:'在经由站下车，停留后继续显示后续路线。填写「从经由站出发」可固定再出发时间（优先于停留时间）。',
-    departure:'出发', transfer:'换乘', wait:'等待约{0}分钟', transferMins:'换乘约{0}分钟', transferBreak:'换乘约{0}分钟（步行{1}分钟＋等待{2}分钟）', transferTotal:'换乘合计约{0}分钟', stopsMin:'{0}站・约{1}分钟', showMid:'显示中间{0}站', hideMid:'隐藏中间站', arrival:'到达', midAria:'显示或隐藏中间{0}站',
+    departure:'出发', transfer:'换乘', wait:'等待约{0}分钟', transferMins:'换乘约{0}分钟', transferBreak:'换乘约{0}分钟（步行{1}分钟＋等待{2}分钟）', transferTotal:'换乘合计约{0}分钟', stopsMin:'{0}站・约{1}分钟', expressStops:'有通过站・仅显示停靠站', throughTrain:'直通（无需换乘）', showMid:'显示中间{0}站', hideMid:'隐藏中间站', arrival:'到达', midAria:'显示或隐藏中间{0}站',
     suspended:'暂停运行', delayMax:'最长约延误{0}分钟', delayUnknown:'有延误（延误时间未公布）', delayWord:'延误',
     specDep:'指定出发', nextTrain:'下一班车', stayEst:'停留后估算', noDepData:'无出发时刻数据', arrCalc:'按希望到达倒推', viaDepCalc:'按经由站出发倒推', viaDepSpec:'指定经由站出发',
     duration:'所需时间', about:'约', min:'分钟', depSuffix:'出发', arrSuffix:'到达', arrEst:'{0}・到达为估算', noDepText:'无时刻表数据，无法显示出发时刻', durationOnly:'仅显示所需时间',
@@ -148,7 +148,7 @@ const U = {
     tokyoHigh:'最高{0}℃' },
   ko: { route:'경로 검색', myroute:'내 경로', weather:'날씨', loadingStations:'역 데이터를 불러오는 중…', noStationData:'역 데이터가 아직 없습니다.',
     fromPh:'출발역', toPh:'도착역', swap:'바꾸기', timeSpec:'시간 지정', dep:'출발', arr:'도착', arrWish:'도착 희망', depTime:'출발 시간', blankNote:'비우면 소요 시간만 표시',
-    options:'옵션', viaPrefix:'경유', search:'검색', rtNote:'환승 횟수와 역 수가 적은 경로를 찾습니다. 소요 시간은 역 수 기준의 추정치입니다. 같은 이름의 역은 환승 가능한 것으로 봅니다. 급행·직통은 고려하지 않습니다.',
+    options:'옵션', viaPrefix:'경유', search:'검색', rtNote:'환승 횟수와 역 수가 적은 경로를 찾습니다. 소요 시간은 역 수 기준의 추정치입니다. 같은 이름의 역은 환승 가능한 것으로 봅니다. 급행 정차 패턴과 직통 열차도 고려합니다.',
     stationAirport:'역', moreLines:'외 {0}개 노선', myCreate:'내 경로 만들기(노선 선택)', myNamePh:'이름(예: 통근)', name:'이름', line:'노선', addLine:'노선 추가', save:'저장',
     myEmpty:'아직 없습니다. 경로 검색 결과에서 저장하거나 아래에서 노선을 골라 만들 수 있습니다.', searchThis:'이 구간 검색', del:'삭제', remove:'제거', saveMy:'내 경로에 저장', myDefault:'내 경로',
     mode_best:'최적 경로', mode_transfers:'환승 최소', mode_walk:'도보 적게', mode_wheelchair:'휠체어 대응', mode_cheap:'요금 저렴', mode_fast:'가장 빠른 도착', mode_simple:'알기 쉬운 경로', mode_slow:'여유로운 환승',
@@ -157,7 +157,7 @@ const U = {
     note_slow:'환승 1회당 약 10분의 여유를 보고 소요 시간·도착 추정을 계산합니다.', cheapNote:'이 구간은 요금을 계산할 수 없어 최적 경로를 표시합니다.',
     rtOptions:'경로 옵션', close:'닫기', viaTitle:'중간에 식사(경유역)', viaStation:'경유역', viaPh:'예: 이케부쿠로(비우면 경유 없음)', viaDep:'경유역 출발', stay:'체류 시간', stayMin:'약 {0}분',
     viaNote:'경유역에서 내려 체류한 뒤 이어지는 경로를 표시합니다. 「경유역 출발」을 넣으면 재출발 시간을 고정할 수 있습니다(체류 시간보다 우선).',
-    departure:'출발', transfer:'환승', wait:'대기 약 {0}분', transferMins:'환승 약 {0}분', transferBreak:'환승 약 {0}분(도보 {1}분+대기 {2}분)', transferTotal:'환승 합계 약 {0}분', stopsMin:'{0}역・약 {1}분', showMid:'중간 {0}역 표시', hideMid:'중간역 숨기기', arrival:'도착', midAria:'중간 {0}역 표시·숨기기',
+    departure:'출발', transfer:'환승', wait:'대기 약 {0}분', transferMins:'환승 약 {0}분', transferBreak:'환승 약 {0}분(도보 {1}분+대기 {2}분)', transferTotal:'환승 합계 약 {0}분', stopsMin:'{0}역・약 {1}분', expressStops:'통과역 있음・정차역만 표시', throughTrain:'직통（환승 없음）', showMid:'중간 {0}역 표시', hideMid:'중간역 숨기기', arrival:'도착', midAria:'중간 {0}역 표시·숨기기',
     suspended:'운행 중단', delayMax:'최대 약 {0}분 지연', delayUnknown:'지연 있음(지연 시간 미발표)', delayWord:'지연',
     specDep:'출발 지정', nextTrain:'다음 열차', stayEst:'체류 후 추정', noDepData:'출발 시각 데이터 없음', arrCalc:'도착 희망에서 역산', viaDepCalc:'경유역 출발에서 역산', viaDepSpec:'경유역 출발 지정',
     duration:'소요', about:'약 ', min:'분', depSuffix:' 출발', arrSuffix:' 도착', arrEst:'{0}・도착은 추정', noDepText:'시간표 데이터가 없어 출발 시각을 표시할 수 없음', durationOnly:'소요 시간만 표시 중',
@@ -180,7 +180,7 @@ const U2 = {
     officialJrLine:'この路線の公式運行情報(JR東日本)', officialJrList:'JR東日本 運行情報一覧', keiseiInfo:'京成電鉄の運行情報',
     keiseiNote:'京成電鉄は、ODPTに運行情報データがありません。公式Xの投稿を表示します(X公式の埋め込み。表示するとXのスクリプトを読み込みます)。',
     xShow:'公式Xの投稿を表示', xHide:'投稿を閉じる', xOpen:'Xで開く', keiseiOfficial:'京成電鉄 公式の運行情報', officialOf:'{0} 公式の運行情報',
-    unannNote:'原因:JR未発表(列車の位置情報から遅れを判定しています)', furiTitle:'振替輸送のお知らせ', furiSrc:'出典: 各社の運行情報', furiSrcStaff:'、駅係員の設定',
+    unannNote:'原因:公式未発表(列車の位置情報から遅れを判定しています)', furiTitle:'振替輸送のお知らせ', furiSrc:'出典: 各社の運行情報', furiSrcStaff:'、駅係員の設定',
     newsTitle:'お知らせ ・ 運転見合わせと気象情報', aiSummary:'AI要約', aiNote:'AI要約(誤りを含む場合があります)。出典: ', gsearch:'Google検索', srcJmaG:'出典: 気象庁、Google検索',
     wxInfoTag:'気象情報 {0}', issuedAt:'({0}日{1}発表)', furiDoing:'{0}では、振替輸送を実施しています。詳しくは各社の案内をご確認ください。', suspDoing:'{0}は運転を見合わせています。',
     bPrev:'前へ', bPlay:'再生/一時停止', bNext:'次へ', bFull:'全画面', bSound:'通知音', bSoundTitle:'通知音のオン・オフ', bVads:'動画広告', bVadsTitle:'動画広告(この端末のみ)',
@@ -192,7 +192,7 @@ const U2 = {
     theme:'画面の明るさ', themeAuto:'自動', themeLight:'ライト', themeDark:'ダーク', on:'オン', off:'オフ',
     demoMode:'デモモード(ダミーデータで表示を確認)', demoReal:'実データ', demoDelay:'遅延', demoSuspend:'運転見合わせ', demoNormal:'全線平常', demoQuake:'地震',
     quakeAuto:'地震情報の自動表示(関東・震度3以上)', unannShow:'鉄道会社が発表していない遅延も表示',
-    unannShowNote:'列車の位置データだけで判定した遅延(原因は「〇〇未発表」。位置データを公開している会社のみ)',
+    unannShowNote:'列車の位置データだけで判定した遅延(原因は「公式未発表」。位置データを公開している会社のみ)',
     boardLangs:'駅表示の言語(下段・上段は常に日本語)', boardLangsNote:'オンの言語が順番に切り替わります。▲▼で順番を変更', mt:'機械翻訳', moveUp:'上へ', moveDown:'下へ',
     aiCause:'AI翻訳で原因文を補う', aiCauseNote:'辞書にない案内文だけを、下段の言語へAIが翻訳(誤訳の可能性あり・「AI」と表示)',
     aiAddLang:'好きな言語を追加(AI)', langName:'言語名', add:'追加', aiAddNote:'固定文言をAIがまとめて翻訳し、この端末に保存します',
@@ -224,7 +224,7 @@ const U2 = {
     officialJrLine:'Official information for this line (JR East)', officialJrList:'JR East service information list', keiseiInfo:'Keisei Electric Railway information',
     keiseiNote:'Keisei does not provide service data via ODPT. Showing posts from its official X account (official X embed; loading it loads X scripts).',
     xShow:'Show official X posts', xHide:'Hide posts', xOpen:'Open in X', keiseiOfficial:'Keisei official service information', officialOf:'{0} official service information',
-    unannNote:'Cause: not announced by JR yet (delay estimated from train positions)', furiTitle:'Transfer transport notice', furiSrc:'Source: operator service information', furiSrcStaff:', station staff settings',
+    unannNote:'Cause: not officially announced yet (delay estimated from train positions)', furiTitle:'Transfer transport notice', furiSrc:'Source: operator service information', furiSrcStaff:', station staff settings',
     newsTitle:'Notices · Suspensions and weather', aiSummary:'AI summary', aiNote:'AI summary (may contain errors). Source: ', gsearch:'Google Search', srcJmaG:'Source: JMA, Google Search',
     wxInfoTag:'Weather {0}', issuedAt:'(issued {1} on day {0})', furiDoing:'Transfer transport is in effect on the {0}. Please check operator announcements for details.', suspDoing:'Services on the {0} are suspended.',
     bPrev:'Previous', bPlay:'Play / pause', bNext:'Next', bFull:'Fullscreen', bSound:'Notification sound', bSoundTitle:'Toggle notification sound', bVads:'Video ads', bVadsTitle:'Video ads (this device only)',
@@ -236,7 +236,7 @@ const U2 = {
     theme:'Appearance', themeAuto:'Auto', themeLight:'Light', themeDark:'Dark', on:'On', off:'Off',
     demoMode:'Demo mode (check display with dummy data)', demoReal:'Real data', demoDelay:'Delay', demoSuspend:'Suspended', demoNormal:'All normal', demoQuake:'Earthquake',
     quakeAuto:'Show earthquake info automatically (Kanto, intensity 3+)', unannShow:'Also show delays not announced by operators',
-    unannShowNote:'Delays judged from train position data only (cause shown as "not announced"; only operators publishing position data)',
+    unannShowNote:'Delays judged from train position data only (cause shown as "not officially announced"; only operators publishing position data)',
     boardLangs:'Station board languages (lower row; upper row always Japanese)', boardLangsNote:'Enabled languages cycle in order. Use ▲▼ to reorder', mt:'Machine translation', moveUp:'Move up', moveDown:'Move down',
     aiCause:'Fill in cause text with AI translation', aiCauseNote:'Only notices not in the dictionary are AI-translated into the lower-row language (may mistranslate; marked "AI")',
     aiAddLang:'Add a language you like (AI)', langName:'Language name', add:'Add', aiAddNote:'AI translates the fixed phrases and saves them on this device',
@@ -268,7 +268,7 @@ const U2 = {
     officialJrLine:'此线路的官方运行信息（JR东日本）', officialJrList:'JR东日本 运行信息一览', keiseiInfo:'京成电铁运行信息',
     keiseiNote:'京成电铁在ODPT上没有运行信息数据。显示其官方X的帖子（X官方嵌入，显示时会加载X的脚本）。',
     xShow:'显示官方X帖子', xHide:'关闭帖子', xOpen:'在X中打开', keiseiOfficial:'京成电铁 官方运行信息', officialOf:'{0} 官方运行信息',
-    unannNote:'原因：JR尚未发布（根据列车位置判定延误）', furiTitle:'换乘运输通知', furiSrc:'来源：各公司运行信息', furiSrcStaff:'、车站工作人员设置',
+    unannNote:'原因：官方尚未发布（根据列车位置判定延误）', furiTitle:'换乘运输通知', furiSrc:'来源：各公司运行信息', furiSrcStaff:'、车站工作人员设置',
     newsTitle:'通知 ・ 暂停运行与气象信息', aiSummary:'AI摘要', aiNote:'AI摘要（可能有误）。来源：', gsearch:'Google搜索', srcJmaG:'来源：日本气象厅、Google搜索',
     wxInfoTag:'气象信息 {0}', issuedAt:'（{0}日{1}发布）', furiDoing:'{0}正在实施换乘运输，详情请查看各公司公告。', suspDoing:'{0}暂停运行。',
     bPrev:'上一页', bPlay:'播放/暂停', bNext:'下一页', bFull:'全屏', bSound:'通知音', bSoundTitle:'通知音开关', bVads:'视频广告', bVadsTitle:'视频广告（仅此设备）',
@@ -280,7 +280,7 @@ const U2 = {
     theme:'画面明暗', themeAuto:'自动', themeLight:'浅色', themeDark:'深色', on:'开', off:'关',
     demoMode:'演示模式（用虚拟数据确认显示）', demoReal:'真实数据', demoDelay:'延误', demoSuspend:'暂停运行', demoNormal:'全线正常', demoQuake:'地震',
     quakeAuto:'自动显示地震信息（关东・震度3以上）', unannShow:'也显示铁路公司未发布的延误',
-    unannShowNote:'仅根据列车位置数据判定的延误（原因显示为「〇〇未发布」，仅限公开位置数据的公司）',
+    unannShowNote:'仅根据列车位置数据判定的延误（原因显示为「官方未发布」，仅限公开位置数据的公司）',
     boardLangs:'车站显示语言（下段・上段始终为日语）', boardLangsNote:'开启的语言依次切换。用▲▼更改顺序', mt:'机器翻译', moveUp:'上移', moveDown:'下移',
     aiCause:'用AI翻译补充原因文', aiCauseNote:'仅将词典中没有的公告文用AI翻译成下段语言（可能误译，标示「AI」）',
     aiAddLang:'添加喜欢的语言（AI）', langName:'语言名', add:'添加', aiAddNote:'AI批量翻译固定文言并保存在此设备',
@@ -312,7 +312,7 @@ const U2 = {
     officialJrLine:'이 노선의 공식 운행 정보(JR 동일본)', officialJrList:'JR 동일본 운행 정보 목록', keiseiInfo:'게이세이 전철 운행 정보',
     keiseiNote:'게이세이 전철은 ODPT에 운행 정보 데이터가 없습니다. 공식 X 게시물을 표시합니다(X 공식 임베드. 표시하면 X 스크립트를 불러옵니다).',
     xShow:'공식 X 게시물 표시', xHide:'게시물 닫기', xOpen:'X에서 열기', keiseiOfficial:'게이세이 전철 공식 운행 정보', officialOf:'{0} 공식 운행 정보',
-    unannNote:'원인: JR 미발표(열차 위치 정보로 지연 판정)', furiTitle:'대체 수송 안내', furiSrc:'출처: 각 회사 운행 정보', furiSrcStaff:', 역무원 설정',
+    unannNote:'원인: 공식 미발표(열차 위치 정보로 지연 판정)', furiTitle:'대체 수송 안내', furiSrc:'출처: 각 회사 운행 정보', furiSrcStaff:', 역무원 설정',
     newsTitle:'안내 ・ 운행 중단과 기상 정보', aiSummary:'AI 요약', aiNote:'AI 요약(오류가 있을 수 있습니다). 출처: ', gsearch:'Google 검색', srcJmaG:'출처: 일본 기상청, Google 검색',
     wxInfoTag:'기상 정보 {0}', issuedAt:'({0}일 {1} 발표)', furiDoing:'{0}에서는 대체 수송을 실시하고 있습니다. 자세한 내용은 각 회사 안내를 확인해 주세요.', suspDoing:'{0} 운행을 중단하고 있습니다.',
     bPrev:'이전', bPlay:'재생/일시정지', bNext:'다음', bFull:'전체 화면', bSound:'알림음', bSoundTitle:'알림음 켜기/끄기', bVads:'동영상 광고', bVadsTitle:'동영상 광고(이 기기만)',
@@ -324,7 +324,7 @@ const U2 = {
     theme:'화면 밝기', themeAuto:'자동', themeLight:'라이트', themeDark:'다크', on:'켜짐', off:'꺼짐',
     demoMode:'데모 모드(더미 데이터로 표시 확인)', demoReal:'실데이터', demoDelay:'지연', demoSuspend:'운행 중단', demoNormal:'전선 평상', demoQuake:'지진',
     quakeAuto:'지진 정보 자동 표시(간토・진도 3 이상)', unannShow:'철도 회사가 발표하지 않은 지연도 표시',
-    unannShowNote:'열차 위치 데이터만으로 판정한 지연(원인은 「○○ 미발표」. 위치 데이터를 공개하는 회사만)',
+    unannShowNote:'열차 위치 데이터만으로 판정한 지연(원인은 「공식 미발표」. 위치 데이터를 공개하는 회사만)',
     boardLangs:'역 표시 언어(하단・상단은 항상 일본어)', boardLangsNote:'켜진 언어가 순서대로 바뀝니다. ▲▼로 순서 변경', mt:'기계 번역', moveUp:'위로', moveDown:'아래로',
     aiCause:'AI 번역으로 원인 문장 보완', aiCauseNote:'사전에 없는 안내문만 하단 언어로 AI가 번역(오역 가능성 있음・「AI」로 표시)',
     aiAddLang:'좋아하는 언어 추가(AI)', langName:'언어명', add:'추가', aiAddNote:'고정 문구를 AI가 한꺼번에 번역해 이 기기에 저장합니다',
@@ -362,7 +362,7 @@ const U3 = {
     helpCand:'候補の見方', helpCandBody:'各候補には所要時間・発着時刻の目安・料金・使う路線・乗換回数が出ます。料金が計算できる候補の中でいちばん安いものに「最安」が付きます。料金データがない候補はその旨を表示します。候補をタップすると、途中駅や乗換えの詳しい表示が出ます。',
     helpLang:'言語とテーマ', helpLangBody:'言語は設定またはメニューから日本語・English・中文・한국어に切り替えられます。画面の明るさ（自動／ライト／ダーク）も設定で変えられます。',
     helpSrc:'データ出典', helpSrcBody:'運行情報・駅・路線などのデータは公共交通オープンデータセンター（ODPT）等を利用しています。天気は気象庁、運賃の計算にはきっぷナビのデータを利用しています。',
-    helpEst:'料金・時刻は目安です', helpEstBody:'所要時間と到着時刻は駅数などからの目安で、急行・直通運転は考慮していません。料金も計算できる範囲の目安です。実際の運行・料金は各社の案内でご確認ください。',
+    helpEst:'料金・時刻は目安です', helpEstBody:'所要時間と到着時刻は時刻表の停車パターン（快速・急行・直通を含む）からの目安で、列車によって停車駅が違う場合があります。有料ライナー・特急は通常候補に入れていません。料金も計算できる範囲の目安です。実際の運行・料金は各社の案内でご確認ください。',
     helpDelay:'遅延表示の意味', helpDelayBody:'「遅延の可能性あり」は、リアルタイムの列車位置などと静的なデータ（時刻表・通常の運行）の差から遅れが見込まれる場合の表示です。鉄道会社が発表していない遅延も含むため、断定ではなく可能性として表示しています。' },
   en: { candTitle:'Route options ({0})', candTap:'Tap for details', cheapest:'Cheapest', fareNoData:'No fare data', icFare:'IC ¥{0}', ticketFare:'Ticket ¥{0}',
     delayMaybe:'Possible delay', delayMaybeLine:'Possible delay on {0}', transfersN:'{0} transfers', direct:'No transfers', help:'Help',
@@ -370,7 +370,7 @@ const U3 = {
     helpCand:'Reading the options', helpCandBody:'Each option shows duration, estimated departure/arrival, fare, lines used and transfers. The cheapest among options with fare data is marked. Options without fare data say so. Tap an option for intermediate stops and transfer details.',
     helpLang:'Language & theme', helpLangBody:'Switch language (Japanese / English / Chinese / Korean) in Settings or the menu. Screen brightness (Auto / Light / Dark) is also in Settings.',
     helpSrc:'Data sources', helpSrcBody:'Service, station and line data use the Public Transportation Open Data Center (ODPT) and others. Weather is from the Japan Meteorological Agency; fare calculation uses Kippu Navi data.',
-    helpEst:'Fares & times are estimates', helpEstBody:'Duration and arrival are estimated from the number of stops; express and through services are not considered. Fares are estimates where calculable. Please check operator information for actual services and fares.',
+    helpEst:'Fares & times are estimates', helpEstBody:'Duration and arrival are estimated from timetable stopping patterns (including express and through services); stops may differ by train. Paid liners and limited expresses are not included in normal options. Fares are estimates where calculable. Please check operator information for actual services and fares.',
     helpDelay:'About delay notices', helpDelayBody:'"Possible delay" means a delay is expected from differences between real-time train positions and static data (timetables / normal operation). It includes delays not announced by operators, so it is shown as a possibility, not a certainty.' },
   zh: { candTitle:'路线候选（{0}条）', candTap:'点击查看详情', cheapest:'最便宜', fareNoData:'无票价数据', icFare:'IC {0}日元', ticketFare:'车票 {0}日元',
     delayMaybe:'可能延误', delayMaybeLine:'{0}可能延误', transfersN:'换乘{0}次', direct:'无需换乘', help:'帮助',
@@ -378,7 +378,7 @@ const U3 = {
     helpCand:'候选的看法', helpCandBody:'每条候选显示所需时间、出发/到达估算、票价、使用线路和换乘次数。有票价数据的候选中最便宜的会标为「最便宜」，无票价数据的会注明。点击候选可看中间站和换乘详情。',
     helpLang:'语言与主题', helpLangBody:'可在设置或菜单中切换日语・English・中文・한국어。画面明暗（自动／浅色／深色）也在设置中更改。',
     helpSrc:'数据来源', helpSrcBody:'运行信息・车站・线路等数据使用公共交通开放数据中心（ODPT）等。天气来自日本气象厅，票价计算使用きっぷナビ的数据。',
-    helpEst:'票价・时间为估算', helpEstBody:'所需时间和到达时刻按站数等估算，不考虑快车和直通运行。票价也是可计算范围内的估算。实际运行和票价请以各公司公告为准。',
+    helpEst:'票价・时间为估算', helpEstBody:'所需时间和到达时刻根据时刻表停靠模式（含快车与直通列车）估算，不同列车停靠站可能不同。收费列车与特急不纳入普通候选。票价也是可计算范围内的估算。实际运行和票价请以各公司公告为准。',
     helpDelay:'延误显示的含义', helpDelayBody:'「可能延误」表示根据实时列车位置等与静态数据（时刻表・通常运行）的差异预计会有延误。包含铁路公司未发布的延误，因此只显示为可能性而非确定。' },
   ko: { candTitle:'경로 후보({0}건)', candTap:'탭하면 상세 표시', cheapest:'최저가', fareNoData:'요금 데이터 없음', icFare:'IC {0}엔', ticketFare:'승차권 {0}엔',
     delayMaybe:'지연 가능성 있음', delayMaybeLine:'{0}은(는) 지연 가능성 있음', transfersN:'환승 {0}회', direct:'환승 없음', help:'도움말',
@@ -386,7 +386,7 @@ const U3 = {
     helpCand:'후보 보는 법', helpCandBody:'각 후보에는 소요 시간, 출발/도착 추정, 요금, 이용 노선, 환승 횟수가 표시됩니다. 요금 데이터가 있는 후보 중 가장 저렴한 것에 「최저가」가 붙고, 데이터가 없는 후보는 그 사실을 표시합니다. 후보를 탭하면 중간역과 환승 상세가 나옵니다.',
     helpLang:'언어와 테마', helpLangBody:'언어는 설정 또는 메뉴에서 일본어・English・中文・한국어로 바꿀 수 있습니다. 화면 밝기(자동/라이트/다크)도 설정에서 변경합니다.',
     helpSrc:'데이터 출처', helpSrcBody:'운행 정보・역・노선 등의 데이터는 공공교통 오픈데이터센터(ODPT) 등을 이용합니다. 날씨는 일본 기상청, 요금 계산에는 킷푸나비 데이터를 이용합니다.',
-    helpEst:'요금・시간은 추정입니다', helpEstBody:'소요 시간과 도착 시각은 역 수 등을 기준으로 한 추정이며 급행·직통 운행은 고려하지 않습니다. 요금도 계산 가능한 범위의 추정입니다. 실제 운행・요금은 각 회사 안내를 확인해 주세요.',
+    helpEst:'요금・시간은 추정입니다', helpEstBody:'소요 시간과 도착 시각은 시간표 정차 패턴(급행·직통 포함) 기준의 추정이며 열차마다 정차역이 다를 수 있습니다. 유료 라이너·특급은 일반 후보에 넣지 않습니다. 요금도 계산 가능한 범위의 추정입니다. 실제 운행・요금은 각 회사 안내를 확인해 주세요.',
     helpDelay:'지연 표시의 의미', helpDelayBody:'「지연 가능성 있음」은 실시간 열차 위치 등과 정적 데이터(시간표・통상 운행)의 차이로 지연이 예상될 때의 표시입니다. 철도 회사가 발표하지 않은 지연도 포함하므로 단정이 아닌 가능성으로 표시합니다.' },
 };
 for (const k of Object.keys(U3)) Object.assign(U[k], U3[k]);
@@ -814,9 +814,8 @@ const unann = id => !!S.data?.lines?.[id]?.u;
 // 列車の位置データだけで遅れが分かったとき(会社の発表はまだ無い)は、「遅延」ではなく「一部列車遅延」と表示する
 const PARTIAL = { ja: '一部列車遅延', en: 'Some trains delayed', ko: '일부 열차 지연', zh: '部分列车延误', 'zh-tw': '部分列車延誤', easy: 'いちぶの でんしゃが おくれています' };
 const stLabel = (lang, st, id) => (st === 'delay' && id && unann(id) && PARTIAL[lang]) || statusLabel(lang, st);
-const coWord = (id, lang) => { const l = LINE_BY_ID[id]; return l.co === 'jre' ? 'JR' : companyName(l, lang === 'ja' ? 'ja' : 'en'); };   // 列車位置からの判定のみ(JR未発表)
 const causeIn = (id, lang) => {
-  if (unann(id)) { const m = { ja: 'JR未発表', en: 'Not announced by JR yet', ko: 'JR 미발표', zh: 'JR尚未发布', 'zh-tw': 'JR尚未發布', mn: 'JR зарлаагүй', az: 'JR elan etməyib', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.unann])) }[lang] || ''; return LINE_BY_ID[id].co === 'jre' ? m : m.replace(/JR/g, coWord(id, lang)); }
+  if (unann(id)) { return { ja: '公式未発表', en: 'Not officially announced yet', ko: '공식 미발표', zh: '官方尚未发布', 'zh-tw': '官方尚未發布', mn: 'Албан ёсоор зарлаагүй', az: 'Rəsmi elan edilməyib', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.unann])) }[lang] || ''; }   // 列車位置からの判定のみ(公式未発表)
   const ja = noteOf(id, 'ja');
   if (lang === 'ja') {
     if (!ja) return '';
@@ -1625,8 +1624,19 @@ function fareInfoTotal(routes) {
   if (fis.some(x => !x)) return null;
   return { ticket: fis.reduce((a, x) => a + x.ticket, 0), ic: fis.every(x => x.ic != null) ? fis.reduce((a, x) => a + x.ic, 0) : null };
 }
-const chipsOf = r => r.segs.map(sg => { const l = LINE_BY_ID[sg.line];
-    return `<span class="rtchip-st">${esc(stName(sg.from))}</span><span class="rtchip-arrow" aria-hidden="true">›</span>${lineChip(l)}`; }).join('<span class="rtchip-arrow" aria-hidden="true">›</span>')
+// 青梅特快は中央線区間では中央特快と同じ停車、青梅線区間では各駅停車と同じ停車のため、
+// 区間単独では中央特快/各駅停車が選ばれる。立川直通の経路では両区間とも青梅特快と表示する。
+const segTypeOf = (r, i) => {
+  const sg = r.segs[i], ty = segInfo(sg)?.type;
+  const pair = [sg.line, r.segs[i - 1]?.line, r.segs[i + 1]?.line];
+  if ((sg.line === 'jr-chuo-rapid' || sg.line === 'jr-ome')
+    && pair.includes('jr-chuo-rapid') && pair.includes('jr-ome')
+    && (throughAt(r, i) || throughAt(r, i + 1))
+    && ['中央特快', '青梅特快', '各駅停車'].includes(ty)) return '青梅特快';
+  return ty;
+};
+const chipsOf = r => r.segs.map((sg, i) => { const l = LINE_BY_ID[sg.line], ty = segTypeOf(r, i);
+    return `<span class="rtchip-st">${esc(stName(sg.from))}</span><span class="rtchip-arrow" aria-hidden="true">›</span>${lineChip(l)}${ty ? `<span class="rtchip-type">${esc(ty)}</span>` : ''}`; }).join('<span class="rtchip-arrow" aria-hidden="true">›</span>')
     + `<span class="rtchip-arrow" aria-hidden="true">›</span><span class="rtchip-st">${esc(stName(r.segs.at(-1).to))}</span>`;
 const waitText = w => w >= 60 ? uf('waitHM', Math.floor(w / 60), w % 60) : uf('waitM', w);
 // 次の電車まで30分超待つ候補は、その旨を明示する(並びも到着時刻順で下がる)
@@ -1639,7 +1649,7 @@ function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
   const fi = viaInfo ? viaInfo.fare : fareInfo(r), fv = fi ? (fi.ic ?? fi.ticket) : null;
   const fareTxt = fi ? `${fi.ic != null ? uf('icFare', fi.ic) : uf('ticketFare', fi.ticket)}${fi.ic != null && fi.ticket != null ? ` ・ ${uf('ticketFare', fi.ticket)}` : ''}` : u('fareNoData');
   const dep = viaInfo ? viaInfo.dep : plan.t0;
-  const transfers = viaInfo ? viaInfo.transfers : r.transfers;
+  const transfers = viaInfo ? viaInfo.transfers : effTransfers(r);
   const xferTotal = viaInfo ? viaInfo.routes.reduce((a, x) => a + transferMins(x), 0) : transferMins(r);
   const bad = viaInfo ? viaInfo.bad : delayLinesOf(r);
   const warn = bad.length ? `<span class="rtcand-warn">⚠ ${bad.map(id => statusOf(id) === 'suspended' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('suspended'))}` : esc(uf('delayMaybeLine', lname(LINE_BY_ID[id])))).join(' / ')}</span>` : '';
@@ -1716,14 +1726,44 @@ function walkRowHtml(w, mins) {
 }
 // 乗り換え時間の内訳: 徒歩分 + 待ち分(rtWait)。表示の合計はこの2つの和にそろえる。
 // 徒歩連絡データが無くても駅名が変わる乗換えは徒歩分を推定で数える(waitAtと同じ前提)。
+// 直通運転のある路線境界(会社・路線を跨いでも乗り換えなしで通る)。
+// 種別によって直通しないもの(東上線快速急行は池袋止まり等)は deny で除く。
+// 一覧に無い境界は通常の乗り換えとして扱う(直通と断定しない)。
+const THROUGH = [
+  ['tobu-tojo', 'tm-yurakucho', '和光市', /快速急行|Fライナー|川越特急|TJライナー/],
+  ['tobu-tojo', 'tm-fukutoshin', '和光市', /準急|川越特急|TJライナー/],
+  ['seibu-ikebukuro', 'tm-yurakucho', '小竹向原'], ['seibu-ikebukuro', 'tm-fukutoshin', '小竹向原'],
+  ['tokyu-toyoko', 'tm-fukutoshin', '渋谷'], ['tokyu-denentoshi', 'tm-hanzomon', '渋谷'],
+  ['tokyu-meguro', 'tm-namboku', '目黒'], ['tokyu-meguro', 'toei-mita', '目黒'],
+  ['jr-chuo-sobu', 'tm-tozai', '中野'], ['jr-chuo-sobu', 'tm-tozai', '西船橋'],
+  ['keio-main', 'toei-shinjuku', '新宿'], ['keio-new', 'toei-shinjuku', '新宿'],
+  ['odakyu-odawara', 'tm-chiyoda', '代々木上原'],
+  ['keisei-oshiage', 'toei-asakusa', '押上'], ['tobu-isesaki', 'tm-hanzomon', '押上'],
+  ['jr-keihin-tohoku', 'jr-negishi', '横浜'], ['jr-chuo-rapid', 'jr-ome', '立川'],
+  ['sotetsu-main', 'jr-saikyo', '羽沢横浜国大'], ['sotetsu-shinyokohama', 'tokyu-shinyokohama', '新横浜'],
+  ['toei-asakusa', 'keikyu-main', '泉岳寺'], ['keikyu-main', 'keikyu-airport', '京急蒲田'],
+  ['jr-yokosuka', 'jr-sobu-rapid', '東京'], ['jr-joban-rapid', 'jr-ueno-tokyo', '上野'],
+];
+function throughAt(r, i) {
+  if (!i || r.segs[i]?.walkBefore) return false;
+  const a = r.segs[i - 1], b = r.segs[i];
+  if (stNorm(a.to) !== stNorm(b.from)) return false;
+  const hit = THROUGH.find(([x, y, st]) => stNorm(st) === stNorm(b.from)
+    && ((x === a.line && y === b.line) || (x === b.line && y === a.line)));
+  if (!hit) return false;
+  const deny = hit[3], ty = segInfo(a)?.type || segInfo(b)?.type;
+  return !(deny && ty && deny.test(ty));
+}
+const effTransfers = r => Math.max(0, r.transfers - r.segs.filter((_, i) => throughAt(r, i)).length);
 function transferInfo(r, i) {
+  if (throughAt(r, i)) return { walk: 0, wait: 0, total: 0, through: true };
   const wb = r.segs[i]?.walkBefore;
   const walk = wb ? walkMinsFor(wb)
     : (i && stNorm(r.segs[i - 1].to) !== stNorm(r.segs[i].from) ? (S.rtOpt.mode === 'wheelchair' ? 7 : 4) : 0);
   const wait = i ? rtWait() : 0;
   return { walk, wait, total: walk + wait };
 }
-const transferLabel = info => info.walk
+const transferLabel = info => info.through ? u('throughTrain') : info.walk
   ? uf('transferBreak', info.total, info.walk, info.wait)
   : uf('transferMins', info.total);
 // 経路表示: ジョルダン風・縦1本ライン。途中駅は折りたたみ、乗換駅は大きくグレー表示。
@@ -1759,13 +1799,16 @@ function verticalHtml(r, t0, dm = 0) {
           // 到着時刻 + 乗り換え合計 = 次の路線の発時刻(下の路線行)になる。
           return wb
             ? `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(wb.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span><span class="rtv-wait">${esc(transferLabel(ti))}</span></div>${walkRowHtml(wb, wbMins)}<div class="rtv-row rtv-head">${time(cum + wbMins)}<span class="rtv-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span></div>`
-            : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span><span class="rtxfer">${esc(u('transfer'))}</span><span class="rtv-wait">${esc(transferLabel(ti))}</span></div>`;
+            : `<div class="rtv-row rtv-head">${time(cum)}<span class="rtv-rail xfer-rail"><i class="rtv-node xfer"></i></span><span class="rtv-st big xfer-name">${esc(stName(sg.from))}</span><span class="rtxfer">${esc(ti.through ? u('throughTrain') : u('transfer'))}</span>${ti.through ? '' : `<span class="rtv-wait">${esc(transferLabel(ti))}</span>`}</div>`;
         })();
     cum += i ? waitAt(r, i) : wbMins;
-    const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span>${lineChip(l, 'lg')}<span class="rtstops">${esc(uf('stopsMin', sg.stops, segMin))}</span>${pill(st)}</div>`;
-    const midNames = sg.stations.slice(1, -1);
+    const info = segInfo(sg);
+    const stopNames = info?.stops?.length > 1 ? info.stops : sg.stations;
+    const typeLabel = segTypeOf(r, i) || (info?.skipped > 0 ? u('expressStops') : '');
+    const line = `<div class="rtv-row rtv-line">${time(cum)}<span class="rtv-rail"></span>${lineChip(l, 'lg')}${typeLabel ? `<span class="rtchip-type">${esc(typeLabel)}</span>` : ''}<span class="rtstops">${esc(uf('stopsMin', stopNames.length - 1, segMin))}</span>${pill(st)}</div>`;
+    const midNames = stopNames.slice(1, -1);
     const midRows = midNames.map((n, j) =>
-      `<div class="rtv-row rtv-mid">${time(cum + Math.round(segMin * (j + 1) / sg.stops))}<span class="rtv-rail"><i class="rtv-node mid"></i></span><span class="rtv-st">${esc(stName(n))}</span></div>`).join('');
+      `<div class="rtv-row rtv-mid">${time(cum + Math.round(segMin * (j + 1) / Math.max(1, stopNames.length - 1)))}<span class="rtv-rail"><i class="rtv-node mid"></i></span><span class="rtv-st">${esc(stName(n))}</span></div>`).join('');
     const mids = midNames.length
       ? `<details class="rtv-mids"><summary class="rtv-row rtv-fold" aria-label="${esc(uf('midAria', midNames.length))}"><span class="rtv-time"></span><span class="rtv-rail"><i class="rtv-node fold"></i></span><span class="rtv-fold-label"><span class="rtv-fold-show">${esc(uf('showMid', midNames.length))}</span><span class="rtv-fold-hide">${esc(u('hideMid'))}</span><small>${esc(stName(midNames[0]))}${midNames.length > 1 ? `〜${esc(stName(midNames.at(-1)))}` : ''}</small></span><span class="rtv-chev" aria-hidden="true"></span></summary>${midRows}</details>`
       : '';
@@ -1785,12 +1828,13 @@ let durModel = null, segTimesData = null, jrKmData = null;
 function refreshDuration() {
   durModel = createDuration({ net: S.net, tt, segTimes: segTimesData, jrKm: jrKmData });
 }
+const segInfo = sg => durModel ? durModel.segMinutes(sg) : null;
 const segMinutes = sg => durModel ? durModel.segMinutes(sg).mins : sg.stops * minPerStop(sg.line);
 // 乗換え待ち。徒歩連絡(北朝霞⇔朝霞台など駅名が変わる乗換え)は歩行分を上乗せする。
 // 表示する乗り換え合計(transferInfo)と時刻計算を一致させるため、徒歩分は丸めて数える。
 const waitAt = (r, i) => transferInfo(r, i).total;
 const transferMins = r => r.segs.reduce((a, sg, i) => a + (i ? waitAt(r, i) : 0), 0);
-const estMin = r => durModel ? durModel.routeMinutes(r, rtWait(), { wheelchair: S.rtOpt.mode === 'wheelchair' }).mins
+const estMin = r => durModel ? durModel.routeMinutes(r, (rr, i) => throughAt(rr, i) ? 0 : rtWait(), { wheelchair: S.rtOpt.mode === 'wheelchair' }).mins
   : Math.round(r.segs.reduce((a, sg) => a + sg.stops * minPerStop(sg.line), 0) + transferMins(r));
 function delayNote(r) {
   const ds = r.segs.map(s => ({ id: s.line, st: statusOf(s.line), d: S.data?.lines?.[s.line] })).filter(x => x.st === 'delay' || x.st === 'suspended');
@@ -1814,7 +1858,7 @@ const rtSummary = (r, m, dm, plan) => `
         ${plan.t0 != null ? `<div class="rttimes"><b>${hm(plan.t0)}</b>${esc(u('depSuffix'))}<span class="rtarrow" aria-hidden="true">→</span><b>${hm(plan.t0 + m + dm)}</b>${esc(u('arrSuffix'))}<small>(${esc(uf('arrEst', plan.label))})</small></div>`
           : `<div class="rttimes rttimes-none">${esc(u('noDepText'))}<small>${esc(u('durationOnly'))}</small></div>`}
         ${longWaitHtml(plan)}
-        <div class="rtmeta">${esc(uf('stopsTransfers', r.stops, r.transfers))}${dm ? ` ・ <span class="rtdelay">${esc(uf('delayIncl', m + dm))}</span>` : ''}</div>
+        <div class="rtmeta">${esc(uf('stopsTransfers', r.stops, effTransfers(r)))}${dm ? ` ・ <span class="rtdelay">${esc(uf('delayIncl', m + dm))}</span>` : ''}</div>
         ${fareHtml(r)}${nextTrains(r, plan.t0)}
       </div>
     </div>`;
@@ -1923,7 +1967,7 @@ function renderRtOut() {
     return { via, routes, legMins, stayUsed, dep, legStarts,
       totalMins: legMins[0] + stayUsed + legMins[1],
       dm: routes.reduce((a, r) => a + delayMin(r), 0),
-      transfers: routes.reduce((a, r) => a + r.transfers, 0),
+      transfers: routes.reduce((a, r) => a + effTransfers(r), 0),
       fare: fareInfoTotal(routes),
       bad: [...new Set(routes.flatMap(delayLinesOf))] };
   };
@@ -2005,10 +2049,18 @@ function nextTrainList(r, base) {
     if (sg.line === 'jr-musashino' && j > i && idx('jr-musashino', sg.stations.at(-1)) <= idx('jr-musashino', '西船橋')) { const k = idx('jr-keiyo-nishifuna', dn); return k >= 0 && k < idx('jr-keiyo-nishifuna', '西船橋'); }
     return false;
   };
-  for (const [dn, c, enc] of rows) {
-    if (c !== cal) continue; const k = order.indexOf(stNorm(dn));
+  const pats = segTimesData?.pat?.[sg.line]?.[cal];
+  for (const [dn, c, enc, ty0, paid] of rows) {
+    if (c !== cal || paid) continue; // 有料ライナー・特急は通常候補の次の電車に入れない
+    if (sg.line === 'jr-keiyo' && ty0 === '通勤快速') continue; // 2024-03-16廃止。古いデータに残っても出さない
+    const ty = ty0 === '通勤特快' ? '通勤特別快速' : ty0; // JR公式の種別名
+    const k = order.indexOf(stNorm(dn));
     if (!loop && !((k >= 0 && i >= 0 && j >= 0 && (j > i) === (k > i)) || throughOk(dn))) continue;
-    let m = 0; for (const d of enc.split(',').map(Number)) { m += d; if (m >= base) out.push([m, dn]); }
+    // 種別の停車パターンが分かっていて、この区間の両端に停まらない種別は除く
+    // (例: 土休日の中央線快速は高円寺を通過するので高円寺発の候補に出さない)
+    if (ty && pats?.some(p => p.t === ty)
+      && !pats.some(p => p.t === ty && p.stops.map(stNorm).includes(stNorm(sg.from)) && p.stops.map(stNorm).includes(stNorm(sg.to)))) continue;
+    let m = 0; for (const d of enc.split(',').map(Number)) { m += d; if (m >= base) out.push([m, dn, ty || '']); }
   }
   out.sort((a, b) => a[0] - b[0]);
   return out.length ? { list: out.slice(0, 3), cal, station: sg.stations[0] } : null;
@@ -2017,7 +2069,7 @@ function nextTrains(r, baseIn = null) {
   const now = new Date();
   const base = baseIn != null ? baseIn : now.getHours() * 60 + now.getMinutes();
   const nx = nextTrainList(r, base); if (!nx) return '';
-  return `<p class="rtinfo rtnext"><span class="rtinfo-label">${esc(u('nextTrain'))}</span><span class="rtnext-list">${nx.list.map(([m, d]) => `<span class="rtnext-chip"><b>${hm(m)}</b> ${esc(uf('boundFor', stName(d)))}</span>`).join('')}</span><small>${esc(uf('depFrom', stName(nx.station)))}・${esc(uf('diaNote', nx.cal === 'w' ? u('weekday') : u('holiday')))}</small></p>`;
+  return `<p class="rtinfo rtnext"><span class="rtinfo-label">${esc(u('nextTrain'))}</span><span class="rtnext-list">${nx.list.map(([m, d, ty]) => `<span class="rtnext-chip"><b>${hm(m)}</b> ${ty ? `${esc(ty)} ` : ''}${esc(uf('boundFor', stName(d)))}</span>`).join('')}</span><small>${esc(uf('depFrom', stName(nx.station)))}・${esc(uf('diaNote', nx.cal === 'w' ? u('weekday') : u('holiday')))}</small></p>`;
 }
 let jrFare = null;
 async function loadFare() {

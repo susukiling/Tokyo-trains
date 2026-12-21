@@ -1,9 +1,16 @@
 // 経路の所要時間モデル。
-// 優先順位: (1) 列車時刻表から作った停車駅ペアの実測時間(segment-times.json)
-//           (2) 駅時刻表の発時刻列を区間両端で突き合わせた時間(同じ行き先の列車が
-//               両端を何分差で発車するか。急行・快速の停車パターンを拾える)
-//           (3) 駅間距離(JR営業キロ / 座標)からの推定
-//           (4) 駅数×路線種別の目安(従来方式、最後の受け皿)
+// 優先順位: (1) 列車時刻表から集計した種別ごとの停車パターン(segment-times.json の pat。
+//               有料ライナー・特急は通常候補に混ぜず、本数が少ない種別は頻度ペナルティで
+//               川越特急・通勤快速のような少数派を代表時間にしない)
+//           (2) 停車駅ペアの実測時間(segment-times.json)。ただし種別をまたいで
+//               最速ペアだけをつなぐと存在しない停車パターンになる(例: 東上線で
+//               川越特急+快速急行+TJライナーの継ぎ接ぎ)ため、通過ペアには
+//               観測本数に応じたペナルティを付けて代表的な速さに寄せる
+//           (3) 駅時刻表の発時刻列を区間両端で突き合わせた時間
+//           (4) 駅間距離(JR営業キロ / 座標)からの推定
+//           (5) 駅数×路線種別の目安(従来方式、最後の受け皿)
+// segMinutes は {mins, source, stops, skipped, type} を返す。stops は実際に停まる駅
+// (通過駅を含まない)、type は種別名が分かる場合だけ(分からなければ null で名乗らない)。
 // 既存の timetable.json は「会社|駅名 -> [行き先, 曜日区分, 発時刻列]」で、
 // 路線・列車種別・到着時刻を持たないため、(2)は行き先を当該路線の先方駅に
 // 限定して他路線の列車の混入を避け、支持率が十分なピークだけ採用する。
@@ -51,7 +58,56 @@ export function createDuration({ net = null, tt = null, segTimes = null, jrKm = 
     const k = `${norm(aRaw)}|${norm(bRaw)}`;
     const v = m[todayCal]?.[k] ?? m[todayCal === 'w' ? 'h' : 'w']?.[k] ?? m[k];
     const mins = Array.isArray(v) ? v[0] : v;
-    return mins > 0 ? mins : null;
+    return mins > 0 ? { mins, count: Array.isArray(v) ? (v[1] || 0) : 0 } : null;
+  };
+  const lineIdx = line => { const o = net?.lines?.[line]; return o ? new Map(o.map((s, i) => [norm(s), i])) : null; };
+  // 種別ごとの停車パターンから、この区間を実際に走る列車の停車駅と時間を取る。
+  // 平日/土休日で停車駅が変わる路線(中央線の高円寺・阿佐ケ谷・西荻窪等)があるため
+  // 曜日区分は混ぜない。pat が無いデータでは null を返し、ペア方式に落とす。
+  const patternTime = (seg, stations) => {
+    const pats = segTimes?.pat?.[seg.line]?.[todayCal];
+    if (!pats?.length) return null;
+    const from = norm(stations[0]), to = norm(stations.at(-1));
+    const segSet = new Set(stations.map(norm));
+    const rawOf = new Map(stations.map(s => [norm(s), s]));
+    let best = null;
+    for (const p of pats) {
+      if (p.paid || !(p.n >= 4) || !Array.isArray(p.stops)) continue; // 有料ライナー・特急は通常候補に入れない
+      if (seg.line === 'jr-keiyo' && p.t === '通勤快速') continue; // 2024-03-16廃止。古いデータに残っても出さない
+      const stops = p.stops.map(norm), i = stops.indexOf(from), j = stops.indexOf(to);
+      if (i < 0 || j < 0 || i === j) continue;
+      const sub = i < j ? stops.slice(i, j + 1) : stops.slice(j, i + 1).reverse();
+      if (!sub.every(s => segSet.has(s))) continue; // 区間外の駅に停まるパターンは別経路
+      let mins = 0, ok = true;
+      const segNorm = stations.map(norm);
+      for (let a = 0; a + 1 < sub.length; a++) {
+        const pt = pairTime(seg.line, sub[a], sub[a + 1]);
+        if (pt) { mins += pt.mins; continue; }
+        // パターン停車駅同士のペアが無い場合は、その間の駅ペアを連結して時間を出す
+        // (距離推定の上限で頭打ちになると、川越特急のような少数派が異常に速く見えるため)
+        const ia = segNorm.indexOf(sub[a]), ib = segNorm.indexOf(sub[a + 1]);
+        const lo = Math.min(ia, ib), hi = Math.max(ia, ib);
+        const dp2 = Array(hi - lo + 1).fill(Infinity); dp2[0] = 0;
+        for (let x = lo; x < hi; x++) {
+          if (!isFinite(dp2[x - lo])) continue;
+          for (let y = x + 1; y <= hi; y++) {
+            const q = pairTime(seg.line, stations[ia < ib ? x : hi - (x - lo)], stations[ia < ib ? y : hi - (y - lo)]);
+            if (q) dp2[y - lo] = Math.min(dp2[y - lo], dp2[x - lo] + q.mins);
+            else if (y === x + 1) dp2[y - lo] = Math.min(dp2[y - lo], dp2[x - lo] + edgeEstimate(seg.line, stations[x], stations[y]).mins);
+          }
+        }
+        if (!isFinite(dp2[hi - lo])) { ok = false; break; }
+        mins += dp2[hi - lo];
+      }
+      if (!ok || !(mins > 0)) continue;
+      // 本数が少ない種別(川越特急・通勤快速等)を代表にしない頻度ペナルティ
+      // ペア時間は分単位の中央値で、辺の数だけ切り上げが積もるため少し引く
+      mins = Math.max(1, mins - 0.25 * (sub.length - 1));
+      const score = mins + 60 / p.n;
+      const type = p.t === '通勤特快' ? '通勤特別快速' : (p.t || null); // JR公式の種別名
+      if (!best || score < best.score) best = { score, mins, stops: sub.map(s => rawOf.get(s)), type, patternN: p.n };
+    }
+    return best;
   };
   // 駅時刻表の発時刻列マッチング。行き先が当該路線の先方駅である列車だけを使う。
   const endpointMatch = (line, stations) => {
@@ -92,26 +148,71 @@ export function createDuration({ net = null, tt = null, segTimes = null, jrKm = 
     const key = `${seg.line}|${stations.map(norm).join('>')}`;
     if (cache.has(key)) return cache.get(key);
     const n = stations.length - 1;
-    // dp[k] = [時刻表でない辺の数, 分]。時刻表の辺を優先し、その中で最速を選ぶ
-    const dp = Array.from({ length: n + 1 }, () => [Infinity, Infinity]); dp[0] = [0, 0];
-    const src = Array(n + 1).fill(null);
-    for (let a = 0; a < n; a++) {
-      if (!isFinite(dp[a][1])) continue;
+    // (1) 種別ごとの停車パターンがあればそれを最優先する(存在しない停車を作らない)
+    const pat = patternTime(seg, stations);
+    if (pat) {
+      const out = { mins: pat.mins, source: 'train-pattern', fallbackEdges: 0, edges: n,
+        stops: pat.stops, skipped: stations.length - pat.stops.length, type: pat.type, patternN: pat.patternN };
+      cache.set(key, out);
+      return out;
+    }
+    // (2) 停車駅ペアのDP。通過ペア(途中駅を飛ばす辺)には観測本数に応じた
+    // ペナルティを付け、少数派の最速ペアの継ぎ接ぎで非現実的に速くならないようにする。
+    // 表示する分はペナルティを除いた実測の合計。
+    const idx = lineIdx(seg.line);
+    const skipPenalty = (aRaw, bRaw, count) => {
+      if (!idx) return 0;
+      const ia = idx.get(norm(aRaw)), ib = idx.get(norm(bRaw));
+      if (ia == null || ib == null) return 0;
+      const gap = Math.abs(ib - ia) - 1; // 通過する駅数
+      if (gap <= 0) return 0;
+      const rarity = count >= 20 ? 0 : count >= 10 ? 3 : count >= 5 ? 8 : 14;
+      return rarity + Math.max(0, gap - 4);
+    };
+    // dp[k][s] = [時刻表でない辺の数, 選択コスト, 実測分]。s=1 は通過辺を使った状態。
+    // 少数派ペナルティは通過辺ごとに積むと、京葉線快速のように通過辺が多い種別が
+    // 不利になり、快速+各停の継ぎ接ぎ(存在しない停車)になるため、最初の通過辺で
+    // 一度だけ数え、2つ目以降は1/4に抑える。
+    const dp = Array.from({ length: n + 1 }, () => [[Infinity, Infinity, Infinity], [Infinity, Infinity, Infinity]]);
+    dp[0][0] = [0, 0, 0];
+    const src = Array.from({ length: n + 1 }, () => [null, null]);
+    const pre = Array.from({ length: n + 1 }, () => [null, null]); // [前の駅index, 前の状態]
+    const gapOf = (a, b) => {
+      if (!idx) return b - a - 1;
+      const ia = idx.get(norm(stations[a])), ib = idx.get(norm(stations[b]));
+      return ia == null || ib == null ? b - a - 1 : Math.abs(ib - ia) - 1;
+    };
+    for (let a = 0; a < n; a++) for (let s = 0; s < 2; s++) {
+      if (!isFinite(dp[a][s][2])) continue;
       for (let b = a + 1; b <= n; b++) {
         const pt = pairTime(seg.line, stations[a], stations[b]);
+        const ns = s || gapOf(a, b) > 0 ? 1 : 0;
         let cand = null;
-        if (pt != null) cand = [dp[a][0], dp[a][1] + pt, 'train-timetable'];
-        else if (b === a + 1) { const e = edgeEstimate(seg.line, stations[a], stations[b]); cand = [dp[a][0] + 1, dp[a][1] + e.mins, e.source]; }
-        if (cand && (cand[0] < dp[b][0] || (cand[0] === dp[b][0] && cand[1] < dp[b][1]))) { dp[b] = [cand[0], cand[1]]; src[b] = cand[2]; }
+        if (pt != null) {
+          const pen = skipPenalty(stations[a], stations[b], pt.count) * (s ? 0.25 : 1);
+          cand = [dp[a][s][0], dp[a][s][1] + pt.mins + pen, dp[a][s][2] + pt.mins, 'train-timetable'];
+        } else if (b === a + 1) { const e = edgeEstimate(seg.line, stations[a], stations[b]); cand = [dp[a][s][0] + 1, dp[a][s][1] + e.mins, dp[a][s][2] + e.mins, e.source]; }
+        if (cand && (cand[0] < dp[b][ns][0] || (cand[0] === dp[b][ns][0] && cand[1] < dp[b][ns][1]))) {
+          dp[b][ns] = cand.slice(0, 3); src[b][ns] = cand[3]; pre[b][ns] = [a, s];
+        }
       }
     }
-    let out = { mins: dp[n][1], source: dp[n][0] === 0 ? 'train-timetable' : (src[n] || 'stops'), fallbackEdges: dp[n][0], edges: n };
+    const fin = [0, 1].sort((x, y) => dp[n][x][0] - dp[n][y][0] || dp[n][x][1] - dp[n][y][1])[0];
+    const best = dp[n][fin];
+    let stops = null;
+    if (isFinite(best[2])) {
+      const path = []; let k = n, s = fin;
+      for (;;) { path.push(stations[k]); if (k === 0) break; const p = pre[k][s]; if (!p) break; [k, s] = p; }
+      stops = path.reverse();
+    }
+    let out = { mins: isFinite(best[2]) && best[0] === 0 ? Math.max(1, best[2] - 0.25 * Math.max(0, (stops?.length || 1) - 1)) : best[2], source: best[0] === 0 ? 'train-timetable' : (src[n][fin] || 'stops'), fallbackEdges: best[0], edges: n,
+      stops, skipped: stops ? stations.length - stops.length : 0, type: null };
     // 列車時刻表の実測が無い区間は、駅時刻表マッチング(急行パターン込み)を試す
     if (out.fallbackEdges > 0) {
       const em = endpointMatch(seg.line, stations);
-      if (em) out = { ...em, fallbackEdges: 0, edges: n };
+      if (em) out = { ...em, fallbackEdges: 0, edges: n, stops: stations, skipped: 0, type: null };
     }
-    if (!isFinite(out.mins)) out = { mins: n * minPerStop(seg.line), source: 'stops', fallbackEdges: n, edges: n };
+    if (!isFinite(out.mins)) out = { mins: n * minPerStop(seg.line), source: 'stops', fallbackEdges: n, edges: n, stops: stations, skipped: 0, type: null };
     cache.set(key, out);
     return out;
   }
@@ -121,10 +222,11 @@ export function createDuration({ net = null, tt = null, segTimes = null, jrKm = 
   function routeMinutes(r, wait = 5, { wheelchair = false } = {}) {
     let mins = 0; const sources = [];
     const walkMins = w => wheelchair ? (w.wcMins ?? (w.mins != null ? w.mins * 1.6 : 7)) : (w.mins ?? 4);
+    const waitAt = i => typeof wait === 'function' ? wait(r, i) : wait; // 直通区間は待ち0等を呼び側で指定できる
     r.segs.forEach((sg, i) => {
       const s = segMinutes(sg); mins += s.mins; sources.push(s.source);
-      if (sg.walkBefore) { mins += walkMins(sg.walkBefore); if (i) mins += wait; }
-      else if (i) mins += wait + (norm(r.segs[i - 1].to) !== norm(sg.from) ? (wheelchair ? 7 : 4) : 0);
+      if (sg.walkBefore) { mins += walkMins(sg.walkBefore); if (i) mins += waitAt(i); }
+      else if (i) mins += waitAt(i) + (norm(r.segs[i - 1].to) !== norm(sg.from) ? (wheelchair ? 7 : 4) : 0);
     });
     if (r.walkAfter) mins += walkMins(r.walkAfter);
     return { mins: Math.round(mins), sources };

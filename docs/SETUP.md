@@ -23,7 +23,7 @@ Settings > Pages > Source: `Deploy from a branch` / `main` / `/ (root)`。
 5. Firestore > **ルール** タブに `firestore.rules` の中身を貼って「公開」(自分のデータだけ読み書きできる設定)
 6. プロジェクトの設定(歯車) > 全般 > マイアプリ > **</>(ウェブ)** でアプリを登録 > 表示される `apiKey / authDomain / projectId / appId` を `js/firebase-config.js` に貼る
 7. コミットして push。設定画面にログインのボタンが出れば完了
-保存されるもの: `users/{uid}` に `favorites`(お気に入り路線)と `prefs`(駅表示の言語の並び順、JR未発表の遅延を出すか)。
+保存されるもの: `users/{uid}` に `favorites`(お気に入り路線)と `prefs`(駅表示の言語の並び順、公式未発表の遅延を出すか)。
 ※ Web用の設定値は公開されても問題ありません(守っているのは、承認済みドメインとFirestoreルールです)。
 
 ## 3b. Firebase AI Logic(AI翻訳)

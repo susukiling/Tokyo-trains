@@ -133,6 +133,10 @@ export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {}, tr
     // 徒歩時間は Valhalla 事前計算(walking.json)があれば実測、無ければ約4分と推定する。
     for (const w of ix.walk?.get(k) || [])
       for (const o of ix.st.get(w.to) || []) { if (avoid.has(o.line)) continue;
+        // 同名別駅(霞ヶ関=東武と霞ケ関=メトロ等)は徒歩連絡ペアの駅名が正規化で
+        // 衝突し、遠く離れた同名駅へワープしてしまう。両端の実座標が離れていれば使わない。
+        const wa = ix.rawCoords?.get(here.raw), wb = ix.rawCoords?.get(o.raw);
+        if (wa && wb && distKm(wa, wb) > 2.5) continue;
         push(w.to, o.line, d + transfer + (w.mins ?? 4) / 2.2 + (penalty[o.line] || 0), id); }
   }
   return null;

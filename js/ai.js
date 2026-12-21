@@ -56,7 +56,7 @@ async function flush() {
 export const SRC = {
   S: { normal: 'Operating normally', delay: 'Delayed', suspended: 'Service suspended', resumed: 'Service resumed', other: 'Notice', unknown: 'No information' },
   B: { status: 'Status', title: 'Train Status', cause: 'Cause', allNormal: 'All lines are running normally.', noCause: "Please check the operator's announcements for details." },
-  all: 'All lines', unann: 'Not announced by JR yet', cnt: 'Delayed trains: {n} (up to about {m} min)',
+  all: 'All lines', unann: 'Not officially announced yet', cnt: 'Delayed trains: {n} (up to about {m} min)',
 };
 export async function buildDict(name, causesEn) {
   const src = { ...SRC, causes: causesEn };
