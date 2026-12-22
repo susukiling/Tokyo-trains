@@ -789,3 +789,9 @@ body[data-page="home"] { background: var(--aurora-base); }
 .wxbar{flex:0 0 auto;width:44px;text-align:center}
 .wxbar i{display:block;width:18px;margin:0 auto;background:#2b7fff;border-radius:3px 3px 0 0;min-height:2px}
 .wxbar small{font-size:10px;opacity:.75}
+
+/* 振替輸送: 同一内容の路線を集約し、区間一覧を■ごとに小さい文字で並べる */
+.newsl li.furili{flex-direction:column;align-items:stretch;gap:6px}
+.furih{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.furih small{color:#444;font-size:.62em;line-height:1.35}
+.furisec{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:3px 18px;font-size:.66em;line-height:1.45;color:#1b1b1b}
+.newsl .furisec li{display:block;background:none;padding:0;border-radius:0;font-size:inherit!important;line-height:1.45}
