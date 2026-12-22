@@ -762,21 +762,39 @@ function newsItems() {
 // 振替輸送: 運行情報の文章に「振替輸送」とある路線(自動) + リモコンで手動指定した路線
 const FURI_RE = /振替輸送|振り替え輸送|振替乗車/;
 S.furi = (() => { try { return JSON.parse(localStorage.getItem('bfuri') || '[]'); } catch { return []; } })();
+// 本文から振替区間を取り出す。【振替区間】■…■… の一覧があればそれを、無ければ具体的な一文を。
+// 「下記の区間で実施しています」「振替輸送を実施しています」だけの宙ぶらりんな文は出さず furiDoing に寄せる
+function furiExtract(t) {
+  const body = (t || '').replace(/\u3000/g, ' ');
+  const m = body.match(/【振替区間】([\s\S]*)$/) || (body.includes('■') ? [null, body.slice(body.indexOf('■'))] : null);
+  if (m) {
+    const sections = m[1].split('■').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (sections.length) return { sections, text: '' };
+  }
+  const sent = (body.split(/(?<=。)/).find(x => FURI_RE.test(x)) || '').trim();
+  if (!sent || /下記|以下|次の区間|下の区間/.test(sent) || /^(?:[^、。]{0,20}では、?)?振替(輸送|乗車)を実施しています。?$/.test(sent)) return { sections: [], text: '' };
+  return { sections: [], text: sent };
+}
 function furiItems() {
-  const out = [];
+  const groups = new Map();
   for (const l of LINES) {
     if (S.boardGroup !== 'all' && l.grp !== S.boardGroup) continue;
     const t = noteOf(l.id, 'ja'), auto = FURI_RE.test(t || ''), man = S.furi.includes(l.id);
     if (!auto && !man) continue;
-    const sent = (t || '').split(/(?<=。)/).find(x => FURI_RE.test(x));
-    out.push({ id: l.id, l, text: auto && sent ? sent.trim() : uf('furiDoing', lname(l)), man });
+    const ex = auto ? furiExtract(t) : { sections: [], text: '' };
+    const text = ex.text || (ex.sections.length ? '' : uf('furiDoing', lname(l)));
+    const key = ex.sections.length ? 's:' + ex.sections.join('|') : 't:' + text;
+    if (!groups.has(key)) groups.set(key, { l, lines: [], text, sections: ex.sections, man: false });
+    const g = groups.get(key); g.lines.push(l); g.man = g.man || man;
   }
-  return out;
+  return [...groups.values()];
 }
-const furiTick = () => furiItems().map(f => `＜${esc(f.l.ja)}振替輸送＞ ${esc(f.text)}`);
+const furiLabel = f => f.lines.length > 1 && f.lines.every(l => l.co === f.l.co) ? `${coName(f.l)}各線` : f.lines.map(l => lname(l)).join('・');
+const furiTick = () => furiItems().map(f => `＜${esc(furiLabel(f))}振替輸送＞ ${esc(f.sections.length ? '振替区間: ' + f.sections.map(x => '■' + x).join(' ') : f.text)}`);
 function furiPage() {
   const it = furiItems().slice(0, 6);
-  return `<div class="pnl wxd"><div class="pbody"><small class="psec">${esc(u('furiTitle'))}</small><ul class="newsl">${it.map(f => `<li class="warn"><b>${esc(lname(f.l))}</b><span>${esc(f.text)}</span></li>`).join('')}</ul><small class="src">${esc(u('furiSrc'))}${it.some(f => f.man) ? esc(u('furiSrcStaff')) : ''}</small></div></div>`;
+  const row = f => `<li class="warn furili"><div class="furih"><b>${esc(furiLabel(f))}</b>${f.lines.length > 1 ? `<small>${esc(f.lines.map(l => lname(l)).join('・'))}</small>` : ''}</div>${f.sections.length ? `<ul class="furisec">${f.sections.map(x => `<li>■${esc(x)}</li>`).join('')}</ul>` : `<span>${esc(f.text)}</span>`}</li>`;
+  return `<div class="pnl wxd"><div class="pbody"><small class="psec">${esc(u('furiTitle'))}</small><ul class="newsl">${it.map(row).join('')}</ul><small class="src">${esc(u('furiSrc'))}${it.some(f => f.man) ? esc(u('furiSrcStaff')) : ''}</small></div></div>`;
 }
 const newsTick = () => newsItems().filter(n => !n.ai).map(n => n.cls === 'bad' ? `＜<em class="tk-bad">${esc(n.tag)}</em>＞ ${esc(n.text)}` : `＜${esc(n.tag)}＞ ${esc(n.text)}`);
 // 下の流れる文章(HTML)。＜＞の中の状態の文字だけを色付けする: 運転見合わせは赤の点滅、遅延は橙(点滅なし)
