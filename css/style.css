@@ -236,6 +236,7 @@ body[data-page="home"] { background: var(--aurora-base); }
 @keyframes marquee { to { transform: translateX(-100%); } }
 .bprog { position: absolute; left: 0; top: 0; height: 3px; background: #3ddc84; width: 0; } .bprog.run { animation: prog 9s linear forwards; } @keyframes prog { to { width: 100%; } }
 .board.pseudo { position: fixed; inset: 0; z-index: 9999; }
+.board { position: relative; } .fsclose { display: none; } .board.fs .fsclose { display: grid; place-items: center; position: absolute; top: max(env(safe-area-inset-top, 0px), 12px); right: 12px; z-index: 10000; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; cursor: pointer; } .board.fs .fsclose svg { width: 28px; height: 28px; fill: currentColor; }
 .board.fs { border: 0; border-radius: 0; width: 100vw; height: 100vh; grid-template-rows: 1fr 96px; } .board.fs .tick > span { font-size: 56px; }
 
 /* ---- 模式図(JR): カプセル型の駅名 ---- */
