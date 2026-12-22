@@ -25,27 +25,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-const IC = {
-  star:'M12 17.3l-6.2 3.7 1.6-7L2 9.2l7.2-.6L12 2l2.8 6.6 7.2.6-5.4 4.8 1.6 7z',
-  route:'M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z', close:'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
-  home:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
-  train:'M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
-  board:'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z',
-  settings:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
-  heart:'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
-  search:'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
-  play:'M8 5v14l11-7z', pause:'M6 19h4V5H6v14zm8-14v14h4V5h-4z', next:'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z', prev:'M6 6h2v12H6zm3.5 6l8.5 6V6z',
-  sun:'M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.79 1.8 1.41-1.41-1.79-1.79-1.41 1.4z',
-  cast:'M21 3H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11z',
-  bell:'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
-  bellx:'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zM3 3l18 18-1.4 1.4L1.6 4.4z',
-  film:'M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z',
-  pip:'M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98V5c0-1.1-.9-2-2-2zm0 16.01H3V4.98h18v14.03z',
-  full:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
-  help:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z',
-  google:'M21.35 11.1H12v2.9h5.35c-.5 2.4-2.5 3.7-5.35 3.7a5.9 5.9 0 110-11.8c1.5 0 2.8.55 3.8 1.45l2.1-2.1A9 9 0 1012 21c5.2 0 8.6-3.65 8.6-8.8 0-.4-.05-.8-.15-1.1z',
-};
-const icon = (n, cls = '') => IO[n] ? `<svg class="ic ${cls}" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true">${IO[n]}</svg>` : `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IO[n] || ''}"/></svg>`;
 
 // ---------- 状態 ----------
 const S = {
@@ -873,27 +853,27 @@ function lineChip(l, cls = '') {
   return `<span class="linechip ${cls}" style="--c:${c};--on-c:${on}">${svg ? `<span class="psym">${svg}</span>` : ''}<span class="linechip-name">${esc(lname(l))}</span></span>`;
 }
 const logo = (co, id) => { const svg = symbolSvg(id); return svg ? `<span class="psym">${svg}</span>` : `<span class="plogo"><b>${esc((companyLabel(co, S.lang === 'ja' ? 'ja' : S.lang) || '?')[0])}</b></span>`; };
-const PIC = {
-  delay: '<svg viewBox="0 0 48 48"><path d="M24 4 L46 43 H2 Z" fill="#ff7a00" stroke="#ff7a00" stroke-width="3" stroke-linejoin="round"/><path d="M24 16 L35 36 H13 Z" fill="#fff"/></svg>',
-  suspended: '<svg viewBox="0 0 48 48"><path d="M8 8 L40 40 M40 8 L8 40" stroke="#e60012" stroke-width="9" stroke-linecap="butt" fill="none"/></svg>',
-  normal: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#2e9e5b" stroke-width="7"/></svg>'
+const PIC = { // Material Icons: warning / cancel / check_circle / radio_button_unchecked
+  delay: '<svg viewBox="0 0 24 24"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z" fill="#ff7a00"/></svg>',
+  suspended: '<svg viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8m3.59-13L12 10.59 8.41 7 7 8.41 10.59 12 7 15.59 8.41 17 12 13.41 15.59 17 17 15.59 13.41 12 17 8.41z" fill="#e60012"/></svg>',
+  normal: '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8m4.59-12.42L10 14.17l-2.59-2.58L6 13l4 4 8-8z" fill="#2e9e5b"/></svg>'
 };
-PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.unknown = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#999" stroke-width="7"/></svg>';
+PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.unknown = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" fill="#999"/></svg>';
 // 平常運転の路線を会社ごとに(路線記号+会社名)並べる。区分で絞り込み
-const WX_ICON = {
-  1: '<circle cx="24" cy="24" r="10" fill="#ff9f1a"/><g stroke="#ff9f1a" stroke-width="3" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M10 38l4-4M34 14l4-4"/></g>',
-  2: '<path d="M14 36a9 9 0 1 1 3-17.5A11 11 0 0 1 38 22a7 7 0 0 1 0 14z" fill="#9aa7b4"/>',
-  3: '<path d="M14 30a9 9 0 1 1 3-17.5A11 11 0 0 1 38 16a7 7 0 0 1 0 14z" fill="#7d8b99"/><g stroke="#2b7fff" stroke-width="3" stroke-linecap="round"><path d="M16 35l-3 7M26 35l-3 7M36 35l-3 7"/></g>',
-  4: '<path d="M14 30a9 9 0 1 1 3-17.5A11 11 0 0 1 38 16a7 7 0 0 1 0 14z" fill="#aab6c2"/><g fill="#5ab0ff"><circle cx="15" cy="38" r="3"/><circle cx="25" cy="42" r="3"/><circle cx="35" cy="38" r="3"/></g>',
+const WX_ICON = { // Material Icons: wb_sunny / wb_cloudy / umbrella / ac_unit (色は従来どおり)
+  1: '<path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.79 1.8 1.41-1.41-1.79-1.79-1.41 1.4z" fill="#ff9f1a"/>',
+  2: '<path d="M19.36 10.04C18.67 6.59 15.64 4 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5c0-2.64-2.05-4.78-4.64-4.96z" fill="#9aa7b4"/>',
+  3: '<path d="M12 2a9 9 0 0 1 9 9h-8v8a3 3 0 0 1-3 3a3 3 0 0 1-3-3v-1h2v1a1 1 0 0 0 1 1a1 1 0 0 0 1-1v-8H3a9 9 0 0 1 9-9" fill="#2b7fff"/>',
+  4: '<path d="M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2v4.17L7.76 2.93 6.34 4.34 11 9v2H9L4.34 6.34 2.93 7.76 6.17 11H2v2h4.17l-3.24 3.24 1.41 1.42L9 13h2v2l-4.66 4.66 1.42 1.41L11 17.83V22h2v-4.17l3.24 3.24 1.42-1.41L13 15v-2h2l4.66 4.66 1.41-1.42L17.83 13H22z" fill="#5ab0ff"/>',
 };
 // 関東の簡略図 + 主要都市の天気(ニュースの天気図のイメージ)
 function weatherMap(big) {
   const cs = S.cities; if (!cs || !cs.some(c => c.code)) return '';
-  return `<ul class="wlist${big ? ' big' : ''}">${cs.map(c => `<li><svg viewBox="0 0 48 48" class="wi">${WX_ICON[String(c.code)[0]] || WX_ICON[2]}</svg><b>${esc(cityName(c.n))}</b><span class="wt">${c.max ? esc(c.max) + '℃' : '–'}</span></li>`).join('')}</ul>`;
+  return `<ul class="wlist${big ? ' big' : ''}">${cs.map(c => `<li><svg viewBox="0 0 24 24" class="wi">${WX_ICON[String(c.code)[0]] || WX_ICON[2]}</svg><b>${esc(cityName(c.n))}</b><span class="wt">${c.max ? esc(c.max) + '℃' : '–'}</span></li>`).join('')}</ul>`;
 }
 const tokyoText = () => { const c = S.cities?.find(x => x.n === '東京'); return c?.text ? `${cityName('東京')} ${wxText(c.text)}${c.max ? `　${uf('tokyoHigh', c.max)}` : ''}` : ''; };
 const md = d => { const x = new Date(d + 'T00:00:00+09:00'); return `${x.getMonth() + 1}/${x.getDate()}(${(WD4[S.lang] || WD4.ja)[x.getDay()]})`; };
-const wxIc = code => `<svg viewBox="0 0 48 48" class="wi">${WX_ICON[String(code)[0]] || WX_ICON[2]}</svg>`;
+const wxIc = code => `<svg viewBox="0 0 24 24" class="wi">${WX_ICON[String(code)[0]] || WX_ICON[2]}</svg>`;
 const tp = v => v == null || v === '' ? '–' : `${esc(v)}`;
 function wxDetail() {
   const rows = (S.cities || []).filter(c => c.f).map(c => { const [t, n] = c.f.days;
@@ -1396,7 +1376,7 @@ function routeView(tab) {
         <label class="rtfield"><span class="rtmark from" aria-hidden="true"></span><input id="rtFrom" data-stinput="1" placeholder="${esc(u('fromPh'))}" value="${esc(S.rt.from)}" aria-label="${esc(u('fromPh'))}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
         <label class="rtfield"><span class="rtmark to" aria-hidden="true"></span><input id="rtTo" data-stinput="1" placeholder="${esc(u('toPh'))}" value="${esc(S.rt.to)}" aria-label="${esc(u('toPh'))}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
       </div>
-      <button class="ib rtswap" data-rswap="1" aria-label="${esc(u('swap'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v13.2M3.8 8.2 7 5l3.2 3.2M17 20V6.8m-3.2 10L17 20l3.2-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="ib rtswap" data-rswap="1" aria-label="${esc(u('swap'))}">${icon('swap')}</button>
     </div>
     <div class="rtbar"><div class="rtdep"><span class="rttimemode" role="group" aria-label="${esc(u('timeSpec'))}"><button data-rttime="dep" class="${S.rtOpt.timeMode !== 'arr' ? 'on' : ''}" aria-pressed="${S.rtOpt.timeMode !== 'arr'}">${esc(u('dep'))}</button><button data-rttime="arr" class="${S.rtOpt.timeMode === 'arr' ? 'on' : ''}" aria-pressed="${S.rtOpt.timeMode === 'arr'}">${esc(u('arr'))}</button></span><label>${esc(S.rtOpt.timeMode === 'arr' ? u('arrWish') : u('depTime'))} <input type="time" id="rtDep" value="${esc(S.rtOpt.timeMode === 'arr' ? (S.rtOpt.arr || '') : (S.rtDep || ''))}"></label><small>${esc(u('blankNote'))}</small></div><button class="btn tonal rtoptbtn" data-rtopt="1" aria-haspopup="dialog">${esc(u('options'))}: ${esc(u('mode_' + (RT_MODES[S.rtOpt.mode] ? S.rtOpt.mode : 'best')))}${S.rtOpt.via ? ` ・ ${esc(u('viaPrefix'))} ${esc(stName(S.rtOpt.via))}` : ''}</button><button class="btn filled rtgo" data-rgo="1">${esc(u('search'))}</button></div>
     <div id="rtOptSheet"></div>
@@ -1736,7 +1716,7 @@ function applyRtOpt() {
 }
 
 // 徒歩区間: 参考画像風に青い点線+歩く人アイコン(SVG)+「徒歩 / 約○分、○m」
-const walkIconSvg = '<svg class="walk-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="13.5" cy="3.2" r="2.1" fill="currentColor"/><path d="M12.8 6.2 10.4 10l2.2 2.4.7 4.2 2.5 4.3M10.4 10l-2.7 2.2M12.6 12.4l-2.9 1.5-1 4.6M12.8 6.2l2.4 2 2.8.7M10.4 10l-1.8-2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const walkIconSvg = icon('walk', 'walk-ic');
 const walkMinsFor = w => Math.round(S.rtOpt.mode === 'wheelchair' ? (w.wcMins ?? (w.mins != null ? w.mins * 1.6 : 7)) : (w.mins ?? 4));
 function walkRowHtml(w, mins) {
   const sub = w.meters != null ? uf('walkSub', mins, w.meters) : uf('walkSubEst', mins);
@@ -1883,7 +1863,7 @@ const rtSummary = (r, m, dm, plan) => `
 const gmapsBtn = r => {
   const st = n => encodeURIComponent(/駅$/.test(n) ? n : n + '駅');
   const url = `https://www.google.com/maps/dir/?api=1&origin=${st(r.segs[0].from)}&destination=${st(r.segs.at(-1).to)}&travelmode=transit`;
-  return `<div class="rtgbar"><a class="btn tonal rtgmaps" href="${url}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.4 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10.6" r="2.3" fill="currentColor"/></svg>${esc(u('gmaps'))}</a></div>`;
+  return `<div class="rtgbar"><a class="btn tonal rtgmaps" href="${url}" target="_blank" rel="noopener">${icon('place')}${esc(u('gmaps'))}</a></div>`;
 };
 const routeCard = (r, title, cls = '', planIn = undefined) => {
   const m = estMin(r), dm = r.segs.reduce((a, s) => a + (statusOf(s.line) === 'delay' ? (S.data?.lines?.[s.line]?.mx || 0) : 0), 0);
