@@ -27,7 +27,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 
 const IC = {
   star:'M12 17.3l-6.2 3.7 1.6-7L2 9.2l7.2-.6L12 2l2.8 6.6 7.2.6-5.4 4.8 1.6 7z',
-  route:'M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z', menu:'M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z', close:'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
+  route:'M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z', close:'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
   home:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
   train:'M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
   board:'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z',
@@ -174,9 +174,9 @@ const U = {
     kantoWx:'간토 날씨', kantoTT:'간토 날씨 ・ 오늘과 내일', kantoWeekly:'간토 주간 날씨(위: 최고 기온 / 아래: 최저 기온 ℃)', today:'오늘', tomorrow:'내일', pop:'강수 확률', minMax:'최저/최고', sourceJma:'출처: 일본 기상청',
     tokyoHigh:'최고 {0}℃' },
 };
-// 全画面共通の追加辞書(ホーム・運行情報・走行位置・駅表示・設定・メニュー・モーダル・通知)
+// 全画面共通の追加辞書(ホーム・運行情報・走行位置・駅表示・設定・モーダル・通知)
 const U2 = {
-  ja: { trains:'走行位置', menu:'メニュー', officialInfo:'公式の運行情報', officialNoData:'この路線は、このアプリでは情報を取得できていません。公式でご確認ください。',
+  ja: { trains:'走行位置', officialInfo:'公式の運行情報', officialNoData:'この路線は、このアプリでは情報を取得できていません。公式でご確認ください。',
     officialJrLine:'この路線の公式運行情報(JR東日本)', officialJrList:'JR東日本 運行情報一覧', keiseiInfo:'京成電鉄の運行情報',
     keiseiNote:'京成電鉄は、ODPTに運行情報データがありません。公式Xの投稿を表示します(X公式の埋め込み。表示するとXのスクリプトを読み込みます)。',
     xShow:'公式Xの投稿を表示', xHide:'投稿を閉じる', xOpen:'Xで開く', keiseiOfficial:'京成電鉄 公式の運行情報', officialOf:'{0} 公式の運行情報',
@@ -220,7 +220,7 @@ const U2 = {
     adsTitle:'広告画像', adsNote:'全画面の表示に、遅延・天気と一緒に切り替えて出ます。画像は自動で縮小します。', adsAdd:'画像を追加',
     qrFail:'(QRを作れませんでした。URLかコードを使ってください)', fbConnFail:'Firebaseに接続できません。',
     codeConfirm:'今のコードは使えなくなります。よろしいですか?', reloadNote:'ページを再読み込みしてから、もう一度開いてください。', extNote:'※運行情報・ニュースの本文は日本語のまま表示される場合があります。' },
-  en: { trains:'Train positions', menu:'Menu', officialInfo:'Official service information', officialNoData:'This app cannot obtain information for this line. Please check the official source.',
+  en: { trains:'Train positions', officialInfo:'Official service information', officialNoData:'This app cannot obtain information for this line. Please check the official source.',
     officialJrLine:'Official information for this line (JR East)', officialJrList:'JR East service information list', keiseiInfo:'Keisei Electric Railway information',
     keiseiNote:'Keisei does not provide service data via ODPT. Showing posts from its official X account (official X embed; loading it loads X scripts).',
     xShow:'Show official X posts', xHide:'Hide posts', xOpen:'Open in X', keiseiOfficial:'Keisei official service information', officialOf:'{0} official service information',
@@ -264,7 +264,7 @@ const U2 = {
     adsTitle:'Ad images', adsNote:'Shown in rotation with delays and weather on the fullscreen display. Images are resized automatically.', adsAdd:'Add image',
     qrFail:'(Could not create the QR. Use the URL or code.)', fbConnFail:'Cannot connect to Firebase.',
     codeConfirm:'The current code will stop working. OK?', reloadNote:'Reload the page, then open it again.', extNote:'Note: service information and news text may remain in Japanese.' },
-  zh: { trains:'列车位置', menu:'菜单', officialInfo:'官方运行信息', officialNoData:'本应用无法获取此线路的信息，请查看官方信息。',
+  zh: { trains:'列车位置', officialInfo:'官方运行信息', officialNoData:'本应用无法获取此线路的信息，请查看官方信息。',
     officialJrLine:'此线路的官方运行信息（JR东日本）', officialJrList:'JR东日本 运行信息一览', keiseiInfo:'京成电铁运行信息',
     keiseiNote:'京成电铁在ODPT上没有运行信息数据。显示其官方X的帖子（X官方嵌入，显示时会加载X的脚本）。',
     xShow:'显示官方X帖子', xHide:'关闭帖子', xOpen:'在X中打开', keiseiOfficial:'京成电铁 官方运行信息', officialOf:'{0} 官方运行信息',
@@ -308,7 +308,7 @@ const U2 = {
     adsTitle:'广告图片', adsNote:'在全屏显示中与延误・天气轮流显示。图片自动缩小。', adsAdd:'添加图片',
     qrFail:'（无法生成二维码，请使用URL或代码）', fbConnFail:'无法连接Firebase。',
     codeConfirm:'当前代码将失效，可以吗？', reloadNote:'请重新加载页面后再打开。', extNote:'※运行信息・新闻正文可能仍以日语显示。' },
-  ko: { trains:'열차 위치', menu:'메뉴', officialInfo:'공식 운행 정보', officialNoData:'이 앱에서는 이 노선 정보를 가져올 수 없습니다. 공식 정보를 확인해 주세요.',
+  ko: { trains:'열차 위치', officialInfo:'공식 운행 정보', officialNoData:'이 앱에서는 이 노선 정보를 가져올 수 없습니다. 공식 정보를 확인해 주세요.',
     officialJrLine:'이 노선의 공식 운행 정보(JR 동일본)', officialJrList:'JR 동일본 운행 정보 목록', keiseiInfo:'게이세이 전철 운행 정보',
     keiseiNote:'게이세이 전철은 ODPT에 운행 정보 데이터가 없습니다. 공식 X 게시물을 표시합니다(X 공식 임베드. 표시하면 X 스크립트를 불러옵니다).',
     xShow:'공식 X 게시물 표시', xHide:'게시물 닫기', xOpen:'X에서 열기', keiseiOfficial:'게이세이 전철 공식 운행 정보', officialOf:'{0} 공식 운행 정보',
@@ -360,7 +360,7 @@ const U3 = {
     delayMaybe:'遅延の可能性あり', delayMaybeLine:'{0}は遅延の可能性あり', transfersN:'乗換え{0}回', direct:'乗換えなし', help:'ヘルプ',
     helpHow:'使い方', helpHowBody:'「ルート検索」で出発駅と到着駅を入れて検索すると、行き方の候補が一覧で出ます。オプションで「乗換回数が少ない」「料金が安い」などの条件や、経由駅・時刻指定もできます。',
     helpCand:'候補の見方', helpCandBody:'各候補には所要時間・発着時刻の目安・料金・使う路線・乗換回数が出ます。料金が計算できる候補の中でいちばん安いものに「最安」が付きます。料金データがない候補はその旨を表示します。候補をタップすると、途中駅や乗換えの詳しい表示が出ます。',
-    helpLang:'言語とテーマ', helpLangBody:'言語は設定またはメニューから日本語・English・中文・한국어に切り替えられます。画面の明るさ（自動／ライト／ダーク）も設定で変えられます。',
+    helpLang:'言語とテーマ', helpLangBody:'言語は設定から日本語・English・中文・한국어に切り替えられます。画面の明るさ（自動／ライト／ダーク）も設定で変えられます。',
     helpSrc:'データ出典', helpSrcBody:'運行情報・駅・路線などのデータは公共交通オープンデータセンター（ODPT）等を利用しています。天気は気象庁、運賃の計算にはきっぷナビのデータを利用しています。',
     helpEst:'料金・時刻は目安です', helpEstBody:'所要時間と到着時刻は時刻表の停車パターン（快速・急行・直通を含む）からの目安で、列車によって停車駅が違う場合があります。有料ライナー・特急は通常候補に入れていません。料金も計算できる範囲の目安です。実際の運行・料金は各社の案内でご確認ください。',
     helpDelay:'遅延表示の意味', helpDelayBody:'「遅延の可能性あり」は、リアルタイムの列車位置などと静的なデータ（時刻表・通常の運行）の差から遅れが見込まれる場合の表示です。鉄道会社が発表していない遅延も含むため、断定ではなく可能性として表示しています。' },
@@ -368,7 +368,7 @@ const U3 = {
     delayMaybe:'Possible delay', delayMaybeLine:'Possible delay on {0}', transfersN:'{0} transfers', direct:'No transfers', help:'Help',
     helpHow:'How to use', helpHowBody:'Enter departure and arrival stations in Route search to see a list of route options. Options let you prefer fewer transfers or cheaper fares, and set a via station or time.',
     helpCand:'Reading the options', helpCandBody:'Each option shows duration, estimated departure/arrival, fare, lines used and transfers. The cheapest among options with fare data is marked. Options without fare data say so. Tap an option for intermediate stops and transfer details.',
-    helpLang:'Language & theme', helpLangBody:'Switch language (Japanese / English / Chinese / Korean) in Settings or the menu. Screen brightness (Auto / Light / Dark) is also in Settings.',
+    helpLang:'Language & theme', helpLangBody:'Switch language (Japanese / English / Chinese / Korean) in Settings. Screen brightness (Auto / Light / Dark) is also in Settings.',
     helpSrc:'Data sources', helpSrcBody:'Service, station and line data use the Public Transportation Open Data Center (ODPT) and others. Weather is from the Japan Meteorological Agency; fare calculation uses Kippu Navi data.',
     helpEst:'Fares & times are estimates', helpEstBody:'Duration and arrival are estimated from timetable stopping patterns (including express and through services); stops may differ by train. Paid liners and limited expresses are not included in normal options. Fares are estimates where calculable. Please check operator information for actual services and fares.',
     helpDelay:'About delay notices', helpDelayBody:'"Possible delay" means a delay is expected from differences between real-time train positions and static data (timetables / normal operation). It includes delays not announced by operators, so it is shown as a possibility, not a certainty.' },
@@ -376,7 +376,7 @@ const U3 = {
     delayMaybe:'可能延误', delayMaybeLine:'{0}可能延误', transfersN:'换乘{0}次', direct:'无需换乘', help:'帮助',
     helpHow:'使用方法', helpHowBody:'在「路线搜索」输入出发站和到达站即可看到候选路线列表。选项中可选择换乘较少、票价便宜等条件，也可设置经由站和时间。',
     helpCand:'候选的看法', helpCandBody:'每条候选显示所需时间、出发/到达估算、票价、使用线路和换乘次数。有票价数据的候选中最便宜的会标为「最便宜」，无票价数据的会注明。点击候选可看中间站和换乘详情。',
-    helpLang:'语言与主题', helpLangBody:'可在设置或菜单中切换日语・English・中文・한국어。画面明暗（自动／浅色／深色）也在设置中更改。',
+    helpLang:'语言与主题', helpLangBody:'可在设置中切换日语・English・中文・한국어。画面明暗（自动／浅色／深色）也在设置中更改。',
     helpSrc:'数据来源', helpSrcBody:'运行信息・车站・线路等数据使用公共交通开放数据中心（ODPT）等。天气来自日本气象厅，票价计算使用きっぷナビ的数据。',
     helpEst:'票价・时间为估算', helpEstBody:'所需时间和到达时刻根据时刻表停靠模式（含快车与直通列车）估算，不同列车停靠站可能不同。收费列车与特急不纳入普通候选。票价也是可计算范围内的估算。实际运行和票价请以各公司公告为准。',
     helpDelay:'延误显示的含义', helpDelayBody:'「可能延误」表示根据实时列车位置等与静态数据（时刻表・通常运行）的差异预计会有延误。包含铁路公司未发布的延误，因此只显示为可能性而非确定。' },
@@ -384,7 +384,7 @@ const U3 = {
     delayMaybe:'지연 가능성 있음', delayMaybeLine:'{0}은(는) 지연 가능성 있음', transfersN:'환승 {0}회', direct:'환승 없음', help:'도움말',
     helpHow:'사용 방법', helpHowBody:'「경로 검색」에서 출발역과 도착역을 입력하면 경로 후보 목록이 나옵니다. 옵션에서 환승 적게, 요금 저렴하게 등의 조건과 경유역·시간 지정도 가능합니다.',
     helpCand:'후보 보는 법', helpCandBody:'각 후보에는 소요 시간, 출발/도착 추정, 요금, 이용 노선, 환승 횟수가 표시됩니다. 요금 데이터가 있는 후보 중 가장 저렴한 것에 「최저가」가 붙고, 데이터가 없는 후보는 그 사실을 표시합니다. 후보를 탭하면 중간역과 환승 상세가 나옵니다.',
-    helpLang:'언어와 테마', helpLangBody:'언어는 설정 또는 메뉴에서 일본어・English・中文・한국어로 바꿀 수 있습니다. 화면 밝기(자동/라이트/다크)도 설정에서 변경합니다.',
+    helpLang:'언어와 테마', helpLangBody:'언어는 설정에서 일본어・English・中文・한국어로 바꿀 수 있습니다. 화면 밝기(자동/라이트/다크)도 설정에서 변경합니다.',
     helpSrc:'데이터 출처', helpSrcBody:'운행 정보・역・노선 등의 데이터는 공공교통 오픈데이터센터(ODPT) 등을 이용합니다. 날씨는 일본 기상청, 요금 계산에는 킷푸나비 데이터를 이용합니다.',
     helpEst:'요금・시간은 추정입니다', helpEstBody:'소요 시간과 도착 시각은 시간표 정차 패턴(급행·직통 포함) 기준의 추정이며 열차마다 정차역이 다를 수 있습니다. 유료 라이너·특급은 일반 후보에 넣지 않습니다. 요금도 계산 가능한 범위의 추정입니다. 실제 운행・요금은 각 회사 안내를 확인해 주세요.',
     helpDelay:'지연 표시의 의미', helpDelayBody:'「지연 가능성 있음」은 실시간 열차 위치 등과 정적 데이터(시간표・통상 운행)의 차이로 지연이 예상될 때의 표시입니다. 철도 회사가 발표하지 않은 지연도 포함하므로 단정이 아닌 가능성으로 표시합니다.' },
@@ -658,7 +658,7 @@ function mount() {
 function homeView() {
   return `<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <section class="home">
-    <header class="top home-top"><button class="icon menubtn" data-menu="1" aria-label="${esc(u('menu'))}" aria-expanded="false">${icon('menu')}</button><div class="homet"><p class="eyebrow">${esc(new Date().toLocaleDateString({ en:'en-US', zh:'zh-CN', ko:'ko-KR' }[S.lang] || 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p><h1>${esc(t('appTitle'))}</h1></div>${S.desktop ? langSeg() : ''}</header>
+    <header class="top home-top"><div class="homet"><p class="eyebrow">${esc(new Date().toLocaleDateString({ en:'en-US', zh:'zh-CN', ko:'ko-KR' }[S.lang] || 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p><h1>${esc(t('appTitle'))}</h1></div>${S.desktop ? langSeg() : ''}</header>
     <div id="homeSummary" class="glass card summary"></div>
     <h2 class="sec">${esc(t('favorites'))}</h2>
     <div id="homeFav" class="favgrid"></div>
@@ -2125,7 +2125,7 @@ function helpView() {
   return `${topbar(u('help'))}<div class="groupbox"><div class="gl"><span>${esc(u('tutReopen'))}</span><button class="btn tonal" data-tutorial="1">${esc(u('open'))}</button></div></div>${sec('helpHow', 'helpHowBody')}${sec('helpCand', 'helpCandBody')}${sec('helpLang', 'helpLangBody')}${sec('helpDelay', 'helpDelayBody')}${sec('helpEst', 'helpEstBody')}${sec('helpSrc', 'helpSrcBody')}`;
 }
 function settingsView() {
-  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>${esc(u('theme'))}</span><div class="seg" role="group" aria-label="${esc(u('theme'))}">${[['auto', u('themeAuto')], ['light', u('themeLight')], ['dark', u('themeDark')]].map(([k, n]) => `<button data-themeset="${k}" class="${THEME() === k ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div class="groupbox"><div class="gl"><span>${esc(u('help'))}</span><button class="btn tonal" data-view="help">${esc(u('open'))}</button></div><div class="gl"><span>${esc(u('tutReopen'))}</span><button class="btn tonal" data-tutorial="1">${esc(u('open'))}</button></div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
+  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>${esc(u('theme'))}</span><div class="seg" role="group" aria-label="${esc(u('theme'))}">${[['auto', u('themeAuto')], ['light', u('themeLight')], ['dark', u('themeDark')]].map(([k, n]) => `<button data-themeset="${k}" class="${THEME() === k ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div class="groupbox"><div class="gl"><span>${esc(u('help'))}</span><button class="btn tonal" data-view="help">${esc(u('open'))}</button></div><div class="gl"><span>${esc(u('tutReopen'))}</span><button class="btn tonal" data-tutorial="1">${esc(u('open'))}</button></div><div class="gl"><span>路線図</span><a class="btn tonal" href="map/">${esc(u('open'))}</a></div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
   <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
   <div class="groupbox"><div class="gl col"><span>${esc(u('demoMode'))}</span><div class="chips">${[['off', u('demoReal')], ['delay', u('demoDelay')], ['suspend', u('demoSuspend')], ['normal', u('demoNormal')], ['quake', u('demoQuake')]].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${esc(n)}</button>`).join('')}</div></div>
   <div class="gl"><span>${esc(u('quakeAuto'))}</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${esc(S.quakeOn ? u('on') : u('off'))}</button></div></div>
@@ -2151,7 +2151,7 @@ function savePrefs() {
 // ---------- チュートリアル(初回起動・初期設定) ----------
 let tut = null; // { step, from, to, msg, myKey }
 function openTutorial() {
-  closeMenu(); loadNet();
+  loadNet();
   tut = { step: 0, from: '', to: '', msg: '', myKey: '' };
   renderTutorial();
 }
@@ -2231,7 +2231,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-tutlang]'))) { S.lang = x.dataset.tutlang; store.set('lang', S.lang); mount(); return renderTutorial(); }
   if ((x = g('[data-tuttheme]'))) { applyTheme(x.dataset.tuttheme); mount(); return renderTutorial(); }
   if ((x = g('[data-tutnotify]'))) { (async () => { try { x.dataset.tutnotify === 'on' ? await PUSH.enable() : await PUSH.disable(); if (tut) tut.msg = ''; } catch (err) { if (tut) tut.msg = err.message || String(err); } renderTutorial(); })(); return; }
-  if ((x = g('[data-view]'))) { S.view = x.dataset.view; S.rtDetail = null; closeMenu(); return mount(); }
+  if ((x = g('[data-view]'))) { S.view = x.dataset.view; S.rtDetail = null; return mount(); }
   if ((x = g('[data-push]'))) {
     const a = x.dataset.push, say = m => { S.pushMsg = m; const e = $('#pushMsg'); if (e) e.textContent = m; };
     (async () => {
@@ -2280,8 +2280,6 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-ltoggle]'))) { const i = +x.dataset.ltoggle; if (S.blangs[i].on && plow().length <= 1) return; S.blangs[i].on = !S.blangs[i].on; S.boardLang = 0; savePrefs(); return mount(); }
   if ((x = g('[data-lmove]'))) { const [i, d] = x.dataset.lmove.split(':').map(Number), j = i + d; if (j < 0 || j >= S.blangs.length) return; [S.blangs[i], S.blangs[j]] = [S.blangs[j], S.blangs[i]]; savePrefs(); return mount(); }
   if ((x = g('[data-quake]'))) { S.quakeOn = !S.quakeOn; store.set('quakeOn', S.quakeOn); return mount(); }
-  if ((x = g('[data-menu]'))) { return openMenu(); }
-  if ((x = g('[data-mclose]'))) { return closeMenu(); }
   if ((x = g('[data-qclose]'))) { $('#quake')?.remove(); return; }
   if ((x = g('[data-only]'))) { S.only = !S.only; return mount(); }
   if ((x = g('[data-bgroup]'))) { S.boardGroup = x.dataset.bgroup; S.boardIdx = 0; return mount(); }
@@ -2376,18 +2374,7 @@ loadVads().then(() => { if (S.view === 'board') paintBoard(); }).catch(() => {})
 const refreshWarn = () => loadWarnings().then(w => { soundWarn(w); S.warn = w; if (S.view === 'board') paintBoard(); else if (S.view === 'weather') mount(); }).catch(() => {});
 refreshWarn(); setInterval(refreshWarn, 5 * 60_000);
 
-// ---------- ハンバーガーメニュー(ホーム) ----------
-function openMenu() {
-  closeMenu();
-  const items = [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ['trains', 'pos', u('trains')], ['board', 'board', t('board')], ['settings', 'settings', t('settings')], ['help', 'help', u('help')]]
-    .map(([v, ic, n]) => `<button class="mi${S.view === v ? ' on' : ''}" data-view="${v}" data-mclose="1">${icon(ic)}<span>${esc(n)}</span></button>`).join('');
-  const d = document.createElement('div'); d.id = 'menu'; d.className = 'menu';
-  d.innerHTML = `<div class="mscrim" data-mclose="1"></div><nav class="mpanel" aria-label="${esc(u('menu'))}"><div class="mhead"><b>${esc(t('appTitle'))}</b><button class="icon" data-mclose="1" aria-label="${esc(u('close'))}">${icon('close')}</button></div>${items}<a class="mi" href="map/" style="text-decoration:none">${icon('route')}<span>路線図</span></a><div class="mlang">${langSeg()}</div></nav>`;
-  document.body.appendChild(d);
-  document.querySelector('.menubtn')?.setAttribute('aria-expanded', 'true');
-}
-function closeMenu() { $('#menu')?.remove(); document.querySelector('.menubtn')?.setAttribute('aria-expanded', 'false'); }
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (tut) return closeTutorial(); if (S.view === 'route' && S.rtDetail) return document.querySelector('[data-rtback]')?.click(); closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (tut) return closeTutorial(); if (S.view === 'route' && S.rtDetail) return document.querySelector('[data-rtback]')?.click(); });
 
 AI.onTranslated(() => { if (S.view === 'board') paintBoard(); });
 
