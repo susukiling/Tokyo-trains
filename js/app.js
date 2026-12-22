@@ -189,7 +189,7 @@ const U2 = {
     trainsCount:'{0}本が走行中。', asOf:'{0} 時点', trainsNote2:'(1分ごとに更新。最大5分ほど遅れて反映されます)',
     trainsNote:'丸い印が列車です。「+5分」は遅れ。位置データを公開している会社(JR東日本・都営・横浜市営・京王・東武・京急)の路線だけ出ます。京急は遅れの分数は出ません。直通運転や支線は、この路線の駅だけを表示します。',
     orient:'向き', vert:'縦', horiz:'横', inner:'内回り', outer:'外回り', boundSide:'{0}方面', sideTop:'上', sideBottom:'下', sideLeft:'左', sideRight:'右', delayPlus:'+{0}分', trainCount:'{0}本',
-    theme:'画面の明るさ', themeAuto:'自動', themeLight:'ライト', themeDark:'ダーク', on:'オン', off:'オフ',
+    theme:'画面の明るさ', themeAuto:'自動', themeLight:'ライト', themeDark:'ダーク', on:'オン', off:'オフ', fsMode:'全画面表示', fsNormal:'通常', fsIos:'iOS対応版', fsModeNote:'iPhone・iPadのホーム画面アプリで全画面ボタンが効かないときは「iOS対応版」にしてください',
     demoMode:'デモモード(ダミーデータで表示を確認)', demoReal:'実データ', demoDelay:'遅延', demoSuspend:'運転見合わせ', demoNormal:'全線平常', demoQuake:'地震',
     quakeAuto:'地震情報の自動表示(関東・震度3以上)', unannShow:'鉄道会社が発表していない遅延も表示',
     unannShowNote:'列車の位置データだけで判定した遅延(原因は「公式未発表」。位置データを公開している会社のみ)',
@@ -233,7 +233,7 @@ const U2 = {
     trainsCount:'{0} trains running. ', asOf:'As of {0}', trainsNote2:' (updated every minute; may lag by up to about 5 minutes)',
     trainsNote:'The round marks are trains. "+5 min" is the delay. Only lines of operators that publish position data (JR East, Toei, Yokohama Municipal, Keio, Tobu, Keikyu) are shown. Keikyu does not show delay minutes. Through services and branches show only this line\u2019s stations.',
     orient:'Orientation', vert:'Vertical', horiz:'Horizontal', inner:'Inner loop', outer:'Outer loop', boundSide:'for {0}', sideTop:'Top', sideBottom:'Bottom', sideLeft:'Left', sideRight:'Right', delayPlus:'+{0} min', trainCount:'{0} trains',
-    theme:'Appearance', themeAuto:'Auto', themeLight:'Light', themeDark:'Dark', on:'On', off:'Off',
+    theme:'Appearance', themeAuto:'Auto', themeLight:'Light', themeDark:'Dark', on:'On', off:'Off', fsMode:'Fullscreen', fsNormal:'Standard', fsIos:'iOS mode', fsModeNote:'If the fullscreen button does not work in the home-screen app on iPhone/iPad, switch to iOS mode',
     demoMode:'Demo mode (check display with dummy data)', demoReal:'Real data', demoDelay:'Delay', demoSuspend:'Suspended', demoNormal:'All normal', demoQuake:'Earthquake',
     quakeAuto:'Show earthquake info automatically (Kanto, intensity 3+)', unannShow:'Also show delays not announced by operators',
     unannShowNote:'Delays judged from train position data only (cause shown as "not officially announced"; only operators publishing position data)',
@@ -277,7 +277,7 @@ const U2 = {
     trainsCount:'{0}列运行中。', asOf:'截至{0}', trainsNote2:'（每分钟更新，最多延迟约5分钟反映）',
     trainsNote:'圆点标记是列车。「+5分钟」是延误。仅显示公开位置数据的公司（JR东日本・都营・横滨市营・京王・东武・京急）的线路。京急不显示延误分钟。直通运行和支线只显示本线路的车站。',
     orient:'方向', vert:'纵向', horiz:'横向', inner:'内环', outer:'外环', boundSide:'开往{0}', sideTop:'上', sideBottom:'下', sideLeft:'左', sideRight:'右', delayPlus:'+{0}分钟', trainCount:'{0}列',
-    theme:'画面明暗', themeAuto:'自动', themeLight:'浅色', themeDark:'深色', on:'开', off:'关',
+    theme:'画面明暗', themeAuto:'自动', themeLight:'浅色', themeDark:'深色', on:'开', off:'关', fsMode:'全屏显示', fsNormal:'标准', fsIos:'iOS模式', fsModeNote:'在iPhone/iPad主屏幕应用中全屏按钮无效时，请切换到iOS模式',
     demoMode:'演示模式（用虚拟数据确认显示）', demoReal:'真实数据', demoDelay:'延误', demoSuspend:'暂停运行', demoNormal:'全线正常', demoQuake:'地震',
     quakeAuto:'自动显示地震信息（关东・震度3以上）', unannShow:'也显示铁路公司未发布的延误',
     unannShowNote:'仅根据列车位置数据判定的延误（原因显示为「官方未发布」，仅限公开位置数据的公司）',
@@ -321,7 +321,7 @@ const U2 = {
     trainsCount:'{0}편 운행 중. ', asOf:'{0} 시점', trainsNote2:'(1분마다 업데이트. 최대 5분 정도 늦게 반영됩니다)',
     trainsNote:'둥근 표시가 열차입니다. 「+5분」은 지연입니다. 위치 데이터를 공개하는 회사(JR 동일본・도영・요코하마 시영・게이오・도부・게이큐)의 노선만 표시됩니다. 게이큐는 지연 분수가 나오지 않습니다. 직통 운행이나 지선은 이 노선의 역만 표시합니다.',
     orient:'방향', vert:'세로', horiz:'가로', inner:'내선 순환', outer:'외선 순환', boundSide:'{0} 방면', sideTop:'위', sideBottom:'아래', sideLeft:'왼쪽', sideRight:'오른쪽', delayPlus:'+{0}분', trainCount:'{0}편',
-    theme:'화면 밝기', themeAuto:'자동', themeLight:'라이트', themeDark:'다크', on:'켜짐', off:'꺼짐',
+    theme:'화면 밝기', themeAuto:'자동', themeLight:'라이트', themeDark:'다크', on:'켜짐', off:'꺼짐', fsMode:'전체 화면', fsNormal:'일반', fsIos:'iOS 모드', fsModeNote:'iPhone/iPad 홈 화면 앱에서 전체 화면 버튼이 작동하지 않으면 iOS 모드로 바꿔 주세요',
     demoMode:'데모 모드(더미 데이터로 표시 확인)', demoReal:'실데이터', demoDelay:'지연', demoSuspend:'운행 중단', demoNormal:'전선 평상', demoQuake:'지진',
     quakeAuto:'지진 정보 자동 표시(간토・진도 3 이상)', unannShow:'철도 회사가 발표하지 않은 지연도 표시',
     unannShowNote:'열차 위치 데이터만으로 판정한 지연(원인은 「공식 미발표」. 위치 데이터를 공개하는 회사만)',
@@ -825,7 +825,7 @@ function boardView() {
   const gs = ['all', ...Object.keys(GROUPS)].map(g => `<button class="fchip${S.boardGroup === g ? ' on' : ''}" data-bgroup="${g}">${esc(g === 'all' ? t('all') : (g === 'jr' || g === 'metro' || g === 'private') ? t(g) : GROUPS[g][S.lang === 'ja' ? 'ja' : 'en'])}</button>`).join('');
   return `${topbar(t('board'))}<div class="boardctl"><div class="chips">${gs}</div><div class="bbtns">
     <button class="icon" data-b="prev" aria-label="${esc(u('bPrev'))}">${icon('prev')}</button><button class="icon" data-b="play" aria-label="${esc(u('bPlay'))}">${icon(S.boardPlay ? 'pause' : 'play')}</button><button class="icon" data-b="next" aria-label="${esc(u('bNext'))}">${icon('next')}</button><button class="icon" data-b="full" aria-label="${esc(u('bFull'))}">${icon('full')}</button>${`<button class="icon" data-b="sound" aria-label="${esc(u('bSound'))}" title="${esc(u('bSoundTitle'))}">${icon(SND.isOn() ? 'bell' : 'bellx')}</button><button class="icon" data-b="vads" aria-label="${esc(u('bVads'))}" title="${esc(u('bVadsTitle'))}">${icon('film')}</button><button class="icon" data-b="pip" aria-label="${esc(u('bPip'))}" title="${esc(u('bPipTitle'))}">${icon('pip')}</button>`}<button class="icon" data-b="remote" aria-label="${esc(u('bRemote'))}" title="${esc(u('bRemoteTitle'))}">${icon('cast')}</button></div></div>
-    <div id="board" class="board"><div id="bleft" class="bleft"></div><div id="bright" class="bright" hidden></div><div id="bfoot" class="bfoot"></div></div>`;
+    <div id="board" class="board"><button class="fsclose" data-b="fullclose" aria-label="${esc(t('close'))}">${icon('close')}</button><div id="bleft" class="bleft"></div><div id="bright" class="bright" hidden></div><div id="bfoot" class="bfoot"></div></div>`;
 }
 const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は常に日本語)
 const unann = id => !!S.data?.lines?.[id]?.u;
@@ -1031,7 +1031,7 @@ const CNT = {
 const trainCount = (id, lang) => { const d = S.data?.lines?.[id]; if (LINE_BY_ID[id]?.co !== 'jre' || !d?.n) return ''; return `<div class="pcnt">${esc((CNT[lang] || EXTRA[lang]?.cnt || CNT.ja)(d.n, d.mx || 0))}</div>`; };
 function paintPanels() {
   const items = boardItems(), el = $('#board'), foot = $('#bfoot');
-  el.className = 'board panels' + ((document.fullscreenElement || S.pseudoFs) ? ' fs' : '') + (S.pseudoFs ? ' pseudo' : '');
+  el.className = 'board panels' + ((document.fullscreenElement || (FSMODE() === 'ios' && S.pseudoFs)) ? ' fs' : '') + (FSMODE() === 'ios' && S.pseudoFs ? ' pseudo' : '');
   const PL = plow(), lang = PL[S.boardLang % PL.length]; el.dataset.lang = lang;
   const $l = $('#bleft'), $r = $('#bright'); $l.innerHTML = ''; $r.innerHTML = '';
   const per = 4, pages = boardPages(), pg = S.boardIdx % pages.length, P = pages[pg], cur = P.ids || [];
@@ -2122,6 +2122,8 @@ function renderMy() {
 const saveMy = () => { store.set('myroutes', S.myroutes); if (S.user) savePrefs(); };
 
 const THEME = () => { try { return localStorage.getItem('theme') || 'auto'; } catch { return 'auto'; } };
+const FSMODE = () => { try { return localStorage.getItem('fsmode') === 'ios' ? 'ios' : 'normal'; } catch { return 'normal'; } }; // 全画面: normal=実Fullscreenのみ(既定) / ios=疑似全画面フォールバック付き
+const setFSMODE = v => { try { localStorage.setItem('fsmode', v === 'ios' ? 'ios' : 'normal'); } catch {} if (v !== 'ios') S.pseudoFs = false; };
 const applyTheme = v => { const r = document.documentElement; v === 'auto' ? r.removeAttribute('data-theme') : r.setAttribute('data-theme', v); try { localStorage.setItem('theme', v); } catch {} };
 applyTheme(THEME());
 function pushBox() {
@@ -2143,7 +2145,7 @@ function helpView() {
   return `${topbar(u('help'))}<div class="groupbox"><div class="gl"><span>${esc(u('tutReopen'))}</span><button class="btn tonal" data-tutorial="1">${esc(u('open'))}</button></div></div>${sec('helpHow', 'helpHowBody')}${sec('helpCand', 'helpCandBody')}${sec('helpLang', 'helpLangBody')}${sec('helpDelay', 'helpDelayBody')}${sec('helpEst', 'helpEstBody')}${sec('helpSrc', 'helpSrcBody')}`;
 }
 function settingsView() {
-  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>${esc(u('theme'))}</span><div class="seg" role="group" aria-label="${esc(u('theme'))}">${[['auto', u('themeAuto')], ['light', u('themeLight')], ['dark', u('themeDark')]].map(([k, n]) => `<button data-themeset="${k}" class="${THEME() === k ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div class="groupbox"><div class="gl"><span>${esc(u('help'))}</span><button class="btn tonal" data-view="help">${esc(u('open'))}</button></div><div class="gl"><span>${esc(u('tutReopen'))}</span><button class="btn tonal" data-tutorial="1">${esc(u('open'))}</button></div><div class="gl"><span>路線図</span><a class="btn tonal" href="map/">${esc(u('open'))}</a></div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
+  return `${topbar(t('settings'))}<div class="groupbox"><div class="gl"><span>${esc(u('theme'))}</span><div class="seg" role="group" aria-label="${esc(u('theme'))}">${[['auto', u('themeAuto')], ['light', u('themeLight')], ['dark', u('themeDark')]].map(([k, n]) => `<button data-themeset="${k}" class="${THEME() === k ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(u('fsMode'))}<br><small>${esc(u('fsModeNote'))}</small></span><div class="seg" role="group" aria-label="${esc(u('fsMode'))}">${[['normal', u('fsNormal')], ['ios', u('fsIos')]].map(([k, n]) => `<button data-fsset="${k}" class="${FSMODE() === k ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></div></div><div class="groupbox"><div class="gl"><span>${esc(t('lang'))}</span>${langSeg()}</div></div><div class="groupbox"><div class="gl"><span>${esc(u('help'))}</span><button class="btn tonal" data-view="help">${esc(u('open'))}</button></div><div class="gl"><span>${esc(u('tutReopen'))}</span><button class="btn tonal" data-tutorial="1">${esc(u('open'))}</button></div><div class="gl"><span>路線図</span><a class="btn tonal" href="map/">${esc(u('open'))}</a></div></div><div id="setLogin" class="groupbox"></div>${pushBox()}
   <div class="groupbox"><div class="gl col"><small>${esc(t('updated'))}</small><span id="setUpd"></span></div></div>
   <div class="groupbox"><div class="gl col"><span>${esc(u('demoMode'))}</span><div class="chips">${[['off', u('demoReal')], ['delay', u('demoDelay')], ['suspend', u('demoSuspend')], ['normal', u('demoNormal')], ['quake', u('demoQuake')]].map(([k, n]) => `<button class="fchip${S.demo === k ? ' on' : ''}" data-demo="${k}">${esc(n)}</button>`).join('')}</div></div>
   <div class="gl"><span>${esc(u('quakeAuto'))}</span><button class="fchip${S.quakeOn ? ' on' : ''}" data-quake="1">${esc(S.quakeOn ? u('on') : u('off'))}</button></div></div>
@@ -2268,6 +2270,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-torient]'))) { store.set('torient', x.dataset.torient); return paintTrains(); }
   if ((x = g('[data-wxcity]'))) { S.wxCity = x.dataset.wxcity; store.set('wxCity', S.wxCity); S.rain = null; refreshRain(); return mount(); }
   if ((x = g('[data-themeset]'))) { applyTheme(x.dataset.themeset); return mount(); }
+  if ((x = g('[data-fsset]'))) { setFSMODE(x.dataset.fsset); return mount(); }
   if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
   if ((x = g('[data-demo]'))) { S.demo = x.dataset.demo; store.set('demo', S.demo); await loadData(); if (S.demo === 'quake') showQuake(demoQuake()); return mount(); }
@@ -2316,7 +2319,8 @@ document.addEventListener('click', async e => {
     else if (b === 'pip') startPip();
     else if (b === 'sound') { SND.setOn(!SND.isOn()); SND.unlock(); if (x.classList.contains('icon')) x.innerHTML = icon(SND.isOn() ? 'bell' : 'bellx'); if (SND.isOn()) { if (!SND.play('advisory')) alert(u('soundFailAlert')); } }
     else if (b === 'vads') openVideoAds();
-    else if (b === 'full') { const el = $('#board'); const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches; if (document.fullscreenElement) document.exitFullscreen(); else if (S.pseudoFs) { S.pseudoFs = false; el?.classList.remove('fs', 'pseudo'); } else if (standalone || !el?.requestFullscreen) { S.pseudoFs = true; el?.classList.add('fs', 'pseudo'); } else el.requestFullscreen(); }
+    else if (b === 'fullclose') { const el = $('#board'); if (S.pseudoFs) { S.pseudoFs = false; el?.classList.remove('fs', 'pseudo'); } else if (document.fullscreenElement) document.exitFullscreen(); }
+    else if (b === 'full') { const el = $('#board'); const pseudoOk = FSMODE() === 'ios' && (matchMedia('(display-mode: standalone)').matches || navigator.standalone || !el?.requestFullscreen); if (document.fullscreenElement) document.exitFullscreen(); else if (pseudoOk) { S.pseudoFs = !S.pseudoFs; el?.classList.toggle('fs', S.pseudoFs); el?.classList.toggle('pseudo', S.pseudoFs); } else el?.requestFullscreen?.(); }
     return;
   }
   if ((x = g('[data-act]'))) {
