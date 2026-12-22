@@ -83,8 +83,8 @@ h1,h2,h3,h4,p { margin: 0; }
 .btn.filled { background: var(--p); color: var(--on-p); } .btn.tonal { background: var(--sc); color: var(--on-sc); }
 .btn .ic { width: 18px; height: 18px; }
 .heart { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--ol); }
-.heart .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .35s var(--spring); }
-.heart.on { color: #e0245e; } .heart.on .ic { fill: currentColor; transform: scale(1.1); }
+.heart .ic { width: 22px; height: 22px; fill: currentColor; opacity: .45; transition: transform .35s var(--spring), opacity .2s; }
+.heart.on { color: #e0245e; } .heart.on .ic { opacity: 1; transform: scale(1.1); }
 .warn { color: var(--warn); font-weight: 700; }
 .v-home .warn { color: var(--warn); }
 .toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
@@ -596,8 +596,7 @@ body[data-page="home"] { background: var(--aurora-base); }
 .vrow { margin: 8px 0; } .vrow input { font: inherit; }
 .vlist { display: block !important; }
 
-.heart.on .ic { fill: currentColor !important; }
-.heart .ic { stroke-width: 1.8; }
+.heart.on .ic { opacity: 1 !important; }
 
 /* 走行位置 */
 .trview { padding: 0 16px 24px; max-width: 760px; margin: 0 auto; }
