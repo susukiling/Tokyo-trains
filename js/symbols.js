@@ -46,6 +46,7 @@ export const SYMBOLS = {
   'hakone-tozan': S('OH', 'oring', '#f26522', '#7a3b00'), 'hakone-cable': S('OH', 'oring', '#f26522', '#7a3b00'),
   'shonan-mono': S('SMR', 'fill', '#00a95c'), 'choshi': S('CD', 'sq', '#a52a2a'),
   'jr-sobu-main': S('JO', 'sq', '#1069b4'), 'jr-narita': S('JO', 'sq', '#1069b4'),
+  'jr-narita-abiko': S('JO', 'sq', '#1069b4'), 'jr-narita-airport': S('JO', 'sq', '#1069b4'),
   'shibayama': S('SR', 'ring', '#007f5a', '#007f5a'), 'watarase': S('WK', 'ring', '#5d1b28', '#5d1b28'), 'ryutetsu': S('RN', 'disc', '#d32f2f'),
 };
 export function symbolSvg(id) {

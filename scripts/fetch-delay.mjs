@@ -13,6 +13,14 @@ const classify = (text = '') => {
   text = text.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248));
   const partial = /一部|ライナー|直通[^。]*中止/.test(text);
   const full = /全線|終日/.test(text);
+  // 一部見合わせ(区間だけ止まって他は運行中)は全線見合わせと区別する。
+  // 状態欄の「一部見合わせ」や「一部区間」「区間見合わせ」、区間指定(○○〜○○間で見合わせ)が根拠。
+  // 「全線で見合わせ」と明記されたものは除く。一部運休・一部中止は従来どおり delay のまま。
+  const partialSusp = /(見合わせ|不通)/.test(text)
+    && !/全線[^。]{0,12}(見合わせ|不通)|終日[^。]{0,12}見合わせ/.test(text)
+    && (/一部見合わせ|一部区間|区間見合わせ|一部線区|上下線の一部/.test(text)
+      || /[^\s、。]{1,24}[〜～][^\s、。]{1,24}間[^。]{0,16}(見合わせ|不通)/.test(text));
+  const susp = partialSusp ? 'partial' : 'suspended';
   const lastMatch = pattern => {
     let last = null;
     for (const m of text.matchAll(new RegExp(pattern.source, 'g'))) last = m;
@@ -54,7 +62,7 @@ const classify = (text = '') => {
       if (!pastOrResolved && /(遅延|遅れ|ダイヤ(?:が|に)?乱れ)/.test(clause)
         && !/(遅延|遅れ|乱れ)(は|が|も)?(ありません|ございません|ない|解消|収束|回復|終了)/.test(clause)) delayAfter = true;
     }
-    if (suspendedAfter) return 'suspended';
+    if (suspendedAfter) return susp;
     // 再開しても遅れが残る表現なら delay。平常復帰が遅れの後に書かれていれば解消済みとみなす。
     if (delayAfter || (currentDelay && !(restored && restored.index >= currentDelay.index))) return 'delay';
     // normal は、平常復帰が最新の回復表現である場合か、再開後に遅延等がないと明記された場合だけ。
@@ -68,10 +76,10 @@ const classify = (text = '') => {
   const issueClauses = text.split(/[。；;]/).filter(c => /(見合わせ|不通|運休|運転(?:を)?中止|遅延|遅れ|ダイヤ(?:が|に)?乱れ)/.test(c));
   if (issueClauses.length && !currentDelay && !currentSuspended && !/再開(?:する)?(?:見込み|予定|時刻)/.test(text)
     && issueClauses.every(c => /(ていましたが|ていた|ましたが|は解消|が解消|は収束|は回復|は終了|はありません|はございません)/.test(c))) return 'other';
-  if (/再開(?:する)?(?:見込み|予定|時刻)|再開は未定/.test(text) && /(見合わせ|不通|運休|運転(?:を)?中止)/.test(text)) return 'suspended';
+  if (/再開(?:する)?(?:見込み|予定|時刻)|再開は未定/.test(text) && /(見合わせ|不通|運休|運転(?:を)?中止)/.test(text)) return susp;
   const activeClause = pattern => text.split(/[。；;、]/).some(c => pattern.test(c)
     && !/(ていましたが|ていた|ましたが|は解消|が解消|は収束|は回復|は終了|が終了|はありません|はございません|はない)/.test(c));
-  if (activeClause(/見合わせ|不通/)) return 'suspended';
+  if (activeClause(/見合わせ|不通/)) return susp;
   if (activeClause(/運転中止|運転を中止/) && !partial) return 'suspended';
   if (activeClause(/運休/)) return partial && !full ? 'delay' : 'suspended';
   if (partial && activeClause(/中止/)) return 'delay';

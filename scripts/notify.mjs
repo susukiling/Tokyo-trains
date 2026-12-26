@@ -24,11 +24,11 @@ const events = [];   // {kind, title, body, tag, line?}
 try {
   const d = JSON.parse(await readFile(new URL('../data/delay.json', import.meta.url), 'utf8'));
   for (const [id, v] of Object.entries(d.lines || {})) {
-    const s = v.s; if (!['delay', 'suspended'].includes(s)) continue;
+    const s = v.s; if (!['delay', 'partial', 'suspended'].includes(s)) continue;
     next.delay[id] = s;
     if (prev.delay?.[id] === s) continue;
     const l = LINE_BY_ID[id]; if (!l) continue;
-    const word = s === 'suspended' ? '運転見合わせ' : '遅延';
+    const word = s === 'suspended' ? '運転見合わせ' : s === 'partial' ? '一部運転見合わせ' : '遅延';
     events.push({ kind: 'delay', line: id, title: `${l.ja} ${word}`, body: (v.t || `${l.ja}で${word}が発生しています。`).slice(0, 120), tag: `delay-${id}` });
   }
 } catch (e) { console.warn('delay read failed:', e.message); next.delay = prev.delay || {}; }

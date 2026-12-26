@@ -54,7 +54,7 @@ async function flush() {
 
 // 好きな言語を追加: 固定文言を英語から一括翻訳
 export const SRC = {
-  S: { normal: 'Operating normally', delay: 'Delayed', suspended: 'Service suspended', resumed: 'Service resumed', other: 'Notice', unknown: 'No information' },
+  S: { normal: 'Operating normally', delay: 'Delayed', partial: 'Partially suspended', suspended: 'Service suspended', resumed: 'Service resumed', other: 'Notice', unknown: 'No information' },
   B: { status: 'Status', title: 'Train Status', cause: 'Cause', allNormal: 'All lines are running normally.', noCause: "Please check the operator's announcements for details." },
   all: 'All lines', unann: 'Not officially announced yet', cnt: 'Delayed trains: {n} (up to about {m} min)',
 };

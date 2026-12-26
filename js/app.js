@@ -57,7 +57,7 @@ const U = {
     rtOptions:'経路オプション', close:'閉じる', viaTitle:'途中でご飯(経由駅)', viaStation:'経由駅', viaPh:'例: 池袋(空欄なら経由なし)', viaDep:'経由駅を出発', stay:'滞在時間', stayMin:'約{0}分',
     viaNote:'経由駅で降りて、滞在後に続きの経路を表示します。「経由駅を出発」を入れると、ご飯のあとの再出発時刻を固定できます(滞在時間より優先)。',
     departure:'出発', transfer:'乗換え', wait:'待ち約{0}分', transferMins:'乗り換え 約{0}分', transferBreak:'乗り換え 約{0}分（徒歩{1}分＋待ち{2}分）', transferTotal:'乗り換え合計 約{0}分', stopsMin:'{0}駅・約{1}分', expressStops:'通過駅あり・停車駅のみ表示', throughTrain:'直通（乗り換えなし）', showMid:'途中{0}駅を表示', hideMid:'途中駅を隠す', arrival:'到着', midAria:'途中{0}駅を表示・非表示',
-    suspended:'運転見合わせ', delayMax:'最大約{0}分の遅れ', delayUnknown:'遅れあり(遅れ時間は未公表)', delayWord:'遅れ',
+    suspended:'運転見合わせ', partialSusp:'一部運転見合わせ', delayMax:'最大約{0}分の遅れ', delayUnknown:'遅れあり(遅れ時間は未公表)', delayWord:'遅れ',
     specDep:'出発指定', nextTrain:'次の電車', stayEst:'滞在後の目安', noDepData:'発時刻データなし', arrCalc:'到着希望から逆算', viaDepCalc:'経由駅出発から逆算', viaDepSpec:'経由駅出発指定',
     duration:'所要', about:'約', min:'分', depSuffix:'発', arrSuffix:'着', arrEst:'{0}・到着は目安', noDepText:'発時刻は時刻表データ未対応', durationOnly:'所要時間のみ表示しています',
     stopsTransfers:'{0}駅 ・ 乗換え{1}回', delayIncl:'遅れ込み 約{0}分', gmaps:'Googleマップで開く', badgeNext:'次の電車 {0}発', badgeDep:'{0}発',
@@ -84,7 +84,7 @@ const U = {
     rtOptions:'Route options', close:'Close', viaTitle:'Stop over for a meal (via station)', viaStation:'Via station', viaPh:'e.g. Ikebukuro (blank = no stopover)', viaDep:'Leave via station at', stay:'Stay', stayMin:'About {0} min',
     viaNote:'Get off at the via station and continue after your stay. Setting a departure time from the via station fixes the restart time (takes priority over stay length).',
     departure:'Depart', transfer:'Transfer', wait:'Wait ~{0} min', transferMins:'Transfer ~{0} min', transferBreak:'Transfer ~{0} min (walk {1} + wait {2})', transferTotal:'Transfers total ~{0} min', stopsMin:'{0} stops · ~{1} min', expressStops:'Skips some stations · stops only', throughTrain:'Through service (no transfer)', showMid:'Show {0} stops', hideMid:'Hide stops', arrival:'Arrive', midAria:'Show or hide {0} intermediate stops',
-    suspended:'Suspended', delayMax:'Delays up to ~{0} min', delayUnknown:'Delayed (delay time not announced)', delayWord:'Delayed',
+    suspended:'Suspended', partialSusp:'Partially suspended', delayMax:'Delays up to ~{0} min', delayUnknown:'Delayed (delay time not announced)', delayWord:'Delayed',
     specDep:'Specified departure', nextTrain:'Next train', stayEst:'Estimate after stay', noDepData:'No departure data', arrCalc:'Back-calculated from arrival', viaDepCalc:'Back-calculated from via departure', viaDepSpec:'Specified via departure',
     duration:'Duration', about:'~', min:'min', depSuffix:' dep', arrSuffix:' arr', arrEst:'{0} · arrival is an estimate', noDepText:'No timetable data for departure time', durationOnly:'Showing duration only',
     stopsTransfers:'{0} stops · {1} transfers', delayIncl:'~{0} min incl. delay', gmaps:'Open in Google Maps', badgeNext:'Next train {0}', badgeDep:'Dep {0}',
@@ -111,7 +111,7 @@ const U = {
     rtOptions:'路线选项', close:'关闭', viaTitle:'中途吃饭（经由站）', viaStation:'经由站', viaPh:'例：池袋（留空则不经由）', viaDep:'从经由站出发', stay:'停留时间', stayMin:'约{0}分钟',
     viaNote:'在经由站下车，停留后继续显示后续路线。填写「从经由站出发」可固定再出发时间（优先于停留时间）。',
     departure:'出发', transfer:'换乘', wait:'等待约{0}分钟', transferMins:'换乘约{0}分钟', transferBreak:'换乘约{0}分钟（步行{1}分钟＋等待{2}分钟）', transferTotal:'换乘合计约{0}分钟', stopsMin:'{0}站・约{1}分钟', expressStops:'有通过站・仅显示停靠站', throughTrain:'直通（无需换乘）', showMid:'显示中间{0}站', hideMid:'隐藏中间站', arrival:'到达', midAria:'显示或隐藏中间{0}站',
-    suspended:'暂停运行', delayMax:'最长约延误{0}分钟', delayUnknown:'有延误（延误时间未公布）', delayWord:'延误',
+    suspended:'暂停运行', partialSusp:'部分暂停运行', delayMax:'最长约延误{0}分钟', delayUnknown:'有延误（延误时间未公布）', delayWord:'延误',
     specDep:'指定出发', nextTrain:'下一班车', stayEst:'停留后估算', noDepData:'无出发时刻数据', arrCalc:'按希望到达倒推', viaDepCalc:'按经由站出发倒推', viaDepSpec:'指定经由站出发',
     duration:'所需时间', about:'约', min:'分钟', depSuffix:'出发', arrSuffix:'到达', arrEst:'{0}・到达为估算', noDepText:'无时刻表数据，无法显示出发时刻', durationOnly:'仅显示所需时间',
     stopsTransfers:'{0}站 ・ 换乘{1}次', delayIncl:'含延误约{0}分钟', gmaps:'在 Google 地图中打开', badgeNext:'下一班 {0}出发', badgeDep:'{0}出发',
@@ -138,7 +138,7 @@ const U = {
     rtOptions:'경로 옵션', close:'닫기', viaTitle:'중간에 식사(경유역)', viaStation:'경유역', viaPh:'예: 이케부쿠로(비우면 경유 없음)', viaDep:'경유역 출발', stay:'체류 시간', stayMin:'약 {0}분',
     viaNote:'경유역에서 내려 체류한 뒤 이어지는 경로를 표시합니다. 「경유역 출발」을 넣으면 재출발 시간을 고정할 수 있습니다(체류 시간보다 우선).',
     departure:'출발', transfer:'환승', wait:'대기 약 {0}분', transferMins:'환승 약 {0}분', transferBreak:'환승 약 {0}분(도보 {1}분+대기 {2}분)', transferTotal:'환승 합계 약 {0}분', stopsMin:'{0}역・약 {1}분', expressStops:'통과역 있음・정차역만 표시', throughTrain:'직통（환승 없음）', showMid:'중간 {0}역 표시', hideMid:'중간역 숨기기', arrival:'도착', midAria:'중간 {0}역 표시·숨기기',
-    suspended:'운행 중단', delayMax:'최대 약 {0}분 지연', delayUnknown:'지연 있음(지연 시간 미발표)', delayWord:'지연',
+    suspended:'운행 중단', partialSusp:'일부 운행 중단', delayMax:'최대 약 {0}분 지연', delayUnknown:'지연 있음(지연 시간 미발표)', delayWord:'지연',
     specDep:'출발 지정', nextTrain:'다음 열차', stayEst:'체류 후 추정', noDepData:'출발 시각 데이터 없음', arrCalc:'도착 희망에서 역산', viaDepCalc:'경유역 출발에서 역산', viaDepSpec:'경유역 출발 지정',
     duration:'소요', about:'약 ', min:'분', depSuffix:' 출발', arrSuffix:' 도착', arrEst:'{0}・도착은 추정', noDepText:'시간표 데이터가 없어 출발 시각을 표시할 수 없음', durationOnly:'소요 시간만 표시 중',
     stopsTransfers:'{0}역 ・ 환승 {1}회', delayIncl:'지연 포함 약 {0}분', gmaps:'Google 지도에서 열기', badgeNext:'다음 열차 {0} 출발', badgeDep:'{0} 출발',
@@ -154,21 +154,17 @@ const U = {
     kantoWx:'간토 날씨', kantoTT:'간토 날씨 ・ 오늘과 내일', kantoWeekly:'간토 주간 날씨(위: 최고 기온 / 아래: 최저 기온 ℃)', today:'오늘', tomorrow:'내일', pop:'강수 확률', minMax:'최저/최고', sourceJma:'출처: 일본 기상청',
     tokyoHigh:'최고 {0}℃' },
 };
-// 全画面共通の追加辞書(ホーム・運行情報・走行位置・駅表示・設定・モーダル・通知)
+// 全画面共通の追加辞書(ホーム・運行情報・駅表示・設定・モーダル・通知)
 const U2 = {
-  ja: { trains:'走行位置', officialInfo:'公式の運行情報', officialNoData:'この路線は、このアプリでは情報を取得できていません。公式でご確認ください。',
+  ja: { officialInfo:'公式の運行情報', officialNoData:'この路線は、このアプリでは情報を取得できていません。公式でご確認ください。',
     officialJrLine:'この路線の公式運行情報(JR東日本)', officialJrList:'JR東日本 運行情報一覧', keiseiInfo:'京成電鉄の運行情報',
     keiseiNote:'京成電鉄は、ODPTに運行情報データがありません。公式Xの投稿を表示します(X公式の埋め込み。表示するとXのスクリプトを読み込みます)。',
     xShow:'公式Xの投稿を表示', xHide:'投稿を閉じる', xOpen:'Xで開く', keiseiOfficial:'京成電鉄 公式の運行情報', officialOf:'{0} 公式の運行情報',
     unannNote:'原因:公式未発表(列車の位置情報から遅れを判定しています)', furiTitle:'振替輸送のお知らせ', furiSrc:'出典: 各社の運行情報', furiSrcStaff:'、駅係員の設定',
     newsTitle:'お知らせ ・ 運転見合わせと気象情報', aiSummary:'AI要約', aiNote:'AI要約(誤りを含む場合があります)。出典: ', gsearch:'Google検索', srcJmaG:'出典: 気象庁、Google検索',
-    wxInfoTag:'気象情報 {0}', issuedAt:'({0}日{1}発表)', furiDoing:'{0}では、振替輸送を実施しています。詳しくは各社の案内をご確認ください。', suspDoing:'{0}は運転を見合わせています。',
+    wxInfoTag:'気象情報 {0}', issuedAt:'({0}日{1}発表)', furiDoing:'{0}では、振替輸送を実施しています。詳しくは各社の案内をご確認ください。', suspDoing:'{0}は運転を見合わせています。', suspDoingPartial:'{0}は一部区間で運転を見合わせています。',
     bPrev:'前へ', bPlay:'再生/一時停止', bNext:'次へ', bFull:'全画面', bSound:'通知音', bSoundTitle:'通知音のオン・オフ', bVads:'動画広告', bVadsTitle:'動画広告(この端末のみ)',
     bPip:'ピクチャーインピクチャー', bPipTitle:'小窓で表示', bRemote:'リモコン', bRemoteTitle:'リモコン・広告', linesCount:'{0}路線',
-    trainsLoading:'走行位置を読み込み中…', netLoading:'路線のデータを読み込み中…', posNone:'いま表示できる走行位置がありません(データの取得後に出ます)。',
-    trainsCount:'{0}本が走行中。', asOf:'{0} 時点', trainsNote2:'(1分ごとに更新。最大5分ほど遅れて反映されます)',
-    trainsNote:'丸い印が列車です。「+5分」は遅れ。位置データを公開している会社(JR東日本・都営・横浜市営・京王・東武・京急)の路線だけ出ます。京急は遅れの分数は出ません。直通運転や支線は、この路線の駅だけを表示します。',
-    orient:'向き', vert:'縦', horiz:'横', inner:'内回り', outer:'外回り', boundSide:'{0}方面', sideTop:'上', sideBottom:'下', sideLeft:'左', sideRight:'右', delayPlus:'+{0}分', trainCount:'{0}本',
     theme:'画面の明るさ', themeAuto:'自動', themeLight:'ライト', themeDark:'ダーク', on:'オン', off:'オフ', fsMode:'全画面表示', fsNormal:'通常', fsIos:'iOS対応版', fsModeNote:'iPhone・iPadのホーム画面アプリで全画面ボタンが効かないときは「iOS対応版」にしてください',
     demoMode:'デモモード(ダミーデータで表示を確認)', demoReal:'実データ', demoDelay:'遅延', demoSuspend:'運転見合わせ', demoNormal:'全線平常', demoQuake:'地震',
     quakeAuto:'地震情報の自動表示(関東・震度3以上)', unannShow:'鉄道会社が発表していない遅延も表示',
@@ -200,19 +196,15 @@ const U2 = {
     adsTitle:'広告画像', adsNote:'全画面の表示に、遅延・天気と一緒に切り替えて出ます。画像は自動で縮小します。', adsAdd:'画像を追加',
     qrFail:'(QRを作れませんでした。URLかコードを使ってください)', fbConnFail:'Firebaseに接続できません。',
     codeConfirm:'今のコードは使えなくなります。よろしいですか?', reloadNote:'ページを再読み込みしてから、もう一度開いてください。', extNote:'※運行情報・ニュースの本文は日本語のまま表示される場合があります。' },
-  en: { trains:'Train positions', officialInfo:'Official service information', officialNoData:'This app cannot obtain information for this line. Please check the official source.',
+  en: { officialInfo:'Official service information', officialNoData:'This app cannot obtain information for this line. Please check the official source.',
     officialJrLine:'Official information for this line (JR East)', officialJrList:'JR East service information list', keiseiInfo:'Keisei Electric Railway information',
     keiseiNote:'Keisei does not provide service data via ODPT. Showing posts from its official X account (official X embed; loading it loads X scripts).',
     xShow:'Show official X posts', xHide:'Hide posts', xOpen:'Open in X', keiseiOfficial:'Keisei official service information', officialOf:'{0} official service information',
     unannNote:'Cause: not officially announced yet (delay estimated from train positions)', furiTitle:'Transfer transport notice', furiSrc:'Source: operator service information', furiSrcStaff:', station staff settings',
     newsTitle:'Notices · Suspensions and weather', aiSummary:'AI summary', aiNote:'AI summary (may contain errors). Source: ', gsearch:'Google Search', srcJmaG:'Source: JMA, Google Search',
-    wxInfoTag:'Weather {0}', issuedAt:'(issued {1} on day {0})', furiDoing:'Transfer transport is in effect on the {0}. Please check operator announcements for details.', suspDoing:'Services on the {0} are suspended.',
+    wxInfoTag:'Weather {0}', issuedAt:'(issued {1} on day {0})', furiDoing:'Transfer transport is in effect on the {0}. Please check operator announcements for details.', suspDoing:'Services on the {0} are suspended.', suspDoingPartial:'Services on part of the {0} are suspended.',
     bPrev:'Previous', bPlay:'Play / pause', bNext:'Next', bFull:'Fullscreen', bSound:'Notification sound', bSoundTitle:'Toggle notification sound', bVads:'Video ads', bVadsTitle:'Video ads (this device only)',
     bPip:'Picture in picture', bPipTitle:'Show in a small window', bRemote:'Remote', bRemoteTitle:'Remote and ads', linesCount:'{0} lines',
-    trainsLoading:'Loading train positions…', netLoading:'Loading line data…', posNone:'No train positions to show right now (they appear once data is fetched).',
-    trainsCount:'{0} trains running. ', asOf:'As of {0}', trainsNote2:' (updated every minute; may lag by up to about 5 minutes)',
-    trainsNote:'The round marks are trains. "+5 min" is the delay. Only lines of operators that publish position data (JR East, Toei, Yokohama Municipal, Keio, Tobu, Keikyu) are shown. Keikyu does not show delay minutes. Through services and branches show only this line\u2019s stations.',
-    orient:'Orientation', vert:'Vertical', horiz:'Horizontal', inner:'Inner loop', outer:'Outer loop', boundSide:'for {0}', sideTop:'Top', sideBottom:'Bottom', sideLeft:'Left', sideRight:'Right', delayPlus:'+{0} min', trainCount:'{0} trains',
     theme:'Appearance', themeAuto:'Auto', themeLight:'Light', themeDark:'Dark', on:'On', off:'Off', fsMode:'Fullscreen', fsNormal:'Standard', fsIos:'iOS mode', fsModeNote:'If the fullscreen button does not work in the home-screen app on iPhone/iPad, switch to iOS mode',
     demoMode:'Demo mode (check display with dummy data)', demoReal:'Real data', demoDelay:'Delay', demoSuspend:'Suspended', demoNormal:'All normal', demoQuake:'Earthquake',
     quakeAuto:'Show earthquake info automatically (Kanto, intensity 3+)', unannShow:'Also show delays not announced by operators',
@@ -244,19 +236,15 @@ const U2 = {
     adsTitle:'Ad images', adsNote:'Shown in rotation with delays and weather on the fullscreen display. Images are resized automatically.', adsAdd:'Add image',
     qrFail:'(Could not create the QR. Use the URL or code.)', fbConnFail:'Cannot connect to Firebase.',
     codeConfirm:'The current code will stop working. OK?', reloadNote:'Reload the page, then open it again.', extNote:'Note: service information and news text may remain in Japanese.' },
-  zh: { trains:'列车位置', officialInfo:'官方运行信息', officialNoData:'本应用无法获取此线路的信息，请查看官方信息。',
+  zh: { officialInfo:'官方运行信息', officialNoData:'本应用无法获取此线路的信息，请查看官方信息。',
     officialJrLine:'此线路的官方运行信息（JR东日本）', officialJrList:'JR东日本 运行信息一览', keiseiInfo:'京成电铁运行信息',
     keiseiNote:'京成电铁在ODPT上没有运行信息数据。显示其官方X的帖子（X官方嵌入，显示时会加载X的脚本）。',
     xShow:'显示官方X帖子', xHide:'关闭帖子', xOpen:'在X中打开', keiseiOfficial:'京成电铁 官方运行信息', officialOf:'{0} 官方运行信息',
     unannNote:'原因：官方尚未发布（根据列车位置判定延误）', furiTitle:'换乘运输通知', furiSrc:'来源：各公司运行信息', furiSrcStaff:'、车站工作人员设置',
     newsTitle:'通知 ・ 暂停运行与气象信息', aiSummary:'AI摘要', aiNote:'AI摘要（可能有误）。来源：', gsearch:'Google搜索', srcJmaG:'来源：日本气象厅、Google搜索',
-    wxInfoTag:'气象信息 {0}', issuedAt:'（{0}日{1}发布）', furiDoing:'{0}正在实施换乘运输，详情请查看各公司公告。', suspDoing:'{0}暂停运行。',
+    wxInfoTag:'气象信息 {0}', issuedAt:'（{0}日{1}发布）', furiDoing:'{0}正在实施换乘运输，详情请查看各公司公告。', suspDoing:'{0}暂停运行。', suspDoingPartial:'{0}部分区间暂停运行。',
     bPrev:'上一页', bPlay:'播放/暂停', bNext:'下一页', bFull:'全屏', bSound:'通知音', bSoundTitle:'通知音开关', bVads:'视频广告', bVadsTitle:'视频广告（仅此设备）',
     bPip:'画中画', bPipTitle:'小窗显示', bRemote:'遥控器', bRemoteTitle:'遥控器・广告', linesCount:'{0}条线路',
-    trainsLoading:'正在加载列车位置…', netLoading:'正在加载线路数据…', posNone:'目前没有可显示的列车位置（获取数据后显示）。',
-    trainsCount:'{0}列运行中。', asOf:'截至{0}', trainsNote2:'（每分钟更新，最多延迟约5分钟反映）',
-    trainsNote:'圆点标记是列车。「+5分钟」是延误。仅显示公开位置数据的公司（JR东日本・都营・横滨市营・京王・东武・京急）的线路。京急不显示延误分钟。直通运行和支线只显示本线路的车站。',
-    orient:'方向', vert:'纵向', horiz:'横向', inner:'内环', outer:'外环', boundSide:'开往{0}', sideTop:'上', sideBottom:'下', sideLeft:'左', sideRight:'右', delayPlus:'+{0}分钟', trainCount:'{0}列',
     theme:'画面明暗', themeAuto:'自动', themeLight:'浅色', themeDark:'深色', on:'开', off:'关', fsMode:'全屏显示', fsNormal:'标准', fsIos:'iOS模式', fsModeNote:'在iPhone/iPad主屏幕应用中全屏按钮无效时，请切换到iOS模式',
     demoMode:'演示模式（用虚拟数据确认显示）', demoReal:'真实数据', demoDelay:'延误', demoSuspend:'暂停运行', demoNormal:'全线正常', demoQuake:'地震',
     quakeAuto:'自动显示地震信息（关东・震度3以上）', unannShow:'也显示铁路公司未发布的延误',
@@ -288,19 +276,15 @@ const U2 = {
     adsTitle:'广告图片', adsNote:'在全屏显示中与延误・天气轮流显示。图片自动缩小。', adsAdd:'添加图片',
     qrFail:'（无法生成二维码，请使用URL或代码）', fbConnFail:'无法连接Firebase。',
     codeConfirm:'当前代码将失效，可以吗？', reloadNote:'请重新加载页面后再打开。', extNote:'※运行信息・新闻正文可能仍以日语显示。' },
-  ko: { trains:'열차 위치', officialInfo:'공식 운행 정보', officialNoData:'이 앱에서는 이 노선 정보를 가져올 수 없습니다. 공식 정보를 확인해 주세요.',
+  ko: { officialInfo:'공식 운행 정보', officialNoData:'이 앱에서는 이 노선 정보를 가져올 수 없습니다. 공식 정보를 확인해 주세요.',
     officialJrLine:'이 노선의 공식 운행 정보(JR 동일본)', officialJrList:'JR 동일본 운행 정보 목록', keiseiInfo:'게이세이 전철 운행 정보',
     keiseiNote:'게이세이 전철은 ODPT에 운행 정보 데이터가 없습니다. 공식 X 게시물을 표시합니다(X 공식 임베드. 표시하면 X 스크립트를 불러옵니다).',
     xShow:'공식 X 게시물 표시', xHide:'게시물 닫기', xOpen:'X에서 열기', keiseiOfficial:'게이세이 전철 공식 운행 정보', officialOf:'{0} 공식 운행 정보',
     unannNote:'원인: 공식 미발표(열차 위치 정보로 지연 판정)', furiTitle:'대체 수송 안내', furiSrc:'출처: 각 회사 운행 정보', furiSrcStaff:', 역무원 설정',
     newsTitle:'안내 ・ 운행 중단과 기상 정보', aiSummary:'AI 요약', aiNote:'AI 요약(오류가 있을 수 있습니다). 출처: ', gsearch:'Google 검색', srcJmaG:'출처: 일본 기상청, Google 검색',
-    wxInfoTag:'기상 정보 {0}', issuedAt:'({0}일 {1} 발표)', furiDoing:'{0}에서는 대체 수송을 실시하고 있습니다. 자세한 내용은 각 회사 안내를 확인해 주세요.', suspDoing:'{0} 운행을 중단하고 있습니다.',
+    wxInfoTag:'기상 정보 {0}', issuedAt:'({0}일 {1} 발표)', furiDoing:'{0}에서는 대체 수송을 실시하고 있습니다. 자세한 내용은 각 회사 안내를 확인해 주세요.', suspDoing:'{0} 운행을 중단하고 있습니다.', suspDoingPartial:'{0} 일부 구간 운행을 중단하고 있습니다.',
     bPrev:'이전', bPlay:'재생/일시정지', bNext:'다음', bFull:'전체 화면', bSound:'알림음', bSoundTitle:'알림음 켜기/끄기', bVads:'동영상 광고', bVadsTitle:'동영상 광고(이 기기만)',
     bPip:'화면 속 화면', bPipTitle:'작은 창으로 표시', bRemote:'리모컨', bRemoteTitle:'리모컨・광고', linesCount:'{0}개 노선',
-    trainsLoading:'열차 위치를 불러오는 중…', netLoading:'노선 데이터를 불러오는 중…', posNone:'지금 표시할 수 있는 열차 위치가 없습니다(데이터 취득 후 표시).',
-    trainsCount:'{0}편 운행 중. ', asOf:'{0} 시점', trainsNote2:'(1분마다 업데이트. 최대 5분 정도 늦게 반영됩니다)',
-    trainsNote:'둥근 표시가 열차입니다. 「+5분」은 지연입니다. 위치 데이터를 공개하는 회사(JR 동일본・도영・요코하마 시영・게이오・도부・게이큐)의 노선만 표시됩니다. 게이큐는 지연 분수가 나오지 않습니다. 직통 운행이나 지선은 이 노선의 역만 표시합니다.',
-    orient:'방향', vert:'세로', horiz:'가로', inner:'내선 순환', outer:'외선 순환', boundSide:'{0} 방면', sideTop:'위', sideBottom:'아래', sideLeft:'왼쪽', sideRight:'오른쪽', delayPlus:'+{0}분', trainCount:'{0}편',
     theme:'화면 밝기', themeAuto:'자동', themeLight:'라이트', themeDark:'다크', on:'켜짐', off:'꺼짐', fsMode:'전체 화면', fsNormal:'일반', fsIos:'iOS 모드', fsModeNote:'iPhone/iPad 홈 화면 앱에서 전체 화면 버튼이 작동하지 않으면 iOS 모드로 바꿔 주세요',
     demoMode:'데모 모드(더미 데이터로 표시 확인)', demoReal:'실데이터', demoDelay:'지연', demoSuspend:'운행 중단', demoNormal:'전선 평상', demoQuake:'지진',
     quakeAuto:'지진 정보 자동 표시(간토・진도 3 이상)', unannShow:'철도 회사가 발표하지 않은 지연도 표시',
@@ -524,7 +508,7 @@ function delAiLang(id) {
   S.blangs = S.blangs.filter(x => x.id !== id); if (!S.blangs.some(x => x.on)) S.blangs[0].on = true; savePrefs(); mount();
 }
 const plow = () => { const a = S.blangs.filter(x => x.on).map(x => x.id); return a.length ? a : ['ko']; };
-const SEV = { suspended: 0, delay: 1, resumed: 2, other: 3, normal: 4, unknown: 5 };
+const SEV = { suspended: 0, partial: 1, delay: 2, resumed: 3, other: 4, normal: 5, unknown: 6 };
 
 function statusOf(id) {
   if (id === 'jr-keiyo-nishifuna') id = 'jr-keiyo';   // 支線の遅延は京葉線の情報で見る
@@ -575,7 +559,7 @@ async function loadData() {
   if (S.fetchedOk) soundSuspend();
   paint();
 }
-const delayedIds = () => sorted(LINES.map(l => l.id).filter(id => ['delay', 'suspended', 'resumed', 'other'].includes(statusOf(id))));
+const delayedIds = () => sorted(LINES.map(l => l.id).filter(id => ['delay', 'partial', 'suspended', 'resumed', 'other'].includes(statusOf(id))));
 
 // ---------- お気に入り ----------
 async function toggleFav(id) {
@@ -585,7 +569,7 @@ async function toggleFav(id) {
   paint();
 }
 // ---------- 画面骨格 ----------
-const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ['trains', 'pos', u('trains')], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
+const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
 function navHtml() {
   return `<nav class="nav ${S.desktop ? 'rail' : 'bar glass'}" aria-label="main">${NAV().map(([v, ic, lb]) =>
     `<button class="navitem${S.view === v ? ' on' : ''}" data-view="${v}"><span class="pillind">${icon(ic)}</span><span class="lb">${esc(lb)}</span></button>`).join('')}</nav>`;
@@ -627,7 +611,7 @@ function mount() {
   document.documentElement.lang = HTML_LANG[S.lang] || 'ja';
   document.title = t('appTitle');
   document.body.dataset.page = S.view; document.body.dataset.layout = S.desktop ? 'desktop' : 'mobile';
-  const v = { home: homeView, status: statusView, route: () => routeView('search'), myroute: () => routeView('my'), weather: weatherView, trains: trainsView, board: boardView, settings: settingsView, help: helpView }[S.view] || homeView;
+  const v = { home: homeView, status: statusView, route: () => routeView('search'), myroute: () => routeView('my'), weather: weatherView, board: boardView, settings: settingsView, help: helpView }[S.view] || homeView;
   $('#app').innerHTML = `<div class="shell ${S.desktop ? 'is-desktop' : 'is-mobile'}">${navHtml()}<main class="main v-${S.view}">${v()}</main></div>`;
   afterMount();
   paint();
@@ -686,7 +670,7 @@ function visibleIds() {
   const q = S.q.trim().toLowerCase();
   return sorted(LINES.filter(l => l.grp === S.group).map(l => l.id)).filter(id => {
     const l = LINE_BY_ID[id];
-    if (S.only && !['delay', 'suspended', 'resumed', 'other'].includes(statusOf(id))) return false;
+    if (S.only && !['delay', 'partial', 'suspended', 'resumed', 'other'].includes(statusOf(id))) return false;
     if (q && !(`${l.ja} ${l.en} ${COMPANIES[l.co].ja} ${COMPANIES[l.co].en}`.toLowerCase().includes(q))) return false;
     return true;
   });
@@ -733,7 +717,7 @@ function boardItems() {
 // お知らせ: 運転見合わせ中の路線 + 気象庁の警報・注意報の見出し
 function newsItems() {
   const out = [];
-  for (const l of LINES) if (statusOf(l.id) === 'suspended' && (S.boardGroup === 'all' || l.grp === S.boardGroup)) out.push({ tag: u('suspended'), text: uf('suspDoing', lname(l)), cls: 'bad' });
+  for (const l of LINES) { const st = statusOf(l.id); if ((st === 'suspended' || st === 'partial') && (S.boardGroup === 'all' || l.grp === S.boardGroup)) out.push({ tag: u(st === 'partial' ? 'partialSusp' : 'suspended'), text: uf(st === 'partial' ? 'suspDoingPartial' : 'suspDoing', lname(l)), cls: st === 'partial' ? 'warn' : 'bad' }); }
   for (const w of S.warn || []) if (w.text) out.push({ tag: uf('wxInfoTag', cityName(w.n)), text: `${wxText(w.text)}${uf('issuedAt', new Date(w.at).getDate(), String(new Date(w.at).getHours()).padStart(2, '0') + ':' + String(new Date(w.at).getMinutes()).padStart(2, '0'))}`, cls: 'warn' });
   const ok = new Set(S.newsOk || []);
   for (const n of S.aiNews?.items || []) if (ok.has(n.id)) out.push({ tag: u('aiSummary'), text: `${n.title}: ${n.summary}`, cls: 'ai', ai: true });
@@ -833,6 +817,7 @@ function tickerHtml(id) {
   const l = LINE_BY_ID[id], s = statusOf(id), c = causeText(noteOf(id, 'ja'), 'ja');
   const tag = (w, cls) => `＜${esc(l.ja)}${cls ? `<em class="${cls}">${esc(w)}</em>` : esc(w)}＞ `;
   if (s === 'suspended') return `${tag('運転見合わせ', 'tk-bad')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}運転を見合わせています。`;
+  if (s === 'partial') { const sec = sectionOf(id); return `${tag('一部運転見合わせ', 'tk-warn')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}${sec && sec !== '全線' ? esc(sec) + '間で' : '一部区間で'}運転を見合わせています。`; }
   if (s === 'resumed') return `${tag('運転再開', 'tk-warn')}${esc(l.ja)}は、運転を再開しました。一部列車に遅れが出ています。`;
   if (s === 'other') return `${tag('お知らせ')}${esc(l.ja)}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
   return `${tag(unann(id) ? '一部列車遅延' : '遅延', 'tk-warn')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}一部列車に遅れが出ています。`;
@@ -858,7 +843,7 @@ const PIC = { // Material Icons: warning / cancel / check_circle / radio_button_
   suspended: '<svg viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8m3.59-13L12 10.59 8.41 7 7 8.41 10.59 12 7 15.59 8.41 17 12 13.41 15.59 17 17 15.59 13.41 12 17 8.41z" fill="#e60012"/></svg>',
   normal: '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8m4.59-12.42L10 14.17l-2.59-2.58L6 13l4 4 8-8z" fill="#2e9e5b"/></svg>'
 };
-PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.unknown = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" fill="#999"/></svg>';
+PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.partial = PIC.delay; PIC.unknown = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" fill="#999"/></svg>';
 // 平常運転の路線を会社ごとに(路線記号+会社名)並べる。区分で絞り込み
 const WX_ICON = { // Material Icons: wb_sunny / wb_cloudy / umbrella / ac_unit (色は従来どおり)
   1: '<path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.79 1.8 1.41-1.41-1.79-1.79-1.41 1.4z" fill="#ff9f1a"/>',
@@ -891,55 +876,6 @@ function wxWeek() {
     return w ? `<td>${wxIc(w.code)}<div class="tb"><span class="hi">${tp(w.max)}</span><span class="lo">${tp(w.min)}</span></div></td>` : '<td>–</td>'; }).join('')}</tr>`).join('');
   return `<div class="pnl wxd"><div class="pbody"><small class="psec">${esc(u('kantoWeekly'))}</small><table class="wxtbl wkt"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table><small class="src">${esc(u('sourceJma'))}</small></div></div>`;
 }
-// ---------- 走行位置(直線の路線図に、いまどこを走っているかを出す) ----------
-// 位置データは data ブランチの trains.json(1分ごとに更新。取得できる会社だけ)。駅の並びは network.json。
-const posLines = () => Object.keys(S.pos?.lines || {}).filter(id => LINE_BY_ID[id] && S.net?.lines?.[id]?.length);
-async function loadPos() {
-  try {
-    const r = await fetch(`${DATA_BASE}trains.json?t=${Math.floor(Date.now() / 60000)}`);
-    if (r.ok) { S.pos = await r.json(); if (S.view === 'trains') paintTrains(); }
-  } catch (e) { console.warn('trains.json load failed', e); }
-}
-function trainDiagram(id, orient) {
-  const l = LINE_BY_ID[id], L = S.net.lines[id], loop = (S.net.net.loops || []).includes(id), n = L.length;
-  const H = orient === 'h' ? 72 : 46, tr = [];
-  for (const [f, t, dir, d, no] of (S.pos.lines[id] || [])) {
-    const i = L.indexOf(f); if (i < 0) continue;
-    const j = t ? L.indexOf(t) : -1;
-    const at = j < 0 ? i : (loop && Math.abs(i - j) > n / 2 ? n - 0.5 : (i + j) / 2);
-    tr.push({ at, dir, d, no, between: j >= 0 });
-  }
-  // 同じ場所・同じ側の列車は、横にずらして重ならないようにする
-  const slot = {}; tr.sort((a, b) => a.at - b.at).forEach(x => { const k = `${x.dir}:${Math.round(x.at * 2)}`; x.k = slot[k] = (slot[k] || 0) + 1; x.k--; });
-  const mark = x => {
-    const pos = `${x.at * H + H / 2}px`, off = `${6 + x.k * 34}px`;
-    const bad = x.d >= 5 ? 'bad' : x.d >= 1 ? 'warn' : '';
-    const st = orient === 'h' ? `left:${pos};${x.dir > 0 ? 'top' : 'bottom'}:${off}` : `top:${pos};${x.dir > 0 ? 'left' : 'right'}:${off}`;
-    return `<span class="trm${x.between ? ' mv' : ''}" style="${st}" title="${esc(lname(l))} ${esc(x.no)}">${icon('train')}${x.d >= 1 ? `<b class="trd ${bad}">${esc(uf('delayPlus', x.d))}</b>` : ''}</span>`;
-  };
-  const side = d => loop ? (d > 0 ? u('inner') : u('outer')) : uf('boundSide', stName(d > 0 ? L[n - 1] : L[0]));
-  const names = L.map((nm, i) => `<span class="trn" style="${orient === 'h' ? `left:${i * H}px;width:${H}px` : `top:${i * H}px;height:${H}px`}"><i></i><em>${esc(stName(nm))}</em></span>`).join('');
-  const head = `<div class="trhead"><span>${esc(orient === 'h' ? u('sideTop') : u('sideLeft'))}: ${esc(side(-1))}</span><span>${esc(orient === 'h' ? u('sideBottom') : u('sideRight'))}: ${esc(side(1))}</span></div>`;
-  return `${head}<div class="trwrap ${orient === 'h' ? 'trh' : 'trv'}" style="--c:${l.color};${orient === 'h' ? `width:${n * H}px` : `height:${n * H}px`}"><div class="trs"></div>${names}<div class="trl a">${tr.filter(x => x.dir < 0).map(mark).join('')}</div><div class="trl b">${tr.filter(x => x.dir > 0).map(mark).join('')}</div></div>`;
-}
-function trainsBody() {
-  if (!S.pos) return `<p class="note">${esc(u('trainsLoading'))}</p>`;
-  if (!S.net) return `<p class="note">${esc(S.netLoading ? u('netLoading') : u('noStationData'))}</p>`;
-  const ids = posLines();
-  if (!ids.length) return `<p class="note">${esc(u('posNone'))}</p>`;
-  if (!ids.includes(S.pLine)) S.pLine = ids.includes('jr-yamanote') ? 'jr-yamanote' : ids[0];
-  const cnt = id => (S.pos.lines[id] || []).length, at = new Date(S.pos.at);
-  const groups = {}; ids.forEach(id => (groups[coName(LINE_BY_ID[id])] ||= []).push(id));
-  const sel = `<select id="trSel" aria-label="${esc(u('line'))}">${Object.entries(groups).map(([c, a]) => `<optgroup label="${esc(c)}">${a.map(id => `<option value="${id}"${id === S.pLine ? ' selected' : ''}>${esc(lname(LINE_BY_ID[id]))}(${esc(uf('trainCount', cnt(id)))})</option>`).join('')}</optgroup>`).join('')}</select>`;
-  const orient = store.get('torient', 'v');
-  return `<div class="trbar">${sel}<div class="seg" role="group" aria-label="${esc(u('orient'))}"><button data-torient="v" class="${orient === 'v' ? 'on' : ''}">${esc(u('vert'))}</button><button data-torient="h" class="${orient === 'h' ? 'on' : ''}">${esc(u('horiz'))}</button></div></div>
-    <p class="note">${esc(uf('trainsCount', cnt(S.pLine)))}${isNaN(at) ? '' : esc(uf('asOf', String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0')))}${esc(u('trainsNote2'))}</p>
-    <div class="trscroll${orient === 'h' ? ' h' : ''}">${trainDiagram(S.pLine, orient)}</div>
-    <p class="note">${esc(u('trainsNote'))}</p>`;
-}
-function trainsView() { loadNet(); if (!S.pos) loadPos(); return `${topbar(u('trains'))}<div class="trview"><div id="trbody">${trainsBody()}</div></div>`; }
-function paintTrains() { const b = $('#trbody'); if (b) { const sc = b.querySelector('.trscroll'), top = sc?.scrollTop, left = sc?.scrollLeft; b.innerHTML = trainsBody(); const n = b.querySelector('.trscroll'); if (n && sc) { n.scrollTop = top; n.scrollLeft = left; } } }
-
 // WMO天気コード(Open-Meteo)を既存アイコン群と文言キーに対応づける
 const wmoIcon = c => c == null ? 2 : c <= 1 ? 1 : c <= 3 || c === 45 || c === 48 ? 2 : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 4 : 3;
 const wmoKey = c => c == null ? 'wxCloudy' : c <= 1 ? 'wxClear' : c <= 3 ? 'wxCloudy' : c === 45 || c === 48 ? 'wxFog' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'wxSnow' : c >= 95 ? 'wxThunder' : 'wxRain';
@@ -1093,7 +1029,7 @@ function drawPip(cv) {
   g.fillStyle = '#e8eaf6'; g.fillRect(0, 0, W, H);
   const ids = boardItems(), pageN = Math.max(1, Math.ceil(ids.length / 4)), pg = Math.floor(now / 8000) % pageN, cur = ids.slice(pg * 4, pg * 4 + 4);
   const F = 'system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif';
-  const COL = { suspended: '#e60012', resumed: '#ff7a00', other: '#ff7a00' };
+  const COL = { suspended: '#e60012', partial: '#e65c00', resumed: '#ff7a00', other: '#ff7a00' };
   if (!cur.length) {
     g.fillStyle = '#1a7f45'; g.font = `700 64px ${F}`; g.textBaseline = 'middle'; g.fillText('○ ' + boardText('ja', 'allNormal'), 40, (H - 90) / 2);
   }
@@ -1262,7 +1198,7 @@ async function loadNet() {
     const wk = await fetch(`${DATA_BASE}walking.json?t=${Math.floor(Date.now() / 3600000)}`).then(x => x.ok ? x.json() : null).catch(() => null);
     if (r && r.ok) { S.net = indexNet(await r.json(), wk); refreshDuration(); }
   } catch (e) { console.warn('network.json load failed', e); }
-  S.netLoading = false; if (S.view === 'route') mount(); if (S.view === 'trains') paintTrains();
+  S.netLoading = false; if (S.view === 'route') mount();
 }
 
 // 駅候補(ジョルダン風ドロップダウン)。読み仮名データは無いので、
@@ -1564,7 +1500,7 @@ function routeCandidates(f, t, rankByWait = true) {
     const r = routeSearch(S.net, f, t, { transfer: 6, penalty }); if (!r) break; add(r);
     for (const id of new Set(r.segs.map(x => x.line))) penalty[id] = (penalty[id] || 0) + 6;
   }
-  const bad = [...new Set(primary.segs.map(x => x.line))].filter(id => ['suspended', 'delay'].includes(statusOf(id)));
+  const bad = [...new Set(primary.segs.map(x => x.line))].filter(id => ['suspended', 'partial', 'delay'].includes(statusOf(id)));
   const detour = bad.length ? routeSearch(S.net, f, t, { avoid: new Set(bad), transfer: 6 }) : null;
   if (detour) add(detour);
   // 所要時間が最適の2倍を超える遠回り候補は原則出さない(妥当な候補を押しのけるため)。
@@ -1613,7 +1549,7 @@ function routeCandidates(f, t, rankByWait = true) {
 const walksOf = r => [...r.segs.map(x => x.walkBefore).filter(Boolean), ...(r.walkAfter ? [r.walkAfter] : [])];
 const walkMetersOf = r => walksOf(r).reduce((a, w) => a + (w.meters ?? 300), 0);
 const walkMinsOf = r => walksOf(r).reduce((a, w) => a + (S.rtOpt.mode === 'wheelchair' ? (w.wcMins ?? (w.mins != null ? w.mins * 1.6 : 7)) : (w.mins ?? 4)), 0);
-const delayLinesOf = r => [...new Set(r.segs.map(x => x.line))].filter(id => ['delay', 'suspended'].includes(statusOf(id)));
+const delayLinesOf = r => [...new Set(r.segs.map(x => x.line))].filter(id => ['delay', 'partial', 'suspended'].includes(statusOf(id)));
 const delayMin = r => r.segs.reduce((a, sg) => a + (statusOf(sg.line) === 'delay' ? (S.data?.lines?.[sg.line]?.mx || 0) : 0), 0);
 // 経由ありの料金は区間ごとに買う前提で合計する(通り過ぎて戻る場合も最短運賃にしない)。
 // どちらかの区間が計算できなければ合計も出さない(捏造しない)。
@@ -1650,7 +1586,7 @@ function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
   const transfers = viaInfo ? viaInfo.transfers : effTransfers(r);
   const xferTotal = viaInfo ? viaInfo.routes.reduce((a, x) => a + transferMins(x), 0) : transferMins(r);
   const bad = viaInfo ? viaInfo.bad : delayLinesOf(r);
-  const warn = bad.length ? `<span class="rtcand-warn">⚠ ${bad.map(id => statusOf(id) === 'suspended' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('suspended'))}` : esc(uf('delayMaybeLine', lname(LINE_BY_ID[id])))).join(' / ')}</span>` : '';
+  const warn = bad.length ? `<span class="rtcand-warn">⚠ ${bad.map(id => statusOf(id) === 'suspended' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('suspended'))}` : statusOf(id) === 'partial' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('partialSusp'))}` : esc(uf('delayMaybeLine', lname(LINE_BY_ID[id])))).join(' / ')}</span>` : '';
   const viaHtml = viaInfo ? `<span class="rtcand-via">${esc(uf('viaBreak', viaInfo.legMins[0], stName(viaInfo.via), Math.max(0, viaInfo.stayUsed), viaInfo.legMins[1]))}${viaInfo.legStarts[0] != null ? `<br>${esc(uf('viaLegTimes', hm(viaInfo.legStarts[0]), hm(viaInfo.legStarts[0] + viaInfo.legMins[0]), hm(viaInfo.legStarts[1]), hm(viaInfo.legStarts[1] + viaInfo.legMins[1])))}` : ''}</span>
     <span class="rtcand-chips">${chipsOf(viaInfo.routes[0])}</span>
     <span class="rtcand-staychip"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(viaInfo.via), Math.max(0, viaInfo.stayUsed)))}</span>
@@ -1741,6 +1677,12 @@ const THROUGH = [
   ['sotetsu-main', 'jr-saikyo', '羽沢横浜国大'], ['sotetsu-shinyokohama', 'tokyu-shinyokohama', '新横浜'],
   ['toei-asakusa', 'keikyu-main', '泉岳寺'], ['keikyu-main', 'keikyu-airport', '京急蒲田'],
   ['jr-yokosuka', 'jr-sobu-rapid', '東京'], ['jr-joban-rapid', 'jr-ueno-tokyo', '上野'],
+  // 千葉方面: 総武快速⇔総武本線・成田線、京葉線⇔内房/外房、成田線支線・鹿島線・東金線
+  ['jr-sobu-rapid', 'jr-sobu-main', '千葉'], ['jr-sobu-rapid', 'jr-narita', '佐倉'],
+  ['jr-keiyo', 'jr-uchibo', '蘇我'], ['jr-keiyo', 'jr-sotobo', '蘇我'],
+  ['jr-sobu-main', 'jr-narita', '佐倉'], ['jr-narita', 'jr-narita-abiko', '成田'],
+  ['jr-narita', 'jr-narita-airport', '成田'], ['jr-narita', 'jr-kashima', '香取'],
+  ['jr-sotobo', 'jr-togane', '大網'], ['jr-sobu-main', 'jr-togane', '成東'],
 ];
 function throughAt(r, i) {
   if (!i || r.segs[i]?.walkBefore) return false;
@@ -1835,9 +1777,9 @@ const transferMins = r => r.segs.reduce((a, sg, i) => a + (i ? waitAt(r, i) : 0)
 const estMin = r => durModel ? durModel.routeMinutes(r, (rr, i) => throughAt(rr, i) ? 0 : rtWait(), { wheelchair: S.rtOpt.mode === 'wheelchair' }).mins
   : Math.round(r.segs.reduce((a, sg) => a + sg.stops * minPerStop(sg.line), 0) + transferMins(r));
 function delayNote(r) {
-  const ds = r.segs.map(s => ({ id: s.line, st: statusOf(s.line), d: S.data?.lines?.[s.line] })).filter(x => x.st === 'delay' || x.st === 'suspended');
+  const ds = r.segs.map(s => ({ id: s.line, st: statusOf(s.line), d: S.data?.lines?.[s.line] })).filter(x => x.st === 'delay' || x.st === 'partial' || x.st === 'suspended');
   if (!ds.length) return '';
-  return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? u('suspended') : x.d?.u ? u('delayMaybe') : (x.d?.mx ? uf('delayMax', x.d.mx) : u('delayUnknown'))}`).join('<br>')}</span></p>`;
+  return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : ds.some(x => x.st === 'partial') ? 'partial' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? u('suspended') : x.st === 'partial' ? u('partialSusp') : x.d?.u ? u('delayMaybe') : (x.d?.mx ? uf('delayMax', x.d.mx) : u('delayUnknown'))}`).join('<br>')}</span></p>`;
 }
 // 候補ごとの発時刻プラン。kind: spec=指定/逆算した時刻, next=時刻表の次の電車,
 // est=滞在後の目安(時刻表データなし), none=発時刻データなし(捏造しない)
@@ -2212,11 +2154,9 @@ function paint() {
   else paintSettings();
 }
 function afterMount() { if (S.view === 'board') { startBoardTimer(); startHost(); } if (S.view === 'route') loadNet(); }
-setInterval(() => { if (S.view === 'trains') loadPos(); }, 60_000);
 
 // ---------- イベント ----------
 document.addEventListener('change', e => {
-  if (e.target.id === 'trSel') { S.pLine = e.target.value; paintTrains(); }
   // 経路オプション(経由駅・滞在時間・経由駅出発)と時刻指定は変更したら即検索
   if (['rtVia', 'rtStay', 'rtViaDep', 'rtDep'].includes(e.target.id)) applyRtOpt();
 });
@@ -2247,7 +2187,6 @@ document.addEventListener('click', async e => {
   }
   if ((x = g('[data-pushopt]'))) { const p = PUSH.loadPrefs(); p[x.dataset.pushopt] = !p[x.dataset.pushopt]; PUSH.sync(p).catch(() => {}); return mount(); }
   if ((x = g('[data-pushdel]'))) { const p = PUSH.loadPrefs(); p.lines = p.lines.filter(i => i !== x.dataset.pushdel); PUSH.sync(p).catch(() => {}); return mount(); }
-  if ((x = g('[data-torient]'))) { store.set('torient', x.dataset.torient); return paintTrains(); }
   if ((x = g('[data-wxcity]'))) { S.wxCity = x.dataset.wxcity; store.set('wxCity', S.wxCity); S.rain = null; refreshRain(); return mount(); }
   if ((x = g('[data-themeset]'))) { applyTheme(x.dataset.themeset); return mount(); }
   if ((x = g('[data-fsset]'))) { setFSMODE(x.dataset.fsset); return mount(); }
@@ -2369,7 +2308,7 @@ function soundWarn(w) {
   SND.play(fresh.some(x => /警報/.test(x.text)) ? 'warn' : 'advisory');
 }
 function soundSuspend() {
-  const now = new Set(LINES.map(l => l.id).filter(id => statusOf(id) === 'suspended')), prev = S.suspSeen; S.suspSeen = now;
+  const now = new Set(LINES.map(l => l.id).filter(id => ['suspended', 'partial'].includes(statusOf(id)))), prev = S.suspSeen; S.suspSeen = now;
   if (prev && [...now].some(id => !prev.has(id))) SND.play('suspend');
 }
 loadVads().then(() => { if (S.view === 'board') paintBoard(); }).catch(() => {});

@@ -78,7 +78,7 @@ export function demoData(kind) {
     put('tm-tozai', { s: 'delay', t: '車両点検の影響で、一部列車に遅れが出ています。', te: 'Delays due to vehicle inspection.' });
   }
   if (kind === 'suspend' || kind === 'quake') {
-    put('jr-saikyo', { s: 'suspended', t: '信号トラブルのため、一部区間で運転を見合わせています。', te: 'Service suspended on a section due to a signal problem.', r: '池袋〜大宮間' });
+    put('jr-saikyo', { s: 'partial', t: '信号トラブルのため、一部区間で運転を見合わせています。', te: 'Service suspended on a section due to a signal problem.', r: '池袋〜大宮間' });
     put('seibu-ikebukuro', { s: 'suspended', t: '人身事故の影響で、運転を見合わせています。', te: 'Suspended due to a passenger accident.' });
   }
   return { ok: true, demo: true, updatedAt: new Date().toISOString(), sources: ['demo'], lines };
