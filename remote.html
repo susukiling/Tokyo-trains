@@ -14,7 +14,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .card h2{font-size:13px;margin:0 0 10px;color:var(--mut);font-weight:700;letter-spacing:.04em}
 /* 接続画面 */
 .hero{text-align:center;padding:22px 8px}.hero .ic{font-size:44px}.hero h2{font-size:20px;color:var(--on);margin:6px 0 4px}.hero p{margin:0;color:var(--mut)}
-.codebox{display:flex;gap:8px;justify-content:center;margin:18px 0 6px}.codebox input{width:100%;max-width:300px;padding:14px;border-radius:16px;border:2px solid var(--line);background:var(--bg);font-size:34px;letter-spacing:.35em;text-align:center;padding-left:.35em}
+.codebox{display:flex;gap:8px;justify-content:center;margin:18px 0 6px}.codebox input{width:100%;max-width:340px;padding:14px;border-radius:16px;border:2px solid var(--line);background:var(--bg);font-size:26px;letter-spacing:.14em;text-align:center;text-transform:uppercase}
 .codebox input:focus{outline:0;border-color:var(--p)}
 .msg{min-height:24px;font-size:14px;color:var(--mut);text-align:center}.msg.err{color:var(--bad)}
 .help{font-size:13px;color:var(--mut);text-align:left;background:var(--bg);border-radius:12px;padding:10px 14px;margin-top:10px}.help li{margin:2px 0}
@@ -46,7 +46,7 @@ nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;al
 </style></head><body>
 <div id="vConn">
  <div class="card hero"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg></div><h2 data-i="connTitle"></h2><p data-ih="connNote"></p>
-  <div class="codebox"><input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000" data-ia="code"></div>
+  <div class="codebox"><input id="code" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" data-ia="code"></div>
   <p class="msg" id="msg"></p>
   <ul class="help" id="help" hidden><li data-i="help1"></li><li data-i="help2"></li></ul></div>
 </div>
@@ -76,11 +76,11 @@ nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;al
 </div>
 <div class="toast" id="toast"></div>
 <script type="module">
-import { configured, validCode, watchBoard, sendCmd, watchAds, addAd, delAd, fileToAd } from './js/remote.js';
+import { configured, validCode, normalizeCode, formatCode, watchBoard, sendCmd, watchAds, addAd, delAd, fileToAd } from './js/remote.js';
 
 // 4言語(日本語/English/中文/한국어)。本体アプリと同じ localStorage 'lang' を使う
 const R = {
-  ja: { title:'駅表示リモコン', connTitle:'表示している画面につなぐ', connNote:'駅表示の画面に出ている<b>6けたのコード</b>を入力', code:'コード',
+  ja: { title:'駅表示リモコン', connTitle:'表示している画面につなぐ', connNote:'駅表示の画面に出ている<b>12文字のコード</b>を入力', code:'コード',
     qrAuto:'QRコードを読み取った場合は、自動でつながります', help1:'表示側の画面で、右上の「リモコン」ボタンを押してコードを確認', help2:'つながらないときは、Firebaseで「匿名ログイン」と最新のルールを確認',
     nowShowing:'いま表示中', prev:'前へ', next:'次へ', refresh:'最新の情報に更新', whatShow:'何を表示する?', soundTest:'通知音のテスト',
     quake:'地震', warn:'警報', advisory:'注意報', suspend:'運転見合わせ', furiLines:'振替輸送中の路線',
@@ -89,7 +89,7 @@ const R = {
     adImages:'広告画像', adCount:'枚', adNote:'16:9の画像がおすすめ。大きい画像は自動で縮小します。', tabCtl:'操作', tabShow:'表示内容', tabAds:'広告', disc:'別のコードにつなぐ',
     kindDelay:'遅延・運行情報', kindDelayD:'遅れている路線を表示', kindAd:'広告', kindAdD:'登録した画像を表示', kindWx:'天気', kindWxD:'今日・明日・週間の天気',
     kindNews:'お知らせ', kindNewsD:'運転見合わせ・気象警報の見出し', kindFuri:'振替輸送', kindFuriD:'振替輸送中の路線を表示',
-    fbNotSet:'Firebaseが設定されていません', enter6:'6けたの数字を入れてください', connecting:'つないでいます…',
+    fbNotSet:'Firebaseが設定されていません', enter6:'12文字のコードを入れてください', connecting:'つないでいます…',
     connFail:'つながりません。通信と、Firebaseの設定(匿名ログイン・ルール)を確認してください', connDenied:'接続を拒否されました(Firebaseのルールと匿名ログインを確認)', connErr:'接続できません: ',
     notFound:'表示側が見つかりません', notConn:'この番号の画面が未接続です', pressRemote:'表示側で「リモコン」ボタンを押してください', noResp:'応答なし', connected:'接続中 ',
     cycling:'自動で切り替え中', paused:'静止中', pause:'静止する', resume:'再開する',
@@ -98,9 +98,9 @@ const R = {
     del:'削除', addImage:'画像を追加', sent:'送信しました', sendFail:'送れませんでした', enterCode:'表示している画面のコードを入力',
     refreshed:'更新しました', pausedT:'静止しました', resumedT:'再開しました', showT:'表示します', hideT:'表示をやめました',
     sndPlayed:'表示側で鳴らしました', sndSent:'送りました(表示側の音が無効だと鳴りません)', added:'追加しました', removed:'外しました', switched:'切り替えました',
-    delAdConfirm:'この広告画像を削除しますか?', deleted:'削除しました', adding:'追加中…', enter6code:'6けたのコードを入力',
+    delAdConfirm:'この広告画像を削除しますか?', deleted:'削除しました', adding:'追加中…', enter6code:'12文字のコードを入力',
     grpAll:'すべて', grpMetro:'地下鉄', grpPrivate:'私鉄ほか' },
-  en: { title:'Station board remote', connTitle:'Connect to the display', connNote:'Enter the <b>6-digit code</b> shown on the station board', code:'Code',
+  en: { title:'Station board remote', connTitle:'Connect to the display', connNote:'Enter the <b>12-character code</b> shown on the station board', code:'Code',
     qrAuto:'If you scanned the QR code, it connects automatically', help1:'On the display, press the "Remote" button at top right to see the code', help2:'If it does not connect, check Firebase anonymous sign-in and the latest rules',
     nowShowing:'Now showing', prev:'Previous', next:'Next', refresh:'Refresh to latest', whatShow:'What to show?', soundTest:'Notification sound test',
     quake:'Earthquake', warn:'Warning', advisory:'Advisory', suspend:'Suspended', furiLines:'Lines with transfer transport',
@@ -109,7 +109,7 @@ const R = {
     adImages:'Ad images', adCount:'', adNote:'16:9 images recommended. Large images are resized automatically.', tabCtl:'Control', tabShow:'Display', tabAds:'Ads', disc:'Connect with another code',
     kindDelay:'Delays / service info', kindDelayD:'Show delayed lines', kindAd:'Ads', kindAdD:'Show registered images', kindWx:'Weather', kindWxD:'Today, tomorrow, weekly weather',
     kindNews:'Notices', kindNewsD:'Suspension and weather warning headlines', kindFuri:'Transfer transport', kindFuriD:'Show lines with transfer transport',
-    fbNotSet:'Firebase is not configured', enter6:'Enter a 6-digit number', connecting:'Connecting…',
+    fbNotSet:'Firebase is not configured', enter6:'Enter the 12-character code', connecting:'Connecting…',
     connFail:'Cannot connect. Check the connection and Firebase settings (anonymous sign-in, rules)', connDenied:'Connection denied (check Firebase rules and anonymous sign-in)', connErr:'Cannot connect: ',
     notFound:'Display not found', notConn:'The screen with this number is not connected', pressRemote:'Press the "Remote" button on the display', noResp:'No response', connected:'Connected ',
     cycling:'Auto-cycling', paused:'Paused', pause:'Pause', resume:'Resume',
@@ -118,9 +118,9 @@ const R = {
     del:'Delete', addImage:'Add image', sent:'Sent', sendFail:'Could not send', enterCode:'Enter the code of the display',
     refreshed:'Refreshed', pausedT:'Paused', resumedT:'Resumed', showT:'Will show', hideT:'Stopped showing',
     sndPlayed:'Played on the display', sndSent:'Sent (no sound if display sound is off)', added:'Added', removed:'Removed', switched:'Switched',
-    delAdConfirm:'Delete this ad image?', deleted:'Deleted', adding:'Adding…', enter6code:'Enter the 6-digit code',
+    delAdConfirm:'Delete this ad image?', deleted:'Deleted', adding:'Adding…', enter6code:'Enter the 12-character code',
     grpAll:'All', grpMetro:'Subway', grpPrivate:'Private & others' },
-  zh: { title:'车站显示遥控器', connTitle:'连接显示画面', connNote:'输入车站显示画面上的<b>6位代码</b>', code:'代码',
+  zh: { title:'车站显示遥控器', connTitle:'连接显示画面', connNote:'输入车站显示画面上的<b>12位代码</b>', code:'代码',
     qrAuto:'扫描二维码时会自动连接', help1:'在显示端画面按右上角「遥控器」按钮确认代码', help2:'无法连接时，请确认Firebase的「匿名登录」和最新规则',
     nowShowing:'正在显示', prev:'上一页', next:'下一页', refresh:'更新为最新信息', whatShow:'显示什么？', soundTest:'通知音测试',
     quake:'地震', warn:'警报', advisory:'注意报', suspend:'暂停运行', furiLines:'换乘运输中的线路',
@@ -129,7 +129,7 @@ const R = {
     adImages:'广告图片', adCount:'张', adNote:'推荐16:9图片，大图片自动缩小。', tabCtl:'操作', tabShow:'显示内容', tabAds:'广告', disc:'用其他代码连接',
     kindDelay:'延误・运行信息', kindDelayD:'显示延误线路', kindAd:'广告', kindAdD:'显示已注册图片', kindWx:'天气', kindWxD:'今天・明天・一周天气',
     kindNews:'通知', kindNewsD:'暂停运行・气象警报标题', kindFuri:'换乘运输', kindFuriD:'显示换乘运输中的线路',
-    fbNotSet:'Firebase未设置', enter6:'请输入6位数字', connecting:'正在连接…',
+    fbNotSet:'Firebase未设置', enter6:'请输入12位代码', connecting:'正在连接…',
     connFail:'无法连接，请确认通信和Firebase设置（匿名登录・规则）', connDenied:'连接被拒绝（请确认Firebase规则和匿名登录）', connErr:'无法连接：',
     notFound:'找不到显示端', notConn:'此号码的画面未连接', pressRemote:'请在显示端按「遥控器」按钮', noResp:'无响应', connected:'已连接 ',
     cycling:'自动切换中', paused:'静止中', pause:'静止', resume:'恢复',
@@ -138,9 +138,9 @@ const R = {
     del:'删除', addImage:'添加图片', sent:'已发送', sendFail:'发送失败', enterCode:'输入显示画面的代码',
     refreshed:'已更新', pausedT:'已静止', resumedT:'已恢复', showT:'将显示', hideT:'已停止显示',
     sndPlayed:'已在显示端播放', sndSent:'已发送（显示端声音无效时不响）', added:'已添加', removed:'已移除', switched:'已切换',
-    delAdConfirm:'删除此广告图片吗？', deleted:'已删除', adding:'添加中…', enter6code:'输入6位代码',
+    delAdConfirm:'删除此广告图片吗？', deleted:'已删除', adding:'添加中…', enter6code:'输入12位代码',
     grpAll:'全部', grpMetro:'地铁', grpPrivate:'私铁等' },
-  ko: { title:'역 표시 리모컨', connTitle:'표시 중인 화면에 연결', connNote:'역 표시 화면에 나온 <b>6자리 코드</b>를 입력', code:'코드',
+  ko: { title:'역 표시 리모컨', connTitle:'표시 중인 화면에 연결', connNote:'역 표시 화면에 나온 <b>12자리 코드</b>를 입력', code:'코드',
     qrAuto:'QR 코드를 읽은 경우 자동으로 연결됩니다', help1:'표시 쪽 화면에서 오른쪽 위 「리모컨」 버튼을 눌러 코드 확인', help2:'연결되지 않을 때는 Firebase의 「익명 로그인」과 최신 규칙 확인',
     nowShowing:'지금 표시 중', prev:'이전', next:'다음', refresh:'최신 정보로 업데이트', whatShow:'무엇을 표시할까요?', soundTest:'알림음 테스트',
     quake:'지진', warn:'경보', advisory:'주의보', suspend:'운행 중단', furiLines:'대체 수송 중인 노선',
@@ -149,7 +149,7 @@ const R = {
     adImages:'광고 이미지', adCount:'장', adNote:'16:9 이미지를 권장합니다. 큰 이미지는 자동으로 축소합니다.', tabCtl:'조작', tabShow:'표시 내용', tabAds:'광고', disc:'다른 코드로 연결',
     kindDelay:'지연・운행 정보', kindDelayD:'지연된 노선 표시', kindAd:'광고', kindAdD:'등록한 이미지 표시', kindWx:'날씨', kindWxD:'오늘・내일・주간 날씨',
     kindNews:'안내', kindNewsD:'운행 중단・기상 경보 제목', kindFuri:'대체 수송', kindFuriD:'대체 수송 중인 노선 표시',
-    fbNotSet:'Firebase가 설정되지 않았습니다', enter6:'6자리 숫자를 입력해 주세요', connecting:'연결 중…',
+    fbNotSet:'Firebase가 설정되지 않았습니다', enter6:'12자리 코드를 입력해 주세요', connecting:'연결 중…',
     connFail:'연결되지 않습니다. 통신과 Firebase 설정(익명 로그인・규칙)을 확인해 주세요', connDenied:'연결이 거부되었습니다(Firebase 규칙과 익명 로그인 확인)', connErr:'연결할 수 없습니다: ',
     notFound:'표시 쪽을 찾을 수 없습니다', notConn:'이 번호의 화면이 연결되지 않았습니다', pressRemote:'표시 쪽에서 「리모컨」 버튼을 눌러 주세요', noResp:'응답 없음', connected:'연결 중 ',
     cycling:'자동 전환 중', paused:'정지 중', pause:'정지하기', resume:'재개하기',
@@ -158,7 +158,7 @@ const R = {
     del:'삭제', addImage:'이미지 추가', sent:'전송했습니다', sendFail:'보낼 수 없었습니다', enterCode:'표시 중인 화면의 코드를 입력',
     refreshed:'업데이트했습니다', pausedT:'정지했습니다', resumedT:'재개했습니다', showT:'표시합니다', hideT:'표시를 그만뒀습니다',
     sndPlayed:'표시 쪽에서 울렸습니다', sndSent:'보냈습니다(표시 쪽 소리가 무효면 울리지 않습니다)', added:'추가했습니다', removed:'제거했습니다', switched:'전환했습니다',
-    delAdConfirm:'이 광고 이미지를 삭제할까요?', deleted:'삭제했습니다', adding:'추가 중…', enter6code:'6자리 코드를 입력',
+    delAdConfirm:'이 광고 이미지를 삭제할까요?', deleted:'삭제했습니다', adding:'추가 중…', enter6code:'12자리 코드를 입력해 주세요',
     grpAll:'전체', grpMetro:'지하철', grpPrivate:'사철 등' },
 };
 let LANG = (() => { try { const v = JSON.parse(localStorage.getItem('lang')); return R[v] ? v : 'ja'; } catch { return 'ja'; } })();
@@ -184,6 +184,7 @@ function view(c) { $('#vConn').hidden = c; $('#vCtl').hidden = !c; }
 function tab(t) { document.querySelectorAll('[data-tab]').forEach(s => s.hidden = s.dataset.tab !== t); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); scrollTo(0, 0); }
 async function connect(c) {
   if (!configured) return msg(r('fbNotSet'), true);
+  c = normalizeCode(c);
   if (!validCode(c)) return msg(r('enter6'), true);
   code = c; unsub.forEach(u => u && u()); unsub = []; msg(r('connecting'));
   clearTimeout(timer); timer = setTimeout(() => { if ($('#vCtl').hidden) msg(r('connFail'), true); }, 9000);
@@ -212,7 +213,7 @@ function render(at) {
   applyPend();
   if (!S) { setPill('ng', r('notFound')); $('#pg').textContent = '-'; $('#what').textContent = r('notConn'); $('#sub').textContent = r('pressRemote'); return; }
   const age = Math.round((Date.now() - (at || 0)) / 1000);
-  age > 90 ? setPill('ng', r('noResp')) : setPill('ok', r('connected') + code);
+  age > 90 ? setPill('ng', r('noResp')) : setPill('ok', r('connected') + formatCode(code));
   $('#pg').textContent = S.page || '-'; $('#what').textContent = S.playing ? r('cycling') : r('paused');
   $('#sub').textContent = grpName((S.groups || []).find(g => g.id === S.group)) + ' ・ ' + (S.langs?.[S.lang] || '');
   $('#pi').innerHTML = `<path d="${S.playing ? PAUSE : PLAY}"/>`; $('#pl').textContent = S.playing ? r('pause') : r('resume');
@@ -237,7 +238,7 @@ $('#langSel')?.addEventListener('change', e => { LANG = e.target.value; try { lo
 loadNews(); setInterval(loadNews, 120000);
 function renderAds(list) {
   $('#adn').textContent = (list || []).length;
-  $('#ads').innerHTML = (list || []).map(a => `<div class="ad"><img src="${a.d}" alt=""><button data-del="${esc(a.id)}" aria-label="${esc(r('del'))}"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>`).join('') + `<button class="add" id="addad"><b>＋</b>${esc(r('addImage'))}</button>`;
+  $('#ads').innerHTML = (list || []).map(a => `<div class="ad"><img src="${esc(a.d)}" alt=""><button data-del="${esc(a.id)}" aria-label="${esc(r('del'))}"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>`).join('') + `<button class="add" id="addad"><b>＋</b>${esc(r('addImage'))}</button>`;
 }
 async function cmd(type, val, label) { buzz(); try { await sendCmd(code, type, val); toast(label || r('sent')); } catch { toast(r('sendFail')); } }
 document.addEventListener('click', async e => {
@@ -261,8 +262,8 @@ $('#file').addEventListener('change', async e => {
   for (const f of e.target.files) { try { toast(r('adding')); await addAd(code, await fileToAd(f)); toast(r('added')); } catch (x) { $('#aerr').textContent = x.message; } }
   e.target.value = '';
 });
-$('#code').addEventListener('input', e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = v; if (v.length === 6) { e.target.blur(); connect(v); } else msg(r('enter6code')); });
+$('#code').addEventListener('input', e => { const v = normalizeCode(e.target.value).slice(0, 12); e.target.value = formatCode(v); if (v.length === 12) { e.target.blur(); connect(v); } else msg(r('enter6code')); });
 setInterval(() => { if (S && !$('#vCtl').hidden) render(window.__at); }, 15000);
 const q = new URLSearchParams(location.search).get('c') || (() => { try { return localStorage.getItem('rcode'); } catch { return ''; } })() || '';
-if (validCode(q)) { $('#code').value = q; connect(q); } else view(false);
+if (validCode(q)) { $('#code').value = formatCode(q); connect(q); } else view(false);
 </script></body></html>

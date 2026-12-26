@@ -10,13 +10,21 @@ service cloud.firestore {
       allow delete: if request.auth != null;
       allow create, update: if request.auth != null && request.resource.data.lines is list && request.resource.data.lines.size() <= 60;
     }
-    // 駅表示のリモコン: 表示端末のコード(6けた)を知っている端末だけが操作する想定。匿名ログイン必須
-    match /boards/{code} {
-      allow read, write: if request.auth != null && code.matches('[0-9]{6}');
-      match /ads/{id} {
-        allow read: if request.auth != null && code.matches('[0-9]{6}');
-        allow write: if request.auth != null && code.matches('[0-9]{6}')
-          && (request.method == 'delete' || (request.resource.data.d is string && request.resource.data.d.size() < 700000));
+    // 駅表示のリモコン: 表示端末の12文字コードを知っている端末だけが操作する想定。匿名ログイン必須。
+    // ドキュメントIDはコードそのものではなくSHA-256ハッシュ(16進64文字)。コードは約59ビットで総当たり不能。
+    // 反映順序は docs/board-code-security.md を参照(移行用ルール→コード公開→このルール)
+    match /boards/{id} {
+      allow read: if request.auth != null && id.matches('[0-9a-f]{64}');
+      allow write: if request.auth != null && id.matches('[0-9a-f]{64}')
+        && (request.method == 'delete'
+          || request.resource.data.keys().hasOnly(['state', 'stateAt', 'cmd', 'newsOk']));
+      match /ads/{adId} {
+        allow read: if request.auth != null && id.matches('[0-9a-f]{64}');
+        allow write: if request.auth != null && id.matches('[0-9a-f]{64}')
+          && (request.method == 'delete'
+            || (request.resource.data.keys().hasOnly(['d', 'at'])
+              && request.resource.data.d is string && request.resource.data.d.size() < 700000
+              && request.resource.data.d.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+')));
       }
     }
   }
