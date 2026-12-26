@@ -220,13 +220,24 @@ await pool(OPS, 4, async ([co, op, base0, key0, wantFare]) => { const tOp = Date
       }
     }
   });
-  if (!nSeg && byTrainNumber.size) { // 列車時刻表が取れなかった事業者は駅時刻表の列車番号から復元
+  if (byTrainNumber.size) {
+    // 列車時刻表が無い路線・曜日区分だけ、駅時刻表の列車番号から停車順を復元する。
+    // 事業者単位で判定すると、他路線で実測が取れた事業者(JR等)では
+    // 列車時刻表の無い路線(総武本線等)が推定のまま残ってしまう。
+    // 既に実測がある路線・曜日区分は二重集計を避けて触らない。
+    let nRecon = 0; const reconLines = new Set();
+    // 復元開始時点で実測が無い路線・曜日区分を先に確定する
+    // (復元で segObs が生まれた直後に同路線の残りの列車を止めないため)
+    const missing = new Set([...byTrainNumber.keys()].map(k => k.split('|').slice(0, 2).join('|'))
+      .filter(lc => { const [l, c] = lc.split('|'); return !segObs[l]?.[c]; }));
     for (const [k, stops] of byTrainNumber) {
       const [lineId, cal] = k.split('|');
+      if (!missing.has(`${lineId}|${cal}`)) continue;
       stops.sort((a, b) => (a.dep ?? a.arr) - (b.dep ?? b.arr));
-      nSeg += observeStops(lineId, cal, stops);
+      const n = observeStops(lineId, cal, stops);
+      if (n) { nRecon += n; reconLines.add(`${lineId}/${cal}`); }
     }
-    if (nSeg) console.log(co, 'segment times reconstructed from station timetables:', nSeg);
+    if (nRecon) { nSeg += nRecon; console.log(co, 'segment times reconstructed from station timetables:', nRecon, [...reconLines].join(',')); }
   }
   coverage[co] = { stations: stations.length, timetableRows: nt, trains: nTrain, segmentObs: nSeg, unmappedRailways: [...unmapped] };
   console.log(co, Math.round((Date.now() - tOp) / 1000) + 's', 'stations', stations.length, 'fares', nf, 'timetable rows', nt, 'trains', nTrain, 'segment obs', nSeg, 'unmapped', [...unmapped].join(','), 'failed', fail, JSON.stringify(codes));
