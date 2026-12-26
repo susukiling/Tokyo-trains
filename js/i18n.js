@@ -7,17 +7,17 @@ export const UI_LANGS = ['ja', 'en', 'zh', 'ko'];
 export const LANG_LABEL = { ja:'日本語', en:'English', ko:'한국어', zh:'简体中文', mn:'Монгол', az:'Azərbaycan', 'ja-kobun':'古文体', 'zh-tw':'繁體中文', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.label])) };
 export const HTML_LANG = { ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.html])), 'zh-tw':'zh-Hant', ja:'ja','ja-kobun':'ja', en:'en', ko:'ko', zh:'zh-Hans', mn:'mn', az:'az' };
 
-export const STATUS = ['normal','delay','suspended','resumed','other','unknown'];
-export const STATUS_ICON = { normal:'○', delay:'△', suspended:'✕', resumed:'△', other:'!', unknown:'–' };
+export const STATUS = ['normal','delay','partial','suspended','resumed','other','unknown'];
+export const STATUS_ICON = { normal:'○', delay:'△', partial:'△', suspended:'✕', resumed:'△', other:'!', unknown:'–' };
 
 const S = {
-  ja:{ normal:'平常運転', delay:'遅延', suspended:'運転見合わせ', resumed:'運転再開', other:'お知らせ', unknown:'情報なし' },
-  en:{ normal:'Normal', delay:'Delay', suspended:'Suspended', resumed:'Resumed', other:'Notice', unknown:'No info' },
-  ko:{ normal:'평상 운행', delay:'지연', suspended:'운행 중지', resumed:'운행 재개', other:'안내', unknown:'정보 없음' },
-  zh:{ normal:'正常运行', delay:'延误', suspended:'暂停运行', resumed:'恢复运行', other:'通知', unknown:'暂无信息' },
-  mn:{ normal:'Хэвийн', delay:'Хоцролт', suspended:'Түр зогссон', resumed:'Дахин эхэлсэн', other:'Мэдэгдэл', unknown:'Мэдээлэл алга' },
-  az:{ normal:'Normal', delay:'Gecikmə', suspended:'Hərəkət dayandırılıb', resumed:'Hərəkət bərpa olunub', other:'Bildiriş', unknown:'Məlumat yoxdur' },
-  'ja-kobun':{ normal:'常のごとし', delay:'遅れあり', suspended:'運行見合はせ候', resumed:'運行再び始まり候', other:'おしらせ', unknown:'便りなし' },
+  ja:{ normal:'平常運転', delay:'遅延', partial:'一部運転見合わせ', suspended:'運転見合わせ', resumed:'運転再開', other:'お知らせ', unknown:'情報なし' },
+  en:{ normal:'Normal', delay:'Delay', partial:'Partially suspended', suspended:'Suspended', resumed:'Resumed', other:'Notice', unknown:'No info' },
+  ko:{ normal:'평상 운행', delay:'지연', partial:'일부 운행 중지', suspended:'운행 중지', resumed:'운행 재개', other:'안내', unknown:'정보 없음' },
+  zh:{ normal:'正常运行', delay:'延误', partial:'部分暂停运行', suspended:'暂停运行', resumed:'恢复运行', other:'通知', unknown:'暂无信息' },
+  mn:{ normal:'Хэвийн', delay:'Хоцролт', partial:'Зарим хэсэгт түр зогссон', suspended:'Түр зогссон', resumed:'Дахин эхэлсэн', other:'Мэдэгдэл', unknown:'Мэдээлэл алга' },
+  az:{ normal:'Normal', delay:'Gecikmə', partial:'Qismən dayandırılıb', suspended:'Hərəkət dayandırılıb', resumed:'Hərəkət bərpa olunub', other:'Bildiriş', unknown:'Məlumat yoxdur' },
+  'ja-kobun':{ normal:'常のごとし', delay:'遅れあり', partial:'一部運行見合はせ候', suspended:'運行見合はせ候', resumed:'運行再び始まり候', other:'おしらせ', unknown:'便りなし' },
 };
 
 const T = {
@@ -70,7 +70,7 @@ const B = {
 S['zh-tw'] = mapVals(S.zh); B['zh-tw'] = mapVals(B.zh);
 for (const [k, v] of Object.entries(EXTRA)) { S[k] = v.S; B[k] = v.B; }
 export const tr = (lang, key) => (T[lang] || T.ja)[key] ?? T.ja[key] ?? key;
-export const statusLabel = (lang, s) => (S[lang] || S.ja)[s];
+export const statusLabel = (lang, s) => (S[lang] || S.ja)[s] ?? S.ja[s] ?? s;
 export const boardText = (lang, key) => (B[lang] || B.ja)[key];
 
 // 実行時に言語を足す(AIで作った言語)

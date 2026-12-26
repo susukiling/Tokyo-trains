@@ -50,6 +50,16 @@ const distKm = (a, b) => { const R = 6371, p = Math.PI / 180, h = Math.sin((b[0]
 // データ生成(scripts/build-network.mjs)でも同じ補正をし、古いデータでも表示側で直るよう両方で適用する(冪等)。
 export function fixBranchLines(linesIn) {
   const lines = { ...linesIn };
+  // 総武本線の stationOrder が東京〜銚子で来ると総武快速(東京〜千葉)と区間が重複し、
+  // 経路検索で同じ列車が「総武本線」として二重に出る。千葉以東だけに切り取る
+  // (東京〜千葉は総武快速・中央総武各停が担う。直通は千葉境界で扱う)。
+  const sobu = lines['jr-sobu-main'];
+  if (Array.isArray(sobu) && sobu.includes('東京') && sobu.includes('千葉'))
+    lines['jr-sobu-main'] = sobu.slice(sobu.indexOf('千葉'));
+  // 鹿島線は香取〜鹿島サッカースタジアム。佐原始まりで来たら成田線との重複を切る
+  const kashima = lines['jr-kashima'];
+  if (Array.isArray(kashima) && kashima.includes('佐原') && kashima.includes('香取'))
+    lines['jr-kashima'] = kashima.slice(kashima.indexOf('香取'));
   const keiyo = lines['jr-keiyo'];
   if (Array.isArray(keiyo) && keiyo.includes('市川塩浜') && keiyo.includes('二俣新町')) {
     const main = keiyo.filter(s => s !== '西船橋');
