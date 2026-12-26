@@ -315,6 +315,8 @@ if (jrKey) {
     };
     const byOp = {};
     for (const it of info) (byOp[it['odpt:operator']] ||= []).push(it);
+    // どの事業者の項目が実際に来ているか・捨てているかをログで判定できるようにする
+    console.log('odpt-info operators:', Object.entries(byOp).map(([op, arr]) => `${op.split(':')[1]}=${arr.length}`).join(' '));
     for (const [op, arr] of Object.entries(byOp)) {
       const opn = op.split(':')[1];
       for (const it of arr) {
@@ -323,10 +325,13 @@ if (jrKey) {
         if (INFO_MAP[suf]) { put(INFO_MAP[suf], it); continue; }
         // 会社単位の情報(路線指定なし): 文中の路線名で振り分け、無ければ会社の全路線へ
         const ja = it['odpt:trainInformationText']?.ja || '';
-        const co = { Keikyu: 'keikyu', Seibu: 'seibu' }[opn]; if (!co) continue;
-        const ls = LINES.filter(l => l.co === co);
+        const co = { Keikyu: 'keikyu', Seibu: 'seibu', Sotetsu: 'sotetsu', Odakyu: 'odakyu' }[opn];
+        if (!co) { console.log(`odpt-info: 対応表に無く捨てた事業者 ${opn}`); continue; }
+        const ls = LINES.filter(l => l.co === co && l.cov);
         const hit = ls.filter(l => ja.includes(l.ja.replace(/線.*$/, '線')) && l.ja.length > 2);
-        for (const l of (classify(ja) === 'normal' ? ls : hit)) put(l.id, it);
+        const targets = classify(ja) === 'normal' ? ls : hit;
+        if (!targets.length) console.log(`odpt-info: ${opn} 異常だが路線名で振り分け不可: ${ja.slice(0, 80)}`);
+        for (const l of targets) put(l.id, it);
       }
     }
     for (const [id, o] of Object.entries(jrStat)) { const r = result.lines[id]; if (r && r.s !== 'normal' && o.late > 0) { r.n = o.late; r.run = o.run; r.mx = o.mx; } }
