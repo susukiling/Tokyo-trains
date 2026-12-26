@@ -768,7 +768,7 @@ const footText = items => {
 };
 // 広告画像(リモコンで登録したもの)を、余白に小さく出す。ページが切り替わるたびに次の画像へ
 const adNow = () => (S.kinds.ad && S.ads.length) ? S.ads[S.boardTick % S.ads.length] : null;
-const adStrip = () => { const a = adNow(); return a ? `<div class="adstrip"><img src="${a.d}" alt=""></div>` : ''; };
+const adStrip = () => { const a = adNow(); return a ? `<div class="adstrip"><img src="${esc(a.d)}" alt=""></div>` : ''; };
 const wxWrap = html => `<div id="bleft" class="pgrid wxpage${adNow() ? ' hasad' : ''}">${html}${adStrip()}</div>`;
 function newsPage() {
   const it = newsItems().slice(0, 6);
@@ -955,7 +955,7 @@ function paintPanels() {
   S.vadHold = false;
   const tickAll = () => setFoot(foot, footText(items));
   if (P.k === 'vad') { vadPage(P.v); tickAll(); return; }
-  if (P.k === 'ad') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid adpage"><img class="adimg" src="${P.d}" alt=""></div>`; tickAll(); return; }
+  if (P.k === 'ad') { $('#bleft').outerHTML = `<div id="bleft" class="pgrid adpage"><img class="adimg" src="${esc(P.d)}" alt=""></div>`; tickAll(); return; }
   if (P.k === 'furi') { $('#bleft').outerHTML = wxWrap(furiPage()); tickAll(); return; }
   if (P.k === 'news') { $('#bleft').outerHTML = wxWrap(newsPage()); tickAll(); return; }
   if (P.k === 'wx') { $('#bleft').outerHTML = wxWrap(wxDetail()); tickAll(); return; }
@@ -972,7 +972,7 @@ function paintPanels() {
       <div class="plow" lang="${HTML_LANG[lang]}"><strong>${esc(lineName(l, lang))}</strong>${sectionIn(id, lang) ? `<small class="psec">${esc(sectionIn(id, lang))}</small>` : ''}
         <div class="prow2"><span><small>${esc(boardText(lang, 'status'))}:</small> <b>${esc(stLabel(lang, st, id))}</b></span><span><small>${esc(boardText(lang, 'cause'))}:</small> ${esc(cl || boardText(lang, 'noCause'))}</span></div>${trainCount(id, lang)}</div></div></div>`;
   }).join('');
-  const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per && S.kinds.weather ? weatherPanel() : ''}${cur.length + (S.kinds.weather && cur.length < per ? 1 : 0) < per && adNow() ? `<div class="pnl adp"><img src="${adNow().d}" alt=""></div>` : ''}</div>`;
+  const g = $('#bleft'); g.outerHTML = `<div id="bleft" class="pgrid">${cards}${cur.length < per && S.kinds.weather ? weatherPanel() : ''}${cur.length + (S.kinds.weather && cur.length < per ? 1 : 0) < per && adNow() ? `<div class="pnl adp"><img src="${esc(adNow().d)}" alt=""></div>` : ''}</div>`;
   setFoot(foot, footText(items));
 }
 // ---------- 動画広告(この端末のみ) ----------
@@ -1102,7 +1102,18 @@ function syncBoardCtl() {
   startBoardTimer();
 }
 let hostCode = '', hostOn = false, lastCmd = null, firstSnap = true, hostT = 0;
-const bcode = () => { let c = ''; try { c = localStorage.getItem('bcode') || ''; } catch {} if (!RM.validCode(c)) { c = RM.newCode(); try { localStorage.setItem('bcode', c); } catch {} } return c; };
+const bcode = () => { let c = ''; try { c = RM.normalizeCode(localStorage.getItem('bcode') || ''); } catch {}
+  if (!RM.validCode(c)) {   // 旧6けたコードは新しい12文字コードへ切り替え、広告の移行を予約する
+    if (RM.legacyCode(c)) { try { localStorage.setItem('bcodeOld', JSON.stringify({ c, at: Date.now() })); } catch {} }
+    c = RM.newCode(); try { localStorage.setItem('bcode', c); } catch {} }
+  return c; };
+async function migrateOldAds() {
+  let old = null; try { old = JSON.parse(localStorage.getItem('bcodeOld') || 'null'); } catch {}
+  if (!old?.c) return;
+  if (Date.now() - (old.at || 0) > 30 * 864e5) { try { localStorage.removeItem('bcodeOld'); } catch {} return; }
+  try { await RM.migrateLegacy(old.c, hostCode); try { localStorage.removeItem('bcodeOld'); } catch {} }
+  catch { /* 移行用ルール未反映など。次回起動時に再試行する */ }
+}
 function hostState() {
   return { page: S.pageInfo || '', playing: !!S.boardPlay, kinds: S.kinds, group: S.boardGroup, lang: S.boardLang % plow().length,
     langs: plow().map(l => LANG_LABEL[l] || l), furi: S.furi, snd: { on: SND.isOn(), ready: SND.ready() }, lines: LINES.map(l => ({ id: l.id, n: lname(l) })), groups: [{ id: 'all', n: 'すべて' }, ...Object.keys(GROUPS).map(k => ({ id: k, n: GROUPS[k].ja }))] };
@@ -1129,7 +1140,7 @@ async function startHost() {
       hostPush();
     });
     await RM.watchAds(hostCode, list => { if (list) { S.ads = list; if (S.view === 'board') paintBoard(); } });
-    hostPush(); clearInterval(hostT); hostT = setInterval(hostPush, 30000);
+    hostPush(); migrateOldAds(); clearInterval(hostT); hostT = setInterval(hostPush, 30000);
   } catch (e) { console.warn('remote host failed', e); hostOn = false; }
 }
 async function openVideoAds() {
@@ -1161,13 +1172,13 @@ async function openRemote() {
   const m = document.createElement('div'); m.className = 'rmodal';
   m.innerHTML = `<div class="rbox"><button class="ib rx" aria-label="${esc(u('close'))}">✕</button><h3>${esc(u('remoteTitle'))}</h3>
     <p>${esc(u('remoteNote'))}</p>
-    <div class="rcode">${code}</div><div class="rqr"></div><p><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>
+    <div class="rcode">${RM.formatCode(code)}</div><div class="rqr"></div><p><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>
     <button class="btn tonal" data-rnew>${esc(u('remoteNewCode'))}</button>
     <h3>${esc(u('adsTitle'))}</h3><p class="note">${esc(u('adsNote'))}</p>
     <div class="radlist"></div><input type="file" accept="image/*" multiple hidden class="rfile"><button class="btn tonal" data-radd>${esc(u('adsAdd'))}</button><p class="err rerr"></p></div>`;
   document.body.appendChild(m);
   RM.qrSvg(url).then(v => { m.querySelector('.rqr').innerHTML = v; }).catch(() => { m.querySelector('.rqr').textContent = u('qrFail'); });
-  const paintAds = () => { m.querySelector('.radlist').innerHTML = S.ads.map(a => `<span class="rad"><img src="${a.d}" alt=""><button data-rdel="${esc(a.id)}">${esc(u('del'))}</button></span>`).join('') || `<small>${esc(u('vadsNone'))}</small>`; };
+  const paintAds = () => { m.querySelector('.radlist').innerHTML = S.ads.map(a => `<span class="rad"><img src="${esc(a.d)}" alt=""><button data-rdel="${esc(a.id)}">${esc(u('del'))}</button></span>`).join('') || `<small>${esc(u('vadsNone'))}</small>`; };
   paintAds();
   let un = null; const close = () => { un && un(); m.remove(); };
   RM.watchAds(hostCode, list => { if (list) { S.ads = list; paintAds(); } }).then(u => { un = u; }).catch(() => { m.querySelector('.rerr').textContent = u('fbConnFail'); });
