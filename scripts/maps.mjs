@@ -5,6 +5,11 @@ export const JR_MAP = {
   JobanLocal: 'jr-joban-local', ShonanShinjuku: 'jr-shonan-shinjuku', Takasaki: 'jr-takasaki', Utsunomiya: 'jr-utsunomiya',
   Tokaido: 'jr-tokaido', Yokosuka: 'jr-yokosuka', Nambu: 'jr-nambu', Yokohama: 'jr-yokohama', Keiyo: 'jr-keiyo',
   Musashino: 'jr-musashino', Ome: 'jr-ome', Itsukaichi: 'jr-itsukaichi', Hachiko: 'jr-hachiko', Tsurumi: 'jr-tsurumi', Sagami: 'jr-sagami',
+  // 千葉方面(運行情報・列車時刻表はチャレンジJSONに含まれる。列車位置は対象外)
+  // 成田線支線は駅順が本線と競合しないよう別IDにする
+  Sobu: 'jr-sobu-main', Narita: 'jr-narita', NaritaAbikoBranch: 'jr-narita-abiko',
+  NaritaAirportBranch: 'jr-narita-airport', Uchibo: 'jr-uchibo', Sotobo: 'jr-sotobo',
+  Kururi: 'jr-kururi', Togane: 'jr-togane', Kashima: 'jr-kashima',
 };
 
 export const INFO_MAP = {
