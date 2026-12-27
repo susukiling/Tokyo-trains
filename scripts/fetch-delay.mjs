@@ -130,18 +130,6 @@ const result = { ok: false, updatedAt: new Date().toISOString(), sources: [], li
 let prev = null;
 try { prev = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
 
-try {
-  if (!process.env.USE_RTI) throw new Error('skipped (GitHub runnersからは接続できず、規約も未確認のため既定で無効。USE_RTI=1で有効)');
-  const items = await getJson(RTI_URL);
-  result.sources.push('rti-giken');
-  for (const it of items) {
-    const hits = matchLine(it);
-    if (!hits.length) { result.unmatched.push(`${it.company}/${it.name}`); continue; }
-    for (const l of hits) result.lines[l.id] = { s: 'delay', t: '' };
-  }
-  result.ok = true;
-} catch (e) { console.warn('rti-giken failed:', e.message); }
-
 if (process.env.ODPT_TOKEN) {
   try {
     const K = process.env.ODPT_TOKEN;
@@ -338,6 +326,48 @@ if (jrKey) {
     result.sources.push('odpt-info');
     result.ok = true;
   } catch (e) { console.warn('odpt-info failed:', e.message); }
+}
+
+// 有志JSON(rti-giken): 公式運行情報が届かない路線(相鉄・小田急・京成など)だけを埋める補助。
+// 公式データがある路線には一切触らない(公式優先)。取得は10分に1回以下に間引き、
+// 間引き中・接続失敗時は前回結果(delay.jsonのrti欄)を保持する。30分を超えたら古いとして捨てる。
+// 規約未確認のため USE_RTI=1 のときだけ有効。状態は路線名のみで区間・原因が無いため一律delay。
+if (process.env.USE_RTI) {
+  const now = Date.now();
+  const prevRti = prev?.rti?.at && Array.isArray(prev.rti.ids) ? prev.rti : null;
+  const ageMin = prevRti ? (now - Date.parse(prevRti.at)) / 60000 : Infinity;
+  let rti = null;
+  if (ageMin < 10) {
+    rti = prevRti; // 10分間引き: 前回結果を使い続ける
+  } else {
+    try {
+      const items = await getJson(RTI_URL, 8000);
+      if (!Array.isArray(items)) throw new Error('unexpected response (not an array)');
+      const ids = [];
+      for (const it of items) {
+        // 誤一致防止: 会社名必須・対応する路線がちょうど1つ・対象外(cov:false)でないこと
+        const hits = it?.company && it?.name ? matchLine(it).filter(l => l.cov !== false) : [];
+        if (hits.length !== 1) { result.unmatched.push(`rti:${it?.company || ''}/${it?.name || ''}`); continue; }
+        if (!ids.includes(hits[0].id)) ids.push(hits[0].id);
+      }
+      rti = { at: new Date(now).toISOString(), ids };
+      console.log(`rti-giken: fetched ${items.length} item(s), matched ${ids.length} line(s)`);
+    } catch (e) {
+      console.warn('rti-giken failed:', e.message);
+      if (ageMin <= 30) rti = prevRti; // 接続失敗時は前回結果を保持(30分まで)
+    }
+  }
+  if (rti) {
+    result.rti = rti;
+    let filled = 0;
+    for (const id of rti.ids) {
+      if (result.lines[id]) continue; // 公式優先: 公式データがある路線は上書きしない
+      result.lines[id] = { s: 'delay', t: '遅延が発生しているようです（有志情報）。詳しくは公式情報をご確認ください。', te: 'Delays reported (unofficial source). Please check official information.' };
+      filled++;
+    }
+    if (filled) result.sources.push('rti-giken');
+    console.log(`rti-giken: filled ${filled} line(s) without official data (age ${Math.round((now - Date.parse(rti.at)) / 60000)}min)`);
+  }
 }
 
 if (!result.ok && prev) {

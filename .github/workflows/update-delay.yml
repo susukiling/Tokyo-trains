@@ -21,12 +21,14 @@ jobs:
         env:
           ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}'
           ODPT_CHALLENGE_TOKEN: '${{ secrets.ODPT_CHALLENGE_TOKEN }}'
+          USE_RTI: '1'
           FIREBASE_SERVICE_ACCOUNT: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
           GITHUB_TOKEN: '${{ github.token }}'
         run: |
           mkdir -p data
           git fetch -q -f --depth=1 origin +data:refs/remotes/origin/data 2>/dev/null || true
           git show origin/data:network.json > data/network.json 2>/dev/null || node scripts/build-network.mjs || true
+          git show origin/data:delay.json > data/delay.json 2>/dev/null || true
           [ -n "$FIREBASE_SERVICE_ACCOUNT" ] && npm install --no-save --no-audit --no-fund firebase-admin >/dev/null 2>&1 || true
           end=$((SECONDS + 3000))
           while [ $SECONDS -lt $end ]; do
