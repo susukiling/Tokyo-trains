@@ -518,6 +518,18 @@ function statusOf(id) {
   if (!S.data?.ok || !l?.cov || !S.data.sources?.includes('rti-giken')) return 'unknown';
   return 'normal';
 }
+// 情報の出所: official=公式発表 / estimated=列車位置からの独自判定 / volunteer=有志情報 / through=直通先情報 / none=情報なし
+const SRC_LABEL = {
+  ja: { official: '公式発表', estimated: '独自判定', volunteer: '有志情報', through: '直通先情報', none: '情報なし' },
+  en: { official: 'Official', estimated: 'Estimated', volunteer: 'Unofficial', through: 'Via through operator', none: 'No info' },
+  zh: { official: '官方发布', estimated: '自行判定', volunteer: '非官方信息', through: '直通方信息', none: '暂无信息' },
+  ko: { official: '공식 발표', estimated: '자체 판정', volunteer: '비공식 정보', through: '직통사 정보', none: '정보 없음' },
+};
+const sourceOf = id => { const d = S.data?.lines?.[id]; if (!d) return 'none'; return d.src || (d.u ? 'estimated' : /有志情報/.test(d.t || '') ? 'volunteer' : /直通先情報/.test(d.t || '') ? 'through' : 'official'); };
+const srcBadge = id => { const k = sourceOf(id); return `<span class="srcbadge src-${k}">${esc((SRC_LABEL[S.lang] || SRC_LABEL.ja)[k])}</span>`; };
+// データの鮮度(分)。1分更新が前提なので5分超で警告、15分超で強い警告
+const dataAgeMin = () => S.data?.updatedAt ? Math.max(0, Math.floor((Date.now() - Date.parse(S.data.updatedAt)) / 60000)) : null;
+const ageLabel = () => { const m = dataAgeMin(); if (m == null || Number.isNaN(m)) return ''; const f = { ja: `${m}分前の情報`, en: `${m} min old`, zh: `${m}分钟前的信息`, ko: `${m}분 전 정보` }; return (f[S.lang] || f.ja); };
 const noteOf = (id, lang) => { const d = S.data?.lines?.[id]; if (!d) return ''; if (lang === 'en') return d.te || causeText(d.t, 'en') || d.t || ''; if (lang === 'zh' || lang === 'ko') { const st = statusOf(id); return st === 'normal' ? tr(lang, 'allNormal') : sentence(lang, st, lineName(LINE_BY_ID[id], lang), causeText(d.t, lang)); } return d.t || ''; };
 // 区間: ODPTの範囲があればそれ、なければ文中の「○○〜△△間」。無ければ全線
 const sectionOf = id => {
@@ -637,7 +649,7 @@ function paintHome() {
   const favs = [...S.favs].filter(id => LINE_BY_ID[id]);
   $('#homeFav').innerHTML = favs.length ? sorted(favs).map(id => {
     const l = LINE_BY_ID[id], s = statusOf(id);
-    return `<article class="glass card fav s-${s}" data-open="${id}" style="--c:${l.color}"><div class="favhead"><span class="dot"></span><div><small>${esc(coName(l))}</small><strong>${esc(lname(l))}</strong></div>${heart(id)}</div>${pill(s)}<p>${esc(noteOf(id, S.lang) || (s === 'normal' ? t('allNormal') : ''))}</p></article>`;
+    return `<article class="glass card fav s-${s}" data-open="${id}" style="--c:${l.color}"><div class="favhead"><span class="dot"></span><div><small>${esc(coName(l))}</small><strong>${esc(lname(l))}</strong></div>${heart(id)}</div>${pill(s)} ${srcBadge(id)}<p>${esc(noteOf(id, S.lang) || (s === 'normal' ? t('allNormal') : ''))}</p></article>`;
   }).join('') : `<p class="glass card empty">${esc(t('noFav'))}</p>`;
   $('#homeLogin').innerHTML = loginCard();
   $('#homeDelay').innerHTML = ids.length ? ids.slice(0, 24).map(id => { const l = LINE_BY_ID[id]; return `<button class="chip s-${statusOf(id)}" data-open="${id}" style="--c:${l.color}"><span class="dot"></span>${lineChip(l)}</button>`; }).join('') : `<p class="glass card empty">${esc(t('allNormal'))}</p>`;
@@ -652,7 +664,7 @@ function statusBanner() {
   const bits = [];
   if (S.data?.demo) bits.push(`<span class="warn">${esc(t('demo'))}</span>`);
   if (S.data?.stale || !S.fetchedOk || (S.data && !S.data.ok)) bits.push(`<span class="warn">${esc(t('stale'))}</span>`);
-  if (S.data?.updatedAt) bits.push(`${esc(t('updated'))} ${fmtTime(S.data.updatedAt)}`);
+  if (S.data?.updatedAt) { const m = dataAgeMin(); bits.push(`${esc(t('updated'))} ${fmtTime(S.data.updatedAt)}`); if (m != null && m >= 2) bits.push(`<span class="${m > 15 ? 'warn strong' : m > 5 ? 'warn' : ''}">${esc(ageLabel())}</span>`); }
   return bits.join(' · ');
 }
 
@@ -677,7 +689,7 @@ function visibleIds() {
 }
 function rowHtml(id) {
   const l = LINE_BY_ID[id], s = statusOf(id), n = noteOf(id, S.lang);
-  return `<li class="row s-${s}${S.sel === id ? ' sel' : ''}" data-pick="${id}" style="--c:${l.color}"><span class="bar"></span><div class="rb"><div class="rt"><small>${esc(coName(l))}</small><strong>${esc(lname(l))}</strong></div>${n ? `<p>${esc(n)}</p>` : ''}</div>${pill(s)}${heart(id)}</li>`;
+  return `<li class="row s-${s}${S.sel === id ? ' sel' : ''}" data-pick="${id}" style="--c:${l.color}"><span class="bar"></span><div class="rb"><div class="rt"><small>${esc(coName(l))}</small><strong>${esc(lname(l))}</strong></div>${n ? `<p>${esc(n)}</p>` : ''}</div>${srcBadge(id)}${pill(s)}${heart(id)}</li>`;
 }
 // 公式の情報へ(取得できない路線向け)。JR東日本の公式ページへのリンクと、京成電鉄公式Xの埋め込み(X公式の埋め込み機能)
 function officialHtml(id) {
@@ -700,7 +712,7 @@ function mountX() {
 function detailHtml(id) {
   if (!id) return `<p class="hint">${esc(t('pickLine'))}</p>`;
   const l = LINE_BY_ID[id], s = statusOf(id), n = noteOf(id, S.lang);
-  return `<div class="dh" style="--c:${l.color}"><span class="bar"></span><div><small>${esc(coName(l))}</small><h3>${esc(lname(l))}</h3></div>${heart(id)}</div>${pill(s)}<h4>${esc(t('reason'))}</h4><p>${esc(n || t('noReason'))}</p>${unann(id) ? `<p class="note">${esc(u('unannNote'))}</p>` : ''}${officialHtml(id)}`;
+  return `<div class="dh" style="--c:${l.color}"><span class="bar"></span><div><small>${esc(coName(l))}</small><h3>${esc(lname(l))}</h3></div>${heart(id)}</div>${pill(s)} ${srcBadge(id)}<h4>${esc(t('reason'))}</h4><p>${esc(n || t('noReason'))}</p>${unann(id) ? `<p class="note">${esc(u('unannNote'))}</p>` : ''}${officialHtml(id)}`;
 }
 
 function paintStatus() {
@@ -2011,7 +2023,8 @@ function nextTrainList(r, base) {
     // (例: 土休日の中央線快速は高円寺を通過するので高円寺発の候補に出さない)
     if (ty && pats?.some(p => p.t === ty)
       && !pats.some(p => p.t === ty && p.stops.map(stNorm).includes(stNorm(sg.from)) && p.stops.map(stNorm).includes(stNorm(sg.to)))) continue;
-    let m = 0; for (const d of enc.split(',').map(Number)) { m += d; if (m >= base) out.push([m, dn, ty || '']); }
+    // 深夜0時台の終電は時刻表データで0:xxと符号化されるため、昼以降の検索では翌日(+1440)として扱う
+    let m = 0; for (const d of enc.split(',').map(Number)) { m += d; const mm = (base >= 180 && m < 180) ? m + 1440 : m; if (mm >= base) out.push([mm, dn, ty || '']); }
   }
   out.sort((a, b) => a[0] - b[0]);
   return out.length ? { list: out.slice(0, 3), cal, station: sg.stations[0] } : null;
@@ -2157,7 +2170,7 @@ function paintSettings() {
 
 // ---------- 描画更新 ----------
 function paint() {
-  const u = $('#upd'); if (u) u.textContent = S.data?.updatedAt ? `${t('updated')} ${fmtTime(S.data.updatedAt)}` : '';
+  const u = $('#upd'); if (u) { const m = dataAgeMin(); u.textContent = S.data?.updatedAt ? `${t('updated')} ${fmtTime(S.data.updatedAt)}${m != null && m >= 2 ? ` (${ageLabel()})` : ''}` : ''; u.classList.toggle('warn', m != null && m > 5); u.classList.toggle('strong', m != null && m > 15); }
   if (S.view === 'home') paintHome();
   else if (S.view === 'status') paintStatus();
   else if (S.view === 'board') paintBoard();
