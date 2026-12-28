@@ -765,3 +765,25 @@ body[data-page="home"] { background: var(--aurora-base); }
 .furih{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.furih small{color:#444;font-size:.62em;line-height:1.35}
 .furisec{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:3px 18px;font-size:.66em;line-height:1.45;color:#1b1b1b}
 .newsl .furisec li{display:block;background:none;padding:0;border-radius:0;font-size:inherit!important;line-height:1.45}
+
+/* 情報の出所バッジ・鮮度警告 */
+.srcbadge{display:inline-block;font-size:10.5px;font-weight:700;line-height:1;padding:3px 7px;border-radius:999px;border:1px solid var(--olv);color:var(--on-sv);white-space:nowrap;vertical-align:middle}
+.srcbadge.src-official{color:var(--on-sc);background:var(--sc);border-color:transparent}
+.srcbadge.src-estimated{color:#8a5a00;background:rgba(255,183,77,.25);border-color:rgba(255,152,0,.5)}
+.srcbadge.src-volunteer{color:#6a4a8a;background:rgba(186,156,255,.22);border-color:rgba(147,112,219,.5)}
+.srcbadge.src-through{color:#1c5a8a;background:rgba(100,181,246,.22);border-color:rgba(66,165,245,.5)}
+.srcbadge.src-none{opacity:.75}
+.warn.strong{color:#d32f2f;font-weight:800}
+.upd.warn{color:#e65100;font-weight:700}
+.upd.warn.strong{color:#d32f2f;font-weight:800}
+/* スマホ(狭い画面): 下部ナビの詰まり防止と行レイアウト */
+@media (max-width:600px){
+  .nav.bar{left:8px;right:8px;height:62px;border-radius:28px;padding:0 2px}
+  .nav.bar .navitem{flex:1 1 0;min-width:0;gap:2px;font-size:10.5px}
+  .nav.bar .pillind{width:44px;height:26px}
+  .nav.bar .lb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .is-mobile .main{padding-left:12px;padding-right:12px}
+  .row{gap:8px}
+  .row .srcbadge{display:none} /* 一覧では詰まるので詳細で見せる */
+  .toolbar{gap:8px}
+}
