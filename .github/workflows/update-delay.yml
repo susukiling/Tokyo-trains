@@ -21,7 +21,7 @@ jobs:
         env:
           ODPT_TOKEN: '${{ secrets.ODPT_TOKEN }}'
           ODPT_CHALLENGE_TOKEN: '${{ secrets.ODPT_CHALLENGE_TOKEN }}'
-          USE_RTI: '1'
+          # USE_RTI: '1'  # 有志JSONはサイト消滅の可能性が高く接続不可のため無効(2026-12-28)。復活したら戻す
           FIREBASE_SERVICE_ACCOUNT: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
           GITHUB_TOKEN: '${{ github.token }}'
         run: |

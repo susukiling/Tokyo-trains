@@ -224,8 +224,8 @@ if (jrKey) {
         const late = o.late >= 2 || (o.late >= 1 && o.late / o.n >= 0.25);
         const mins = Math.round(o.max / 60);
         result.lines[id] = late
-          ? { s: 'delay', t: `${o.late}本の列車に遅れが出ています(最大約${mins}分)。`, te: `${o.late} trains are delayed (up to about ${mins} min).`, u: 1 }
-          : { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.' };
+          ? { s: 'delay', t: `${o.late}本の列車に遅れが出ています(最大約${mins}分)。`, te: `${o.late} trains are delayed (up to about ${mins} min).`, u: 1, src: 'estimated' }
+          : { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.', src: 'estimated' };
       }
       result.sources.push('odpt-challenge');
       result.ok = true;
@@ -277,8 +277,8 @@ for (const [key, base, nm] of [[process.env.ODPT_TOKEN, 'https://api.odpt.org', 
       if (result.lines[id] && result.lines[id].s !== 'normal') continue;
       const late = o.late >= 2 || (o.late >= 1 && o.late / o.n >= 0.25), mins = Math.round(o.max / 60);
       result.lines[id] = late
-        ? { s: 'delay', t: `${o.late}本の列車に遅れが出ています(最大約${mins}分)。`, te: `${o.late} trains are delayed (up to about ${mins} min).`, u: 1 }
-        : (result.lines[id] || { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.' });
+        ? { s: 'delay', t: `${o.late}本の列車に遅れが出ています(最大約${mins}分)。`, te: `${o.late} trains are delayed (up to about ${mins} min).`, u: 1, src: 'estimated' }
+        : (result.lines[id] || { s: 'normal', t: '現在、平常どおり運転しています。', te: 'Operating normally.', src: 'estimated' });
     }
     posUsed.add(op); result.sources.push('odpt-train-' + op); result.ok = true;
   });
@@ -354,7 +354,9 @@ if (process.env.USE_RTI) {
       console.log(`rti-giken: fetched ${items.length} item(s), matched ${ids.length} line(s)`);
     } catch (e) {
       console.warn('rti-giken failed:', e.message);
-      if (ageMin <= 30) rti = prevRti; // 接続失敗時は前回結果を保持(30分まで)
+      // 失敗時も試行時刻を記録し、10分間は再試行しない(毎分の失敗リクエストを防ぐ)。
+      // 前回結果は30分まで保持し、それを超えたら捨てる。
+      rti = { at: new Date(now).toISOString(), ids: ageMin <= 30 ? (prevRti?.ids || []) : [], failed: true };
     }
   }
   if (rti) {
@@ -362,13 +364,40 @@ if (process.env.USE_RTI) {
     let filled = 0;
     for (const id of rti.ids) {
       if (result.lines[id]) continue; // 公式優先: 公式データがある路線は上書きしない
-      result.lines[id] = { s: 'delay', t: '遅延が発生しているようです（有志情報）。詳しくは公式情報をご確認ください。', te: 'Delays reported (unofficial source). Please check official information.' };
+      result.lines[id] = { s: 'delay', t: '遅延が発生しているようです（有志情報）。詳しくは公式情報をご確認ください。', te: 'Delays reported (unofficial source). Please check official information.', src: 'volunteer' };
       filled++;
     }
     if (filled) result.sources.push('rti-giken');
     console.log(`rti-giken: filled ${filled} line(s) without official data (age ${Math.round((now - Date.parse(rti.at)) / 60000)}min)`);
   }
 }
+
+// 直通先補助情報(相鉄): 相鉄自体の運行情報が届かないため、直通先(東急・JR)の
+// 公式発表文に「相鉄線内」「相鉄線直通」等の言及があれば相鉄各線へ補助表示する。
+// 公式データがある路線には触らない(公式優先)。異常の言及だけを拾い、
+// 言及が無いことを平常の証明にはしない(項目自体を作らない)。
+{
+  const sev = { suspended: 0, partial: 1, delay: 2, resumed: 3, other: 4 };
+  const sotetsu = LINES.filter(l => l.co === 'sotetsu' && l.cov !== false);
+  let filled = 0;
+  for (const [id, d] of Object.entries(result.lines)) {
+    const srcLine = LINES.find(l => l.id === id);
+    if (!srcLine || !['tokyu', 'jre'].includes(srcLine.co)) continue;
+    if (!d.t || !(d.s in sev) || !/相鉄|相模鉄道/.test(d.t)) continue;
+    // 文中に相鉄の路線名があればその路線だけ、無ければ直通対象の全線(厚木線除く)
+    const named = sotetsu.filter(l => d.t.includes(l.ja) || (l.alt || []).some(a => d.t.includes(a)));
+    for (const l of (named.length ? named : sotetsu)) {
+      if (result.lines[l.id]) continue; // 公式優先
+      const from = srcLine.co === 'tokyu' ? '東急' : 'JR東日本';
+      result.lines[l.id] = { s: d.s, t: `直通先情報（${from}発表）: ${d.t}`, te: `Via through-service operator (${from === '東急' ? 'Tokyu' : 'JR East'}): ${d.te || d.t}`, src: 'through' };
+      filled++;
+    }
+  }
+  if (filled) { result.sources.push('through-sotetsu'); console.log(`through-sotetsu: filled ${filled} line(s) from Tokyu/JR notices`); }
+}
+
+// 出所を全路線に付与: official=公式発表 / estimated=列車位置からの独自判定 / volunteer=有志情報 / through=直通先情報
+for (const d of Object.values(result.lines)) if (!d.src) d.src = d.u ? 'estimated' : 'official';
 
 if (!result.ok && prev) {
   // 取得失敗時は前回の内容を残しつつ「古い」ことが分かるようにする
