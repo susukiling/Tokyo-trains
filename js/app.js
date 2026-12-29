@@ -45,8 +45,8 @@ const t = k => tr(S.lang, k);
 // ルート検索・マイルート・天気のUI文言(日本語/English/中文/한국어)。
 // 駅名・路線名はローマ字併記まで(中国語・韓国語表記は作らない)。
 const U = {
-  ja: { homeTitle:'どこへ行く？', homeSub:'首都圏の遅れも、行き方も、運賃も。', homeSearchPh:'駅名を入力', stInfo:'駅情報', stLines:'乗り入れ路線', goHere:'ここへ行く', goFromHere:'ここから行く', stNoDep:'発車時刻データなし', stClose:'閉じる', route:'ルート検索', myroute:'マイルート', weather:'天気', loadingStations:'駅のデータを読み込み中…', noStationData:'駅のデータがまだありません(取得後に使えます)。',
-    fromPh:'出発駅', toPh:'到着駅', swap:'入れ替え', timeSpec:'時刻指定', dep:'出発', arr:'到着', arrWish:'到着希望', depTime:'出発時刻', blankNote:'空欄なら所要時間のみ',
+  ja: { homeTitle:'どこへ行く？', homeSub:'首都圏の遅れも、行き方も、運賃も。', homeSearchPh:'駅名・ランドマークを入力', landmark:'ランドマーク', nearestWalk:'最寄り {0}駅・徒歩約{1}分（概算）', lmAlt:'ほかの最寄り: {0}', stInfo:'駅情報', stLines:'乗り入れ路線', goHere:'ここへ行く', goFromHere:'ここから行く', stNoDep:'発車時刻データなし', stClose:'閉じる', route:'ルート検索', myroute:'マイルート', weather:'天気', loadingStations:'駅のデータを読み込み中…', noStationData:'駅のデータがまだありません(取得後に使えます)。',
+    fromPh:'出発駅・ランドマーク', toPh:'到着駅・ランドマーク', swap:'入れ替え', timeSpec:'時刻指定', dep:'出発', arr:'到着', arrWish:'到着希望', depTime:'出発時刻', blankNote:'空欄なら所要時間のみ',
     options:'オプション', viaPrefix:'経由', search:'検索', rtNote:'乗換え回数と駅数が少ない経路を探します。所要時間は駅数からの目安です。同じ名前の駅は乗換えできるとみなします。急行・快速の停車パターンと直通列車も考慮します。',
     stationAirport:'駅/空港', moreLines:'他{0}路線', myCreate:'マイルートを作る(路線を選ぶ)', myNamePh:'名前(例: 通勤)', name:'名前', line:'路線', addLine:'路線を追加', save:'保存',
     myEmpty:'まだありません。「ルート検索」の結果から保存するか、下で路線を選んで作れます。', searchThis:'この区間を検索', del:'削除', remove:'外す', saveMy:'マイルートに保存', myDefault:'マイルート',
@@ -72,8 +72,8 @@ const U = {
     warnings:'気象警報・注意報', todayTomorrow:'今日と明日', weekly:'週間天気', wxLoading:'天気を読み込み中です…', wxSource:'出典: 気象庁。今日の気温は、夕方以降は発表されません。',
     kantoWx:'関東の天気', kantoTT:'関東の天気 ・ 今日と明日', kantoWeekly:'関東の週間天気(上: 最高気温 / 下: 最低気温 ℃)', today:'今日', tomorrow:'明日', pop:'降水確率', minMax:'最低/最高', sourceJma:'出典: 気象庁',
     tokyoHigh:'最高{0}℃' },
-  en: { homeTitle:'Where to?', homeSub:'Delays, routes and fares across greater Tokyo.', homeSearchPh:'Enter a station name', stInfo:'Station info', stLines:'Lines serving this station', goHere:'Go here', goFromHere:'Start here', stNoDep:'No departure data', stClose:'Close', route:'Route search', myroute:'My routes', weather:'Weather', loadingStations:'Loading station data…', noStationData:'Station data is not available yet.',
-    fromPh:'From station', toPh:'To station', swap:'Swap', timeSpec:'Time', dep:'Depart', arr:'Arrive', arrWish:'Arrive by', depTime:'Departure time', blankNote:'Leave blank for duration only',
+  en: { homeTitle:'Where to?', homeSub:'Delays, routes and fares across greater Tokyo.', homeSearchPh:'Station or landmark', landmark:'Landmarks', nearestWalk:'Nearest: {0} Sta. · ~{1} min walk (approx.)', lmAlt:'Also near: {0}', stInfo:'Station info', stLines:'Lines serving this station', goHere:'Go here', goFromHere:'Start here', stNoDep:'No departure data', stClose:'Close', route:'Route search', myroute:'My routes', weather:'Weather', loadingStations:'Loading station data…', noStationData:'Station data is not available yet.',
+    fromPh:'From (station / landmark)', toPh:'To (station / landmark)', swap:'Swap', timeSpec:'Time', dep:'Depart', arr:'Arrive', arrWish:'Arrive by', depTime:'Departure time', blankNote:'Leave blank for duration only',
     options:'Options', viaPrefix:'Via', search:'Search', rtNote:'Finds a route with few transfers and stops. Times are estimated from the number of stops. Stations with the same name are treated as transferable. Express stopping patterns and through services are considered.',
     stationAirport:'Stations', moreLines:'+{0} more lines', myCreate:'Create a route (choose lines)', myNamePh:'Name (e.g. Commute)', name:'Name', line:'Line', addLine:'Add line', save:'Save',
     myEmpty:'None yet. Save from a route search result, or build one below.', searchThis:'Search this section', del:'Delete', remove:'Remove', saveMy:'Save to My routes', myDefault:'My route',
@@ -99,8 +99,8 @@ const U = {
     warnings:'Weather warnings / advisories', todayTomorrow:'Today & tomorrow', weekly:'Weekly forecast', wxLoading:'Loading weather…', wxSource:'Source: Japan Meteorological Agency. Today\u2019s temperatures are not announced after the evening.',
     kantoWx:'Kanto weather', kantoTT:'Kanto weather · Today & tomorrow', kantoWeekly:'Kanto weekly forecast (top: high / bottom: low °C)', today:'Today', tomorrow:'Tomorrow', pop:'Rain %', minMax:'Low/High', sourceJma:'Source: JMA',
     tokyoHigh:'High {0}°C' },
-  zh: { homeTitle:'去哪里？', homeSub:'首都圈的延误、路线与票价。', homeSearchPh:'输入车站名', stInfo:'车站信息', stLines:'停靠线路', goHere:'去这里', goFromHere:'从这里出发', stNoDep:'暂无发车时刻数据', stClose:'关闭', route:'路线搜索', myroute:'我的路线', weather:'天气', loadingStations:'正在加载车站数据…', noStationData:'车站数据尚未就绪。',
-    fromPh:'出发站', toPh:'到达站', swap:'交换', timeSpec:'时间指定', dep:'出发', arr:'到达', arrWish:'希望到达', depTime:'出发时间', blankNote:'留空则只显示所需时间',
+  zh: { homeTitle:'去哪里？', homeSub:'首都圈的延误、路线与票价。', homeSearchPh:'输入车站名或地标', landmark:'地标', nearestWalk:'最近：{0}站・步行约{1}分钟（估算）', lmAlt:'其他最近车站：{0}', stInfo:'车站信息', stLines:'停靠线路', goHere:'去这里', goFromHere:'从这里出发', stNoDep:'暂无发车时刻数据', stClose:'关闭', route:'路线搜索', myroute:'我的路线', weather:'天气', loadingStations:'正在加载车站数据…', noStationData:'车站数据尚未就绪。',
+    fromPh:'出发站・地标', toPh:'到达站・地标', swap:'交换', timeSpec:'时间指定', dep:'出发', arr:'到达', arrWish:'希望到达', depTime:'出发时间', blankNote:'留空则只显示所需时间',
     options:'选项', viaPrefix:'经由', search:'搜索', rtNote:'查找换乘次数和站数较少的路线。所需时间按站数估算。同名车站视为可换乘。考虑快车停靠模式和直通列车。',
     stationAirport:'车站', moreLines:'另有{0}条线路', myCreate:'创建我的路线（选择线路）', myNamePh:'名称（例：通勤）', name:'名称', line:'线路', addLine:'添加线路', save:'保存',
     myEmpty:'尚无路线。可从路线搜索结果保存，或在下方选择线路创建。', searchThis:'搜索此区间', del:'删除', remove:'移除', saveMy:'保存到我的路线', myDefault:'我的路线',
@@ -126,8 +126,8 @@ const U = {
     warnings:'气象警报・注意报', todayTomorrow:'今天和明天', weekly:'一周天气', wxLoading:'正在加载天气…', wxSource:'来源：日本气象厅。今天的气温在傍晚以后不再发布。',
     kantoWx:'关东天气', kantoTT:'关东天气 ・ 今天和明天', kantoWeekly:'关东一周天气（上：最高气温 / 下：最低气温 ℃）', today:'今天', tomorrow:'明天', pop:'降水概率', minMax:'最低/最高', sourceJma:'来源：日本气象厅',
     tokyoHigh:'最高{0}℃' },
-  ko: { homeTitle:'어디로 갈까요?', homeSub:'수도권의 지연도, 가는 길도, 요금도.', homeSearchPh:'역 이름 입력', stInfo:'역 정보', stLines:'정차 노선', goHere:'여기로 가기', goFromHere:'여기서 출발', stNoDep:'출발 시각 데이터 없음', stClose:'닫기', route:'경로 검색', myroute:'내 경로', weather:'날씨', loadingStations:'역 데이터를 불러오는 중…', noStationData:'역 데이터가 아직 없습니다.',
-    fromPh:'출발역', toPh:'도착역', swap:'바꾸기', timeSpec:'시간 지정', dep:'출발', arr:'도착', arrWish:'도착 희망', depTime:'출발 시간', blankNote:'비우면 소요 시간만 표시',
+  ko: { homeTitle:'어디로 갈까요?', homeSub:'수도권의 지연도, 가는 길도, 요금도.', homeSearchPh:'역 이름・랜드마크 입력', landmark:'랜드마크', nearestWalk:'가장 가까운 {0}역・도보 약 {1}분(추정)', lmAlt:'다른 가까운 역: {0}', stInfo:'역 정보', stLines:'정차 노선', goHere:'여기로 가기', goFromHere:'여기서 출발', stNoDep:'출발 시각 데이터 없음', stClose:'닫기', route:'경로 검색', myroute:'내 경로', weather:'날씨', loadingStations:'역 데이터를 불러오는 중…', noStationData:'역 데이터가 아직 없습니다.',
+    fromPh:'출발역・랜드마크', toPh:'도착역・랜드마크', swap:'바꾸기', timeSpec:'시간 지정', dep:'출발', arr:'도착', arrWish:'도착 희망', depTime:'출발 시간', blankNote:'비우면 소요 시간만 표시',
     options:'옵션', viaPrefix:'경유', search:'검색', rtNote:'환승 횟수와 역 수가 적은 경로를 찾습니다. 소요 시간은 역 수 기준의 추정치입니다. 같은 이름의 역은 환승 가능한 것으로 봅니다. 급행 정차 패턴과 직통 열차도 고려합니다.',
     stationAirport:'역', moreLines:'외 {0}개 노선', myCreate:'내 경로 만들기(노선 선택)', myNamePh:'이름(예: 통근)', name:'이름', line:'노선', addLine:'노선 추가', save:'저장',
     myEmpty:'아직 없습니다. 경로 검색 결과에서 저장하거나 아래에서 노선을 골라 만들 수 있습니다.', searchThis:'이 구간 검색', del:'삭제', remove:'제거', saveMy:'내 경로에 저장', myDefault:'내 경로',
@@ -508,7 +508,12 @@ function delAiLang(id) {
   S.blangs = S.blangs.filter(x => x.id !== id); if (!S.blangs.some(x => x.on)) S.blangs[0].on = true; savePrefs(); mount();
 }
 const plow = () => { const a = S.blangs.filter(x => x.on).map(x => x.id); return a.length ? a : ['ko']; };
-const SEV = { suspended: 0, partial: 1, delay: 2, resumed: 3, other: 4, normal: 5, unknown: 6 };
+// severity: 見合わせ > 一部見合わせ > 遅延 > 直通運転中止 > 再開 > お知らせ > 平常
+// 直通中止は自路線が走っているため遅延より下。遅延と併記なら取得側で delay になる。
+const SEV = { suspended: 0, partial: 1, delay: 2, through: 3, resumed: 4, other: 5, normal: 6, unknown: 7 };
+// 直通運転中止(through)のラベル。i18n.js の STATUS に無いためここで補う。
+const THROUGH_LABEL = { ja: '直通運転中止', en: 'Through service suspended', zh: '直通运行中止', ko: '직통 운행 중단' };
+const stNameLabel = (lang, s) => s === 'through' ? (THROUGH_LABEL[lang] || THROUGH_LABEL.en) : statusLabel(lang, s);
 
 function statusOf(id) {
   if (id === 'jr-keiyo-nishifuna') id = 'jr-keiyo';   // 支線の遅延は京葉線の情報で見る
@@ -530,7 +535,7 @@ const srcBadge = id => { const k = sourceOf(id); return `<span class="srcbadge s
 // データの鮮度(分)。1分更新が前提なので5分超で警告、15分超で強い警告
 const dataAgeMin = () => S.data?.updatedAt ? Math.max(0, Math.floor((Date.now() - Date.parse(S.data.updatedAt)) / 60000)) : null;
 const ageLabel = () => { const m = dataAgeMin(); if (m == null || Number.isNaN(m)) return ''; const f = { ja: `${m}分前の情報`, en: `${m} min old`, zh: `${m}分钟前的信息`, ko: `${m}분 전 정보` }; return (f[S.lang] || f.ja); };
-const noteOf = (id, lang) => { const d = S.data?.lines?.[id]; if (!d) return ''; if (lang === 'en') return d.te || causeText(d.t, 'en') || d.t || ''; if (lang === 'zh' || lang === 'ko') { const st = statusOf(id); return st === 'normal' ? tr(lang, 'allNormal') : sentence(lang, st, lineName(LINE_BY_ID[id], lang), causeText(d.t, lang)); } return d.t || ''; };
+const noteOf = (id, lang) => { const d = S.data?.lines?.[id]; if (!d) return ''; if (lang === 'en') return d.te || causeText(d.t, 'en') || d.t || ''; if (lang === 'zh' || lang === 'ko') { const st = statusOf(id); return st === 'normal' ? tr(lang, 'allNormal') : st === 'through' ? `${lineName(LINE_BY_ID[id], lang)}: ${THROUGH_LABEL[lang]}` : sentence(lang, st, lineName(LINE_BY_ID[id], lang), causeText(d.t, lang)); } return d.t || ''; };
 // 区間: ODPTの範囲があればそれ、なければ文中の「○○〜△△間」。無ければ全線
 const sectionOf = id => {
   const d = S.data?.lines?.[id]; if (!d) return '';
@@ -555,7 +560,7 @@ const fmtTime = iso => { try { return new Date(iso).toLocaleTimeString('ja-JP', 
 const sorted = ids => [...ids].sort((a, b) => SEV[statusOf(a)] - SEV[statusOf(b)]);
 const lname = (l, lang = S.lang) => lang === 'ja' ? l.ja : (lang === 'zh' || lang === 'ko') ? lineName(l, lang) : (l.en || l.ja);
 const coName = l => (S.lang === 'zh' || S.lang === 'ko') ? companyLabel(l.co, S.lang) : companyName(l, S.lang === 'ja' ? 'ja' : 'en');
-const pill = (s, lang = S.lang) => `<span class="pill s-${s}"><i>${STATUS_ICON[s]}</i>${esc(statusLabel(lang, s))}</span>`;
+const pill = (s, lang = S.lang) => `<span class="pill s-${s}"><i>${STATUS_ICON[s] || '△'}</i>${esc(stNameLabel(lang, s))}</span>`;
 const heart = id => `<button class="heart${S.favs.has(id) ? ' on' : ''}" data-fav="${id}" aria-label="${esc(S.favs.has(id) ? t('favDel') : t('favAdd'))}" aria-pressed="${S.favs.has(id)}">${icon('heart')}</button>`;
 
 // ---------- データ ----------
@@ -571,7 +576,7 @@ async function loadData() {
   if (S.fetchedOk) soundSuspend();
   paint();
 }
-const delayedIds = () => sorted(LINES.map(l => l.id).filter(id => ['delay', 'partial', 'suspended', 'resumed', 'other'].includes(statusOf(id))));
+const delayedIds = () => sorted(LINES.map(l => l.id).filter(id => ['delay', 'partial', 'suspended', 'through', 'resumed', 'other'].includes(statusOf(id))));
 
 // ---------- お気に入り ----------
 async function toggleFav(id) {
@@ -667,7 +672,8 @@ function stationNextDeps(lineId, station) {
   return [...byDir.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v.sort((a, b) => a[0] - b[0]).slice(0, 3));
 }
 function stationInfoHtml(name) {
-  const raw = String(name || '').replace(/（.*）$/, '').trim(); if (!raw) return '';
+  const lm = typeof findLandmark === 'function' ? findLandmark(name) : null;
+  const raw = lm ? lm.st[0][0] : String(name || '').replace(/（.*）$/, '').trim(); if (!raw) return '';
   const occ = S.net?.st?.get(stNorm(raw)) || [];
   const lineIds = [...new Set(occ.map(o => o.line))].filter(id => LINE_BY_ID[id]);
   const rows = lineIds.map(id => {
@@ -676,7 +682,7 @@ function stationInfoHtml(name) {
     ${noteOf(id, S.lang) && st !== 'normal' ? `<p class="stnote">${esc(noteOf(id, S.lang))}</p>` : ''}
     ${deps.length ? deps.map(v => `<p class="rtinfo rtnext"><span class="rtnext-list">${v.map(([m, d, ty]) => `<span class="rtnext-chip"><b>${hm(m)}</b> ${ty ? `${esc(ty)} ` : ''}${esc(uf('boundFor', stName(d)))}</span>`).join('')}</span></p>`).join('') : `<p class="stnote">${esc(u('stNoDep'))}</p>`}</article>`;
   }).join('');
-  return `<section class="glass card stcard"><div class="stcard-head"><div><small>${esc(u('stInfo'))}</small><h2>${esc(stName(raw))}</h2></div>
+  return `<section class="glass card stcard"><div class="stcard-head"><div><small>${esc(lm ? u('landmark') : u('stInfo'))}</small><h2>${esc(lm ? lmName(lm) : stName(raw))}</h2>${lm ? `<p class="stnote">${esc(uf('nearestWalk', stName(raw), lm.st[0][1]))}${lm.st.length > 1 ? ` ／ ${esc(uf('lmAlt', lm.st.slice(1).map(([n, w]) => `${stName(n)} ${w}${u('min')}`).join('・')))}` : ''}</p>` : ''}</div>
     <div class="stcard-act"><button class="btn tonal" data-stgo="${esc(name)}" data-dir="from">${esc(u('goFromHere'))}</button><button class="btn filled" data-stgo="${esc(name)}" data-dir="to">${esc(u('goHere'))}</button><button class="ib" data-stclose="1" aria-label="${esc(u('stClose'))}">✕</button></div></div>
     <h3 class="sec">${esc(u('stLines'))}</h3>${rows || `<p class="stnote">${esc(u('noStationData'))}</p>`}</section>`;
 }
@@ -720,7 +726,7 @@ function visibleIds() {
   const q = S.q.trim().toLowerCase();
   return sorted(LINES.filter(l => l.grp === S.group).map(l => l.id)).filter(id => {
     const l = LINE_BY_ID[id];
-    if (S.only && !['delay', 'partial', 'suspended', 'resumed', 'other'].includes(statusOf(id))) return false;
+    if (S.only && !['delay', 'partial', 'suspended', 'through', 'resumed', 'other'].includes(statusOf(id))) return false;
     if (q && !(`${l.ja} ${l.en} ${COMPANIES[l.co].ja} ${COMPANIES[l.co].en}`.toLowerCase().includes(q))) return false;
     return true;
   });
@@ -845,7 +851,7 @@ const LOW = BOARD_LANGS.filter(l => l !== 'ja');   // 下段の言語(上段は�
 const unann = id => !!S.data?.lines?.[id]?.u;
 // 列車の位置データだけで遅れが分かったとき(会社の発表はまだ無い)は、「遅延」ではなく「一部列車遅延」と表示する
 const PARTIAL = { ja: '一部列車遅延', en: 'Some trains delayed', ko: '일부 열차 지연', zh: '部分列车延误', 'zh-tw': '部分列車延誤', easy: 'いちぶの でんしゃが おくれています' };
-const stLabel = (lang, st, id) => (st === 'delay' && id && unann(id) && PARTIAL[lang]) || statusLabel(lang, st);
+const stLabel = (lang, st, id) => (st === 'delay' && id && unann(id) && PARTIAL[lang]) || stNameLabel(lang, st);
 const causeIn = (id, lang) => {
   if (unann(id)) { return { ja: '公式未発表', en: 'Not officially announced yet', ko: '공식 미발표', zh: '官方尚未发布', 'zh-tw': '官方尚未發布', mn: 'Албан ёсоор зарлаагүй', az: 'Rəsmi elan edilməyib', ...Object.fromEntries(Object.entries(EXTRA).map(([k, v]) => [k, v.unann])) }[lang] || ''; }   // 列車位置からの判定のみ(公式未発表)
   const ja = noteOf(id, 'ja');
@@ -868,6 +874,7 @@ function tickerHtml(id) {
   const tag = (w, cls) => `＜${esc(l.ja)}${cls ? `<em class="${cls}">${esc(w)}</em>` : esc(w)}＞ `;
   if (s === 'suspended') return `${tag('運転見合わせ', 'tk-bad')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}運転を見合わせています。`;
   if (s === 'partial') { const sec = sectionOf(id); return `${tag('一部運転見合わせ', 'tk-warn')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}${sec && sec !== '全線' ? esc(sec) + '間で' : '一部区間で'}運転を見合わせています。`; }
+  if (s === 'through') return `${tag('直通運転中止', 'tk-warn')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}直通運転を中止しています。`;
   if (s === 'resumed') return `${tag('運転再開', 'tk-warn')}${esc(l.ja)}は、運転を再開しました。一部列車に遅れが出ています。`;
   if (s === 'other') return `${tag('お知らせ')}${esc(l.ja)}について、お知らせがあります。詳しくは各社の案内をご確認ください。`;
   return `${tag(unann(id) ? '一部列車遅延' : '遅延', 'tk-warn')}${esc(l.ja)}は、${c ? esc(c) + 'の影響で、' : ''}一部列車に遅れが出ています。`;
@@ -893,7 +900,7 @@ const PIC = { // Material Icons: warning / cancel / check_circle / radio_button_
   suspended: '<svg viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8m3.59-13L12 10.59 8.41 7 7 8.41 10.59 12 7 15.59 8.41 17 12 13.41 15.59 17 17 15.59 13.41 12 17 8.41z" fill="#e60012"/></svg>',
   normal: '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8m4.59-12.42L10 14.17l-2.59-2.58L6 13l4 4 8-8z" fill="#2e9e5b"/></svg>'
 };
-PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.partial = PIC.delay; PIC.unknown = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" fill="#999"/></svg>';
+PIC.resumed = PIC.delay; PIC.other = PIC.delay; PIC.partial = PIC.delay; PIC.through = PIC.delay; PIC.unknown = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" fill="#999"/></svg>';
 // 平常運転の路線を会社ごとに(路線記号+会社名)並べる。区分で絞り込み
 const WX_ICON = { // Material Icons: wb_sunny / wb_cloudy / umbrella / ac_unit (色は従来どおり)
   1: '<path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.79 1.8 1.41-1.41-1.79-1.79-1.41 1.4z" fill="#ff9f1a"/>',
@@ -1079,7 +1086,7 @@ function drawPip(cv) {
   g.fillStyle = '#e8eaf6'; g.fillRect(0, 0, W, H);
   const ids = boardItems(), pageN = Math.max(1, Math.ceil(ids.length / 4)), pg = Math.floor(now / 8000) % pageN, cur = ids.slice(pg * 4, pg * 4 + 4);
   const F = 'system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif';
-  const COL = { suspended: '#e60012', partial: '#e65c00', resumed: '#ff7a00', other: '#ff7a00' };
+  const COL = { suspended: '#e60012', partial: '#e65c00', through: '#2f7fa8', resumed: '#ff7a00', other: '#ff7a00' };
   if (!cur.length) {
     g.fillStyle = '#1a7f45'; g.font = `700 64px ${F}`; g.textBaseline = 'middle'; g.fillText('○ ' + boardText('ja', 'allNormal'), 40, (H - 90) / 2);
   }
@@ -1280,6 +1287,191 @@ function kanaToRoma(s) {
   }
   return normRoma(out);
 }
+
+// 主要ランドマーク→最寄り駅(自前データ)。st: [駅名, 徒歩分数(概算)]、先頭が代表駅。
+// 駅名は network.json に存在するものだけを使う(候補表示時に実データで確認する)。
+const LANDMARKS = [
+  { ja:'東京スカイツリー', en:'Tokyo Skytree', kana:'とうきょうすかいつりー', alias:['スカイツリー','skytree'], st:[['押上',1],['とうきょうスカイツリー',1]] },
+  { ja:'東京タワー', en:'Tokyo Tower', kana:'とうきょうたわー', alias:['tokyotower'], st:[['赤羽橋',5],['神谷町',7],['大門',10]] },
+  { ja:'東京ディズニーランド', en:'Tokyo Disneyland', kana:'とうきょうでぃずにーらんど', alias:['ディズニーランド','ディズニー','disneyland','tdl'], st:[['舞浜',5]] },
+  { ja:'東京ディズニーシー', en:'Tokyo DisneySea', kana:'とうきょうでぃずにーしー', alias:['ディズニーシー','disneysea','tds'], st:[['舞浜',15]] },
+  { ja:'羽田空港', en:'Haneda Airport', kana:'はねだくうこう', alias:['haneda','hnd'], st:[['羽田空港第１・第２ターミナル',1],['羽田空港第３ターミナル',1]] },
+  { ja:'成田空港', en:'Narita Airport', kana:'なりたくうこう', alias:['narita','nrt'], st:[['成田空港',1],['空港第２ビル',1]] },
+  { ja:'浅草寺', en:'Senso-ji Temple', kana:'せんそうじ', alias:['浅草','sensoji','asakusa'], st:[['浅草',5]] },
+  { ja:'東京ドーム', en:'Tokyo Dome', kana:'とうきょうどーむ', alias:['tokyodome'], st:[['水道橋',2],['後楽園',2],['春日',3]] },
+  { ja:'国立競技場', en:'Japan National Stadium', kana:'こくりつきょうぎじょう', alias:['nationalstadium'], st:[['国立競技場',1],['千駄ケ谷',5],['信濃町',8]] },
+  { ja:'横浜みなとみらい', en:'Minato Mirai, Yokohama', kana:'よこはまみなとみらい', alias:['みなとみらい','minatomirai'], st:[['みなとみらい',3],['桜木町',5]] },
+  { ja:'幕張メッセ', en:'Makuhari Messe', kana:'まくはりめっせ', alias:['makuharimesse'], st:[['海浜幕張',5]] },
+  { ja:'さいたまスーパーアリーナ', en:'Saitama Super Arena', kana:'さいたますーぱーありーな', alias:['スーパーアリーナ','saitamasuperarena'], st:[['さいたま新都心',3],['北与野',7]] },
+  { ja:'明治神宮野球場（神宮球場）', en:'Meiji Jingu Stadium', kana:'めいじじんぐうやきゅうじょう', alias:['神宮球場','じんぐうきゅうじょう','jingustadium'], st:[['外苑前',5],['信濃町',12]] },
+  { ja:'味の素スタジアム', en:'Ajinomoto Stadium', kana:'あじのもとすたじあむ', alias:['ajinomotostadium'], st:[['飛田給',5]] },
+  { ja:'明治神宮', en:'Meiji Jingu Shrine', kana:'めいじじんぐう', alias:['meijijingu'], st:[['原宿',3]] },
+  { ja:'皇居', en:'Imperial Palace', kana:'こうきょ', alias:['imperialpalace'], st:[['大手町',8],['桜田門',8],['東京',10]] },
+  { ja:'上野公園・上野動物園', en:'Ueno Park / Ueno Zoo', kana:'うえのこうえん', alias:['上野動物園','うえのどうぶつえん','uenopark','uenozoo'], st:[['上野',3]] },
+  { ja:'渋谷スクランブル交差点', en:'Shibuya Crossing', kana:'しぶやすくらんぶるこうさてん', alias:['スクランブル交差点','shibuyacrossing'], st:[['渋谷',1]] },
+  { ja:'秋葉原電気街', en:'Akihabara Electric Town', kana:'あきはばらでんきがい', alias:['電気街','akihabara'], st:[['秋葉原',2]] },
+  { ja:'銀座', en:'Ginza', kana:'ぎんざ', alias:['ginza'], st:[['銀座',2],['有楽町',5]] },
+  { ja:'六本木ヒルズ', en:'Roppongi Hills', kana:'ろっぽんぎひるず', alias:['roppongihills'], st:[['六本木',3]] },
+  { ja:'お台場', en:'Odaiba', kana:'おだいば', alias:['台場','odaiba'], st:[['お台場海浜公園',3],['台場',3],['東京テレポート',5]] },
+  { ja:'豊洲市場', en:'Toyosu Market', kana:'とよすしじょう', alias:['toyosumarket'], st:[['市場前',1]] },
+  { ja:'築地場外市場', en:'Tsukiji Outer Market', kana:'つきじじょうがいしじょう', alias:['築地市場','tsukiji'], st:[['築地',4],['東銀座',5]] },
+  { ja:'両国国技館', en:'Ryogoku Kokugikan', kana:'りょうごくこくぎかん', alias:['国技館','kokugikan'], st:[['両国',2]] },
+  { ja:'東京ビッグサイト', en:'Tokyo Big Sight', kana:'とうきょうびっぐさいと', alias:['ビッグサイト','bigsight'], st:[['東京ビッグサイト',3],['国際展示場',7]] },
+  { ja:'横浜中華街', en:'Yokohama Chinatown', kana:'よこはまちゅうかがい', alias:['中華街','chinatown'], st:[['元町・中華街',3],['石川町',5]] },
+  { ja:'鎌倉大仏', en:'Great Buddha of Kamakura', kana:'かまくらだいぶつ', alias:['大仏','kamakurabuddha'], st:[['長谷',7]] },
+  { ja:'江の島', en:'Enoshima', kana:'えのしま', alias:['江ノ島','enoshima'], st:[['片瀬江ノ島',3],['江ノ島',5]] },
+  { ja:'サンリオピューロランド', en:'Sanrio Puroland', kana:'さんりおぴゅーろらんど', alias:['ピューロランド','puroland'], st:[['京王多摩センター',5],['小田急多摩センター',5],['多摩センター',5]] },
+  { ja:'よみうりランド', en:'Yomiuriland', kana:'よみうりらんど', alias:['yomiuriland'], st:[['京王よみうりランド',5],['読売ランド前',10]] },
+  { ja:'昭和記念公園', en:'Showa Kinen Park', kana:'しょうわきねんこうえん', alias:['showakinenpark'], st:[['西立川',2],['立川',10]] },
+  { ja:'井の頭公園', en:'Inokashira Park', kana:'いのかしらこうえん', alias:['inokashirapark'], st:[['井の頭公園',1],['吉祥寺',5]] },
+  { ja:'日産スタジアム', en:'Nissan Stadium', kana:'にっさんすたじあむ', alias:['nissanstadium'], st:[['新横浜',12],['小机',7]] },
+  { ja:'横浜アリーナ', en:'Yokohama Arena', kana:'よこはまありーな', alias:['yokohamaarena'], st:[['新横浜',5]] },
+  { ja:'ZOZOマリンスタジアム', en:'ZOZO Marine Stadium', kana:'ぞぞまりんすたじあむ', alias:['マリンスタジアム','千葉マリンスタジアム','marinestadium'], st:[['海浜幕張',15]] },
+  { ja:'東京競馬場', en:'Tokyo Racecourse', kana:'とうきょうけいばじょう', alias:['tokyoracecourse'], st:[['府中競馬正門前',2],['東府中',10]] },
+  { ja:'ジブリ美術館', en:'Ghibli Museum', kana:'じぶりびじゅつかん', alias:['ghiblimuseum'], st:[['三鷹',15]] },
+  { ja:'サンシャインシティ', en:'Sunshine City', kana:'さんしゃいんしてぃ', alias:['sunshinecity'], st:[['東池袋',3],['池袋',8]] },
+  { ja:'麻布台ヒルズ', en:'Azabudai Hills', kana:'あざぶだいひるず', alias:['azabudaihills'], st:[['神谷町',3],['六本木一丁目',5]] },
+  { ja:'虎ノ門ヒルズ', en:'Toranomon Hills', kana:'とらのもんひるず', alias:['toranomonhills'], st:[['虎ノ門ヒルズ',2],['虎ノ門',5]] },
+  // 神社仏閣・観光地
+  { ja:'増上寺', en:'Zojo-ji Temple', kana:'ぞうじょうじ', alias:['zojoji'], st:[['御成門',3],['芝公園',3],['大門',10]] },
+  { ja:'神田明神', en:'Kanda Myojin Shrine', kana:'かんだみょうじん', alias:['神田神社','kandamyojin'], st:[['御茶ノ水',5],['末広町',5],['新御茶ノ水',5]] },
+  { ja:'湯島天神', en:'Yushima Tenjin Shrine', kana:'ゆしまてんじん', alias:['湯島天満宮','yushimatenjin'], st:[['湯島',2],['上野広小路',5],['御徒町',8]] },
+  { ja:'根津神社', en:'Nezu Shrine', kana:'ねづじんじゃ', alias:['nezujinja'], st:[['根津',5],['千駄木',5],['東大前',5]] },
+  { ja:'柴又帝釈天', en:'Shibamata Taishakuten', kana:'しばまたたいしゃくてん', alias:['帝釈天','taishakuten'], st:[['柴又',3]] },
+  { ja:'川崎大師', en:'Kawasaki Daishi Temple', kana:'かわさきだいし', alias:['kawasakidaishi'], st:[['川崎大師',8],['東門前',7]] },
+  { ja:'高幡不動尊', en:'Takahata Fudoson Temple', kana:'たかはたふどうそん', alias:['高幡不動','takahatafudo'], st:[['高幡不動',2]] },
+  { ja:'鶴岡八幡宮', en:'Tsurugaoka Hachimangu Shrine', kana:'つるがおかはちまんぐう', alias:['tsurugaokahachimangu'], st:[['鎌倉',10]] },
+  { ja:'長谷寺', en:'Hase-dera Temple', kana:'はせでら', alias:['hasedera'], st:[['長谷',5]] },
+  { ja:'高尾山', en:'Mt. Takao', kana:'たかおさん', alias:['高尾山薬王院','mttakao','takaosan'], st:[['高尾山口',5]] },
+  { ja:'武蔵一宮氷川神社', en:'Hikawa Shrine, Omiya', kana:'むさしいちのみやひかわじんじゃ', alias:['大宮氷川神社','氷川神社','hikawajinja'], st:[['北大宮',10],['大宮',15]] },
+  { ja:'成田山新勝寺', en:'Naritasan Shinsho-ji Temple', kana:'なりたさんしんしょうじ', alias:['成田山','naritasan'], st:[['成田',10],['京成成田',10]] },
+  { ja:'靖国神社', en:'Yasukuni Shrine', kana:'やすくにじんじゃ', alias:['yasukuni'], st:[['九段下',5],['市ケ谷',10],['飯田橋',10]] },
+  { ja:'日枝神社', en:'Hie Shrine', kana:'ひえじんじゃ', alias:['hiejinja'], st:[['赤坂',3],['溜池山王',3],['国会議事堂前',5]] },
+  { ja:'亀戸天神', en:'Kameido Tenjin Shrine', kana:'かめいどてんじん', alias:['亀戸天神社','kameidotenjin'], st:[['亀戸',10],['錦糸町',15]] },
+  { ja:'富岡八幡宮', en:'Tomioka Hachimangu Shrine', kana:'とみおかはちまんぐう', alias:['tomiokahachimangu'], st:[['門前仲町',3]] },
+  { ja:'池上本門寺', en:'Ikegami Honmon-ji Temple', kana:'いけがみほんもんじ', alias:['honmonji'], st:[['池上',10]] },
+  { ja:'西新井大師', en:'Nishi-Arai Daishi Temple', kana:'にしあらいだいし', alias:['nishiarai daishi'], st:[['大師前',5],['西新井',10]] },
+  // 公園・博物館・水族館・動物園
+  { ja:'新宿御苑', en:'Shinjuku Gyoen National Garden', kana:'しんじゅくぎょえん', alias:['shinjukugyoen'], st:[['新宿御苑前',5],['千駄ケ谷',5],['新宿',10]] },
+  { ja:'代々木公園', en:'Yoyogi Park', kana:'よよぎこうえん', alias:['yoyogipark'], st:[['原宿',3],['代々木公園',3],['明治神宮前',5]] },
+  { ja:'浜離宮恩賜庭園', en:'Hamarikyu Gardens', kana:'はまりきゅうおんしていえん', alias:['浜離宮','hamarikyu'], st:[['汐留',5],['築地市場',7],['新橋',10]] },
+  { ja:'六義園', en:'Rikugien Gardens', kana:'りくぎえん', alias:['rikugien'], st:[['駒込',7],['千石',10]] },
+  { ja:'清澄庭園', en:'Kiyosumi Garden', kana:'きよすみていえん', alias:['kiyosumigarden'], st:[['清澄白河',3]] },
+  { ja:'小石川後楽園', en:'Koishikawa Korakuen Garden', kana:'こいしかわこうらくえん', alias:['koishikawakorakuen'], st:[['後楽園',3],['飯田橋',3],['水道橋',8]] },
+  { ja:'葛西臨海公園', en:'Kasai Rinkai Park', kana:'かさいりんかいこうえん', alias:['kasairinkaipark'], st:[['葛西臨海公園',1]] },
+  { ja:'駒沢オリンピック公園', en:'Komazawa Olympic Park', kana:'こまざわおりんぴっくこうえん', alias:['駒沢公園','komazawapark'], st:[['駒沢大学',15]] },
+  { ja:'東京国立博物館', en:'Tokyo National Museum', kana:'とうきょうこくりつはくぶつかん', alias:['東博','tokyonationalmuseum','tnm'], st:[['上野',10],['鶯谷',10]] },
+  { ja:'国立科学博物館', en:'National Museum of Nature and Science', kana:'こくりつかがくはくぶつかん', alias:['科博','kahaku'], st:[['上野',10]] },
+  { ja:'国立新美術館', en:'The National Art Center, Tokyo', kana:'こくりつしんびじゅつかん', alias:['nationalartcenter'], st:[['乃木坂',3],['六本木',5]] },
+  { ja:'東京国立近代美術館', en:'National Museum of Modern Art, Tokyo', kana:'とうきょうこくりつきんだいびじゅつかん', alias:['近代美術館','momat'], st:[['竹橋',3]] },
+  { ja:'鉄道博物館', en:'The Railway Museum', kana:'てつどうはくぶつかん', alias:['てっぱく','railwaymuseum'], st:[['鉄道博物館',1]] },
+  { ja:'すみだ水族館', en:'Sumida Aquarium', kana:'すみだすいぞくかん', alias:['sumidaaquarium'], st:[['押上',5],['とうきょうスカイツリー',5]] },
+  { ja:'しながわ水族館', en:'Shinagawa Aquarium', kana:'しながわすいぞくかん', alias:['shinagawaaquarium'], st:[['大森海岸',8]] },
+  { ja:'多摩動物公園', en:'Tama Zoological Park', kana:'たまどうぶつこうえん', alias:['tamazoo'], st:[['多摩動物公園',1]] },
+  { ja:'東武動物公園', en:'Tobu Zoo', kana:'とうぶどうぶつこうえん', alias:['tobuzoo'], st:[['東武動物公園',10]] },
+  { ja:'横浜赤レンガ倉庫', en:'Yokohama Red Brick Warehouse', kana:'よこはまあかれんがそうこ', alias:['赤レンガ倉庫','redbrickwarehouse'], st:[['馬車道',6],['日本大通り',6],['桜木町',15]] },
+  { ja:'山下公園', en:'Yamashita Park', kana:'やましたこうえん', alias:['yamashitapark'], st:[['元町・中華街',3],['日本大通り',5]] },
+  { ja:'八景島シーパラダイス', en:'Yokohama Hakkeijima Sea Paradise', kana:'はっけいじましーぱらだいす', alias:['シーパラダイス','hakkeijima'], st:[['八景島',1]] },
+  { ja:'新江ノ島水族館', en:'Enoshima Aquarium', kana:'しんえのしますいぞくかん', alias:['えのすい','enoshimaaquarium'], st:[['片瀬江ノ島',3],['湘南江の島',5]] },
+  { ja:'ハリー・ポッター スタジオツアー東京', en:'Warner Bros. Studio Tour Tokyo', kana:'はりーぽったーすたじおつあーとうきょう', alias:['ハリーポッター','harrypotter','スタジオツアー'], st:[['豊島園',2],['練馬',10]] },
+  // 商業施設・繁華街
+  { ja:'表参道', en:'Omotesando', kana:'おもてさんどう', alias:['omotesando'], st:[['表参道',2],['明治神宮前',5],['原宿',7]] },
+  { ja:'東京ミッドタウン', en:'Tokyo Midtown', kana:'とうきょうみっどたうん', alias:['ミッドタウン六本木','tokyomidtown'], st:[['六本木',3],['乃木坂',3]] },
+  { ja:'東京ミッドタウン日比谷', en:'Tokyo Midtown Hibiya', kana:'とうきょうみっどたうんひびや', alias:['midtownhibiya'], st:[['日比谷',3],['有楽町',5],['銀座',5]] },
+  { ja:'日本橋三越本店', en:'Mitsukoshi Nihombashi', kana:'にほんばしみつこしほんてん', alias:['三越本店','mitsukoshi'], st:[['三越前',1],['日本橋',5],['新日本橋',5]] },
+  { ja:'恵比寿ガーデンプレイス', en:'Ebisu Garden Place', kana:'えびすがーでんぷれいす', alias:['gardenplace'], st:[['恵比寿',5]] },
+  { ja:'中野ブロードウェイ', en:'Nakano Broadway', kana:'なかのぶろーどうぇい', alias:['nakanobroadway'], st:[['中野',5]] },
+  { ja:'巣鴨地蔵通り商店街', en:'Sugamo Jizo-dori Shopping Street', kana:'すがもじぞうどおりしょうてんがい', alias:['巣鴨地蔵通り','とげぬき地蔵','sugamo'], st:[['巣鴨',5]] },
+  { ja:'谷中銀座', en:'Yanaka Ginza', kana:'やなかぎんざ', alias:['yanakaginza'], st:[['日暮里',5],['千駄木',5]] },
+  { ja:'小江戸川越', en:'Koedo Kawagoe', kana:'こえどかわごえ', alias:['川越一番街','時の鐘','koedokawagoe'], st:[['本川越',10],['川越市',15]] },
+  { ja:'ラゾーナ川崎プラザ', en:'Lazona Kawasaki Plaza', kana:'らぞーなかわさきぷらざ', alias:['ラゾーナ川崎','lazona'], st:[['川崎',3]] },
+  { ja:'横浜ランドマークタワー', en:'Yokohama Landmark Tower', kana:'よこはまらんどまーくたわー', alias:['ランドマークタワー','landmarktower'], st:[['みなとみらい',3],['桜木町',5]] },
+  { ja:'イオンレイクタウン', en:'AEON LakeTown', kana:'いおんれいくたうん', alias:['レイクタウン','laketown'], st:[['越谷レイクタウン',1]] },
+  { ja:'ららぽーとTOKYO-BAY', en:'LaLaport TOKYO-BAY', kana:'ららぽーととうきょうべい', alias:['ららぽーと船橋','lalaport'], st:[['南船橋',5],['船橋競馬場',10]] },
+  { ja:'南町田グランベリーパーク', en:'Minami-machida Grandberry Park', kana:'みなみまちだぐらんべりーぱーく', alias:['グランベリーパーク','grandberrypark'], st:[['南町田グランベリーパーク',1]] },
+  { ja:'コクーンシティ', en:'Cocoon City', kana:'こくーんしてぃ', alias:['cocooncity'], st:[['さいたま新都心',3]] },
+  { ja:'ららぽーと柏の葉', en:'LaLaport Kashiwanoha', kana:'ららぽーとかしわのは', alias:['lalaportkashiwanoha'], st:[['柏の葉キャンパス',2]] },
+  // スタジアム・ホール
+  { ja:'日本武道館', en:'Nippon Budokan', kana:'にっぽんぶどうかん', alias:['武道館','budokan'], st:[['九段下',5]] },
+  { ja:'東京体育館', en:'Tokyo Metropolitan Gymnasium', kana:'とうきょうたいいくかん', alias:['tokyogymnasium'], st:[['千駄ケ谷',1],['国立競技場',1]] },
+  { ja:'国立代々木競技場', en:'Yoyogi National Gymnasium', kana:'こくりつよよぎきょうぎじょう', alias:['代々木第一体育館','yoyogigymnasium'], st:[['原宿',3],['代々木公園',3],['明治神宮前',5]] },
+  { ja:'東京国際フォーラム', en:'Tokyo International Forum', kana:'とうきょうこくさいふぉーらむ', alias:['国際フォーラム','tokyoforum'], st:[['有楽町',1],['東京',5]] },
+  { ja:'NHKホール', en:'NHK Hall', kana:'えぬえいちけーほーる', alias:['nhkhall'], st:[['原宿',10],['代々木公園',10]] },
+  { ja:'東京芸術劇場', en:'Tokyo Metropolitan Theatre', kana:'とうきょうげいじゅつげきじょう', alias:['芸術劇場','geigeki'], st:[['池袋',2]] },
+  { ja:'サントリーホール', en:'Suntory Hall', kana:'さんとりーほーる', alias:['suntoryhall'], st:[['六本木一丁目',5],['溜池山王',10]] },
+  { ja:'パシフィコ横浜', en:'Pacifico Yokohama', kana:'ぱしふぃこよこはま', alias:['pacifico'], st:[['みなとみらい',5],['桜木町',12]] },
+  { ja:'横浜スタジアム', en:'Yokohama Stadium', kana:'よこはますたじあむ', alias:['ハマスタ','yokohamastadium'], st:[['関内',3],['日本大通り',5]] },
+  { ja:'秩父宮ラグビー場', en:'Chichibunomiya Rugby Stadium', kana:'ちちぶのみやらぐびーじょう', alias:['秩父宮','chichibunomiya'], st:[['外苑前',5],['青山一丁目',10]] },
+  { ja:'ベルーナドーム', en:'Belluna Dome', kana:'べるーなどーむ', alias:['西武ドーム','seibudome','bellunadome'], st:[['西武球場前',3]] },
+  { ja:'埼玉スタジアム2002', en:'Saitama Stadium 2002', kana:'さいたますたじあむにせんに', alias:['埼スタ','saitamastadium'], st:[['浦和美園',15]] },
+  { ja:'フクダ電子アリーナ', en:'Fukuda Denshi Arena', kana:'ふくだでんしありーな', alias:['フクアリ','fukudaarena'], st:[['蘇我',8]] },
+  { ja:'大井競馬場', en:'Oi Racecourse', kana:'おおいけいばじょう', alias:['oiracecourse'], st:[['大井競馬場前',2]] },
+  { ja:'戸田競艇場', en:'Boat Race Toda', kana:'とだきょうていじょう', alias:['ボートレース戸田','todaboat'], st:[['戸田公園',10]] },
+  // 大学
+  { ja:'東京大学（本郷キャンパス）', en:'University of Tokyo, Hongo', kana:'とうきょうだいがく', alias:['東大','universityoftokyo','utokyo'], st:[['東大前',5],['本郷三丁目',8],['根津',8]] },
+  { ja:'早稲田大学', en:'Waseda University', kana:'わせだだいがく', alias:['早稲田','wasedauniversity'], st:[['早稲田',5],['高田馬場',15]] },
+  { ja:'慶應義塾大学（三田キャンパス）', en:'Keio University, Mita', kana:'けいおうぎじゅくだいがく', alias:['慶應','keiouniversity'], st:[['田町',8],['三田',7],['赤羽橋',8]] },
+  { ja:'明治大学（駿河台キャンパス）', en:'Meiji University, Surugadai', kana:'めいじだいがく', alias:['明治','meijiuniversity'], st:[['御茶ノ水',3],['新御茶ノ水',5],['神保町',5]] },
+  { ja:'青山学院大学', en:'Aoyama Gakuin University', kana:'あおやまがくいんだいがく', alias:['青学','aoyamagakuin'], st:[['表参道',5],['渋谷',10]] },
+  { ja:'立教大学', en:'Rikkyo University', kana:'りっきょうだいがく', alias:['立教','rikkyouniversity'], st:[['池袋',7],['要町',7]] },
+  { ja:'中央大学（後楽園キャンパス）', en:'Chuo University, Korakuen', kana:'ちゅうおうだいがく', alias:['中央大','chuouniversity'], st:[['後楽園',5],['春日',5]] },
+  { ja:'法政大学（市ケ谷キャンパス）', en:'Hosei University, Ichigaya', kana:'ほうせいだいがく', alias:['法政','hoseiuniversity'], st:[['市ケ谷',10],['飯田橋',10]] },
+  { ja:'上智大学', en:'Sophia University', kana:'じょうちだいがく', alias:['上智','sophiauniversity'], st:[['四ツ谷',5]] },
+  { ja:'一橋大学', en:'Hitotsubashi University', kana:'ひとつばしだいがく', alias:['一橋','hitotsubashi'], st:[['国立',6]] },
+  { ja:'横浜国立大学', en:'Yokohama National University', kana:'よこはまこくりつだいがく', alias:['横国','ynu'], st:[['和田町',15]] },
+  { ja:'千葉大学（西千葉キャンパス）', en:'Chiba University, Nishi-Chiba', kana:'ちばだいがく', alias:['千葉大','chibauniversity'], st:[['西千葉',5],['みどり台',7]] },
+  { ja:'東京科学大学（大岡山キャンパス）', en:'Institute of Science Tokyo, Ookayama', kana:'とうきょうかがくだいがく', alias:['東工大','東京工業大学','sciencetokyo'], st:[['大岡山',1]] },
+  { ja:'駒澤大学', en:'Komazawa University', kana:'こまざわだいがく', alias:['駒澤','komazawauniversity'], st:[['駒沢大学',10]] },
+  // 病院
+  { ja:'東京大学医学部附属病院', en:'University of Tokyo Hospital', kana:'とうきょうだいがくいがくぶふぞくびょういん', alias:['東大病院','utokyohospital'], st:[['東大前',5],['湯島',8],['本郷三丁目',10]] },
+  { ja:'順天堂医院', en:'Juntendo University Hospital', kana:'じゅんてんどういいん', alias:['順天堂病院','juntendo'], st:[['御茶ノ水',5],['新御茶ノ水',5]] },
+  { ja:'慶應義塾大学病院', en:'Keio University Hospital', kana:'けいおうぎじゅくだいがくびょういん', alias:['慶應病院','keiohospital'], st:[['信濃町',5]] },
+  { ja:'聖路加国際病院', en:"St. Luke's International Hospital", kana:'せいるかこくさいびょういん', alias:['聖路加','stlukes'], st:[['築地',5],['新富町',8]] },
+  { ja:'がん研有明病院', en:'Cancer Institute Hospital, Ariake', kana:'がんけんありあけびょういん', alias:['がん研','ganken'], st:[['有明',3],['国際展示場',5]] },
+  { ja:'虎の門病院', en:'Toranomon Hospital', kana:'とらのもんびょういん', alias:['toranomonhospital'], st:[['虎ノ門ヒルズ',5],['虎ノ門',5],['神谷町',8]] },
+  { ja:'昭和大学病院', en:'Showa University Hospital', kana:'しょうわだいがくびょういん', alias:['昭和大病院','showahospital'], st:[['旗の台',5]] },
+  { ja:'日本赤十字社医療センター', en:'Japanese Red Cross Medical Center', kana:'にっぽんせきじゅうじしゃいりょうせんたー', alias:['日赤医療センター','redcrosshospital'], st:[['広尾',5]] },
+  { ja:'自治医科大学附属さいたま医療センター', en:'Jichi Medical University Saitama Medical Center', kana:'じちいかだいがくふぞくさいたまいりょうせんたー', alias:['さいたま医療センター','jichi'], st:[['さいたま新都心',7]] },
+  { ja:'東海大学医学部付属病院', en:'Tokai University Hospital', kana:'とうかいだいがくいがくぶふぞくびょういん', alias:['東海大病院','tokaihospital'], st:[['伊勢原',15]] },
+  // 役所・港・交通拠点
+  { ja:'東京都庁', en:'Tokyo Metropolitan Government Building', kana:'とうきょうとちょう', alias:['都庁','tokyometropolitangovernment'], st:[['都庁前',3],['西新宿',5],['新宿',10]] },
+  { ja:'国会議事堂', en:'National Diet Building', kana:'こっかいぎじどう', alias:['dietbuilding'], st:[['国会議事堂前',3],['永田町',5]] },
+  { ja:'横浜市役所', en:'Yokohama City Hall', kana:'よこはましやくしょ', alias:['yokohamacityhall'], st:[['馬車道',3],['桜木町',5]] },
+  { ja:'川崎市役所', en:'Kawasaki City Hall', kana:'かわさきしやくしょ', alias:['kawasakicityhall'], st:[['川崎',10]] },
+  { ja:'さいたま市役所', en:'Saitama City Hall', kana:'さいたましやくしょ', alias:['saitamacityhall'], st:[['浦和',10]] },
+  { ja:'千葉市役所', en:'Chiba City Hall', kana:'ちばしやくしょ', alias:['chibacityhall'], st:[['千葉みなと',10],['市役所前',3]] },
+  { ja:'板橋区役所', en:'Itabashi City Hall', kana:'いたばしくやくしょ', alias:['itabashicityhall'], st:[['板橋区役所前',3],['大山',5]] },
+  { ja:'横浜港大さん橋', en:'Osanbashi Pier, Yokohama', kana:'よこはまこうおおさんばし', alias:['大さん橋','osanbashi'], st:[['日本大通り',7],['元町・中華街',10]] },
+  { ja:'東京国際クルーズターミナル', en:'Tokyo International Cruise Terminal', kana:'とうきょうこくさいくるーずたーみなる', alias:['クルーズターミナル','cruiseterminal'], st:[['東京国際クルーズターミナル',8]] },
+  { ja:'竹芝客船ターミナル', en:'Takeshiba Passenger Ship Terminal', kana:'たけしばきゃくせんたーみなる', alias:['竹芝桟橋','takeshiba'], st:[['竹芝',3],['浜松町',10]] },
+  { ja:'バスタ新宿', en:'Shinjuku Expressway Bus Terminal', kana:'ばすたしんじゅく', alias:['バスタ','bustashinjuku'], st:[['新宿',3]] },
+  { ja:'東京シティエアターミナル', en:'Tokyo City Air Terminal', kana:'とうきょうしてぃえあたーみなる', alias:['tcat','ティーキャット'], st:[['水天宮前',3],['人形町',5]] },
+];
+const lmName = lm => S.lang === 'ja' ? lm.ja : lm.en;
+// 入力欄に入る表示名。最寄り駅を併記し、resolveStation() が代表駅に変える。
+const lmLabel = lm => S.lang === 'ja' ? `${lm.ja}（${lm.st[0][0]}駅）` : `${lm.en} (${lm.st[0][0]})`;
+function findLandmark(v) {
+  const s = String(v || '').trim(); if (!s) return null;
+  return LANDMARKS.find(lm => s === lm.ja || s === lm.en || s === lmLabel(lm)
+    || s === `${lm.ja}（${lm.st[0][0]}駅）` || s === `${lm.en} (${lm.st[0][0]})`
+    || (lm.alias || []).includes(s)) || null;
+}
+function landmarkSuggest(q, limit = 6) {
+  q = String(q || '').trim(); if (!q) return [];
+  const qh = toHira(q).replace(/[\s・]/g, ''), ql = q.toLowerCase().replace(/[\s・]/g, '');
+  const scored = [];
+  for (const lm of LANDMARKS) {
+    // 代表駅が実データに無いランドマークは出さない
+    if (S.net && !S.net.st.has(stNorm(lm.st[0][0]))) continue;
+    const keys = [lm.ja, lm.kana, ...(lm.alias || [])].map(x => toHira(x).replace(/[\s・（）()]/g, ''));
+    const en = lm.en.toLowerCase().replace(/[\s・]/g, '');
+    let score = -1;
+    if (keys.some(k => k.startsWith(qh)) || en.startsWith(ql)) score = 0;
+    else if (keys.some(k => k.includes(qh)) || (ql.length >= 3 && en.includes(ql))) score = 1;
+    if (score >= 0) scored.push([score, LANDMARKS.indexOf(lm), lm]);
+  }
+  return scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, limit).map(x => x[2]);
+}
 function stationEntries() {
   if (!S.net) return [];
   if (S.net._entries) return S.net._entries;
@@ -1319,6 +1511,7 @@ function stationEntries() {
 // 同名別駅をまたぐ乗換えは route.js 側で禁止しているのでワープはしない。
 function resolveStation(v) {
   const s = String(v || '').trim();
+  const lm = findLandmark(s); if (lm) return lm.st[0][0];
   return stationEntries().find(e => e.spec && e.name === s)?.spec || s;
 }
 function stationSuggest(q, limit = 12) {
@@ -1342,9 +1535,15 @@ let sugState = null;   // { input, box, items, active }
 function closeSug() { if (sugState) { sugState.box.hidden = true; sugState.input.setAttribute('aria-expanded', 'false'); sugState = null; } }
 function showSug(input) {
   const box = input.parentElement.querySelector('.stsug'); if (!box) return;
-  const items = stationSuggest(input.value);
+  const lms = landmarkSuggest(input.value).map(lm => ({ kind: 'lm', name: lmLabel(lm), lm }));
+  const sts = stationSuggest(input.value).map(e => ({ kind: 'st', ...e }));
+  const items = [...lms, ...sts];
   if (!items.length) { closeSug(); return; }
-  box.innerHTML = `<div class="stsug-head">${esc(u('stationAirport'))}</div>` + items.map((e, i) => `<button type="button" class="stsug-row${i === 0 ? ' on' : ''}" data-stsug="${esc(e.name)}" role="option" aria-selected="${i === 0}"><span class="stsug-name">${esc(stName(e.name))}</span><small>${esc(e.lineIds.slice(0, 3).map(id => LINE_BY_ID[id] ? lname(LINE_BY_ID[id]) : id).join('・'))}${e.lines.length > 3 ? ` ${esc(uf('moreLines', e.lines.length - 3))}` : ''}</small></button>`).join('');
+  const row = (e, i) => e.kind === 'lm'
+    ? `<button type="button" class="stsug-row lm${i === 0 ? ' on' : ''}" data-stsug="${esc(e.name)}" role="option" aria-selected="${i === 0}"><span class="stsug-name">${esc(lmName(e.lm))}</span><small>${esc(uf('nearestWalk', stName(e.lm.st[0][0]), e.lm.st[0][1]))}</small></button>`
+    : `<button type="button" class="stsug-row${i === 0 ? ' on' : ''}" data-stsug="${esc(e.name)}" role="option" aria-selected="${i === 0}"><span class="stsug-name">${esc(stName(e.name))}</span><small>${esc(e.lineIds.slice(0, 3).map(id => LINE_BY_ID[id] ? lname(LINE_BY_ID[id]) : id).join('・'))}${e.lines.length > 3 ? ` ${esc(uf('moreLines', e.lines.length - 3))}` : ''}</small></button>`;
+  box.innerHTML = (lms.length ? `<div class="stsug-head">${esc(u('landmark'))}</div>` + lms.map(row).join('') : '')
+    + (sts.length ? `<div class="stsug-head">${esc(u('stationAirport'))}</div>` + sts.map((e, j) => row(e, lms.length + j)).join('') : '');
   box.hidden = false;
   input.setAttribute('aria-expanded', 'true');
   sugState = { input, box, items, active: 0 };
@@ -1611,7 +1810,7 @@ function routeCandidates(f, t, rankByWait = true) {
 const walksOf = r => [...r.segs.map(x => x.walkBefore).filter(Boolean), ...(r.walkAfter ? [r.walkAfter] : [])];
 const walkMetersOf = r => walksOf(r).reduce((a, w) => a + (w.meters ?? 300), 0);
 const walkMinsOf = r => walksOf(r).reduce((a, w) => a + (S.rtOpt.mode === 'wheelchair' ? (w.wcMins ?? (w.mins != null ? w.mins * 1.6 : 7)) : (w.mins ?? 4)), 0);
-const delayLinesOf = r => [...new Set(r.segs.map(x => x.line))].filter(id => ['delay', 'partial', 'suspended'].includes(statusOf(id)));
+const delayLinesOf = r => [...new Set(r.segs.map(x => x.line))].filter(id => ['delay', 'partial', 'suspended', 'through'].includes(statusOf(id)));
 const delayMin = r => r.segs.reduce((a, sg) => a + (statusOf(sg.line) === 'delay' ? (S.data?.lines?.[sg.line]?.mx || 0) : 0), 0);
 // 経由ありの料金は区間ごとに買う前提で合計する(通り過ぎて戻る場合も最短運賃にしない)。
 // どちらかの区間が計算できなければ合計も出さない(捏造しない)。
@@ -1648,7 +1847,7 @@ function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
   const transfers = viaInfo ? viaInfo.transfers : effTransfers(r);
   const xferTotal = viaInfo ? viaInfo.routes.reduce((a, x) => a + transferMins(x), 0) : transferMins(r);
   const bad = viaInfo ? viaInfo.bad : delayLinesOf(r);
-  const warn = bad.length ? `<span class="rtcand-warn">⚠ ${bad.map(id => statusOf(id) === 'suspended' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('suspended'))}` : statusOf(id) === 'partial' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('partialSusp'))}` : esc(uf('delayMaybeLine', lname(LINE_BY_ID[id])))).join(' / ')}</span>` : '';
+  const warn = bad.length ? `<span class="rtcand-warn">⚠ ${bad.map(id => statusOf(id) === 'suspended' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('suspended'))}` : statusOf(id) === 'partial' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(u('partialSusp'))}` : statusOf(id) === 'through' ? `${esc(lname(LINE_BY_ID[id]))}: ${esc(stNameLabel(S.lang, 'through'))}` : esc(uf('delayMaybeLine', lname(LINE_BY_ID[id])))).join(' / ')}</span>` : '';
   const viaHtml = viaInfo ? `<span class="rtcand-via">${esc(uf('viaBreak', viaInfo.legMins[0], stName(viaInfo.via), Math.max(0, viaInfo.stayUsed), viaInfo.legMins[1]))}${viaInfo.legStarts[0] != null ? `<br>${esc(uf('viaLegTimes', hm(viaInfo.legStarts[0]), hm(viaInfo.legStarts[0] + viaInfo.legMins[0]), hm(viaInfo.legStarts[1]), hm(viaInfo.legStarts[1] + viaInfo.legMins[1])))}` : ''}</span>
     <span class="rtcand-chips">${chipsOf(viaInfo.routes[0])}</span>
     <span class="rtcand-staychip"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(viaInfo.via), Math.max(0, viaInfo.stayUsed)))}</span>
@@ -1839,9 +2038,9 @@ const transferMins = r => r.segs.reduce((a, sg, i) => a + (i ? waitAt(r, i) : 0)
 const estMin = r => durModel ? durModel.routeMinutes(r, (rr, i) => throughAt(rr, i) ? 0 : rtWait(), { wheelchair: S.rtOpt.mode === 'wheelchair' }).mins
   : Math.round(r.segs.reduce((a, sg) => a + sg.stops * minPerStop(sg.line), 0) + transferMins(r));
 function delayNote(r) {
-  const ds = r.segs.map(s => ({ id: s.line, st: statusOf(s.line), d: S.data?.lines?.[s.line] })).filter(x => x.st === 'delay' || x.st === 'partial' || x.st === 'suspended');
+  const ds = r.segs.map(s => ({ id: s.line, st: statusOf(s.line), d: S.data?.lines?.[s.line] })).filter(x => x.st === 'delay' || x.st === 'partial' || x.st === 'suspended' || x.st === 'through');
   if (!ds.length) return '';
-  return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : ds.some(x => x.st === 'partial') ? 'partial' : 'delay'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? u('suspended') : x.st === 'partial' ? u('partialSusp') : x.d?.u ? u('delayMaybe') : (x.d?.mx ? uf('delayMax', x.d.mx) : u('delayUnknown'))}`).join('<br>')}</span></p>`;
+  return `<p class="rtwarn s-${ds.some(x => x.st === 'suspended') ? 'suspended' : ds.some(x => x.st === 'partial') ? 'partial' : ds.some(x => x.st === 'delay') ? 'delay' : 'through'}"><span class="rtwarn-ic" aria-hidden="true">!</span><span>${ds.map(x => `${esc(lname(LINE_BY_ID[x.id]))}: ${x.st === 'suspended' ? u('suspended') : x.st === 'partial' ? u('partialSusp') : x.st === 'through' ? stNameLabel(S.lang, 'through') : x.d?.u ? u('delayMaybe') : (x.d?.mx ? uf('delayMax', x.d.mx) : u('delayUnknown'))}`).join('<br>')}</span></p>`;
 }
 // 候補ごとの発時刻プラン。kind: spec=指定/逆算した時刻, next=時刻表の次の電車,
 // est=滞在後の目安(時刻表データなし), none=発時刻データなし(捏造しない)
@@ -2398,6 +2597,6 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); closeSug(); return; }
   }
   if (e.key === 'Enter' && e.target.id === 'rtVia') applyRtOpt();
-  else if (e.key === 'Enter' && e.target.id === 'homeQ' && e.target.value.trim()) { S.homeStation = e.target.value.trim(); paintHome(); }
+  else if (e.key === 'Enter' && e.target.id === 'homeQ' && e.target.value.trim()) { const lm = findLandmark(e.target.value.trim()) || landmarkSuggest(e.target.value.trim(), 1)[0]; S.homeStation = lm ? lmLabel(lm) : e.target.value.trim(); if (lm) e.target.value = S.homeStation; paintHome(); }
   else if (e.key === 'Enter' && (e.target.id === 'rtFrom' || e.target.id === 'rtTo')) document.querySelector('[data-rgo]')?.click();
 });
