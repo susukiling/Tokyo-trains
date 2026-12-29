@@ -20,7 +20,13 @@ const classify = (text = '') => {
     && !/全線[^。]{0,12}(見合わせ|不通)|終日[^。]{0,12}見合わせ/.test(text)
     && (/一部見合わせ|一部区間|区間見合わせ|一部線区|上下線の一部/.test(text)
       || /[^\s、。]{1,24}[〜～][^\s、。]{1,24}間[^。]{0,16}(見合わせ|不通)/.test(text));
-  const susp = partialSusp ? 'partial' : 'suspended';
+  // 直通列車だけ・一部列車だけの運休は全線見合わせではない(宇都宮線の集中工事告知等)。
+  // 状態欄に「運転見合わせ」が付いて連結されても partial に落とす。
+  // ただし全線の見合わせ・運休が明記されていればそちらを優先する。
+  const limitedSusp = /(直通列車|一部列車|一部の列車|快速列車|特急列車|ライナー)[^。]{0,24}(運休|運転中止|見合わせ)/
+      .test(text)
+    && !/全線[^。]{0,12}(見合わせ|不通|運休)|終日[^。]{0,12}(見合わせ|運休)/.test(text);
+  const susp = (partialSusp || limitedSusp) ? 'partial' : 'suspended';
   const lastMatch = pattern => {
     let last = null;
     for (const m of text.matchAll(new RegExp(pattern.source, 'g'))) last = m;
@@ -81,7 +87,7 @@ const classify = (text = '') => {
     && !/(ていましたが|ていた|ましたが|は解消|が解消|は収束|は回復|は終了|が終了|はありません|はございません|はない)/.test(c));
   if (activeClause(/見合わせ|不通/)) return susp;
   if (activeClause(/運転中止|運転を中止/) && !partial) return 'suspended';
-  if (activeClause(/運休/)) return partial && !full ? 'delay' : 'suspended';
+  if (activeClause(/運休/)) return limitedSusp ? 'partial' : (partial && !full ? 'delay' : 'suspended');
   if (partial && activeClause(/中止/)) return 'delay';
   if (/遅延|遅れ|ダイヤ乱れ|ダイヤが乱れ/.test(text)) return 'delay';
   if (/平常|通常/.test(text)) return 'normal';
