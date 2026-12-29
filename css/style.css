@@ -153,38 +153,24 @@ h1,h2,h3,h4,p { margin: 0; }
 .zoomctl button { width: 40px; height: 40px; border-radius: 12px; background: var(--s); box-shadow: 0 1px 6px rgba(0,0,0,.25); display: grid; place-items: center; }
 .zoomctl svg { width: 20px; height: 20px; fill: currentColor; }
 
-/* ---- ホーム: オーロラ(背景のみ。ライト=淡い空、ダーク=夜空) ---- */
+/* ---- ホーム: 深い紺の背景(テーマによらず同じ。旧ヒーローカードの背景を画面全体へ) ---- */
 :root {
-  --aurora-sky: radial-gradient(120% 85% at 50% 0%, #dff3ee 0%, #eef7f5 55%, #f4fafa 100%);
-  --aurora-base: #eef7f5; --aurora-fg: #14302e; --aurora-sub: rgba(20,48,46,.68);
-  --aurora-glass: rgba(255,255,255,.55); --aurora-glass-b: rgba(255,255,255,.75);
-  --aurora-soft: rgba(255,255,255,.5); --aurora-blend: normal; --aurora-op: .5; --aurora-stars: 0;
-  --aurora-a: #6fe3b8; --aurora-b: #7db8ff; --aurora-c: #b79aff; --aurora-d: #6fe8dc;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --aurora-sky: radial-gradient(120% 80% at 50% 0%, #0c2340 0%, #060d18 70%);
-  --aurora-base: #060d18; --aurora-fg: #eef7f7; --aurora-sub: rgba(238,247,247,.7);
-  --aurora-glass: rgba(255,255,255,.1); --aurora-glass-b: rgba(255,255,255,.22);
-  --aurora-soft: rgba(255,255,255,.14); --aurora-blend: screen; --aurora-op: .55; --aurora-stars: .8;
-  --aurora-a: #19e6a0; --aurora-b: #2a7bff; --aurora-c: #9a5cff; --aurora-d: #3ff0d8;
-}}
-:root[data-theme="dark"] {
-  --aurora-sky: radial-gradient(120% 80% at 50% 0%, #0c2340 0%, #060d18 70%);
-  --aurora-base: #060d18; --aurora-fg: #eef7f7; --aurora-sub: rgba(238,247,247,.7);
-  --aurora-glass: rgba(255,255,255,.1); --aurora-glass-b: rgba(255,255,255,.22);
-  --aurora-soft: rgba(255,255,255,.14); --aurora-blend: screen; --aurora-op: .55; --aurora-stars: .8;
+  --aurora-sky: radial-gradient(120% 90% at 50% 0%, #14334d 0%, #0a1f33 55%, #061626 100%);
+  --aurora-base: #061626; --aurora-fg: #fff; --aurora-sub: rgba(214,236,248,.78);
+  --aurora-glass: rgba(255,255,255,.09); --aurora-glass-b: rgba(255,255,255,.2);
+  --aurora-soft: rgba(255,255,255,.14); --aurora-blend: screen; --aurora-op: 0; --aurora-stars: .55;
   --aurora-a: #19e6a0; --aurora-b: #2a7bff; --aurora-c: #9a5cff; --aurora-d: #3ff0d8;
 }
 .v-home { color: var(--aurora-fg); }
 body[data-page="home"] { background: var(--aurora-base); }
 .is-desktop .v-home { padding: 0; position: relative; z-index: 1; }
-/* 路線図の線と駅の点をうっすら重ねる(鉄道らしさは控えめに) */
-.aurora { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20800%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cpath%20d%3D%27M620%2C470%20V210%20Q620%2C110%20720%2C110%20H840%20Q940%2C110%20940%2C210%20V470%20Q940%2C570%20840%2C570%20H720%20Q620%2C570%20620%2C470%20Z%27%20fill%3D%27none%27%20stroke%3D%27%2380c241%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M-20%2C432%20C260%2C402%20480%2C442%20700%2C430%20L1220%2C388%27%20fill%3D%27none%27%20stroke%3D%27%23f15a22%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M170%2C-20%20C250%2C220%20420%2C430%20640%2C620%20L830%2C820%27%20fill%3D%27none%27%20stroke%3D%27%2300a7db%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M-20%2C208%20C300%2C262%20560%2C178%20860%2C250%20C1010%2C286%201120%2C262%201220%2C218%27%20fill%3D%27none%27%20stroke%3D%27%23e60012%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M420%2C-20%20C462%2C200%20428%2C420%20520%2C640%20L585%2C820%27%20fill%3D%27none%27%20stroke%3D%27%239b7cb6%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M-20%2C622%20C300%2C558%20720%2C642%201220%2C556%27%20fill%3D%27none%27%20stroke%3D%27%23f2c200%27%20stroke-width%3D%275%27%20stroke-opacity%3D%27.28%27%20stroke-linecap%3D%27round%27%2F%3E%3Ccircle%20cx%3D%27300%27%20cy%3D%27420%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27780%27%20cy%3D%27425%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27330%27%20cy%3D%27300%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27250%27%20cy%3D%27600%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27900%27%20cy%3D%27600%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27520%27%20cy%3D%27330%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%27225%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%271080%27%20cy%3D%27150%27%20r%3D%274%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.45%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.35%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%27620%27%20cy%3D%27432%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27940%27%20cy%3D%27415%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27620%27%20cy%3D%27200%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27940%27%20cy%3D%27275%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27780%27%20cy%3D%27110%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27775%27%20cy%3D%27570%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27545%27%20cy%3D%27432%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27700%27%20cy%3D%27622%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27445%27%20cy%3D%27428%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27455%27%20cy%3D%27218%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3Ccircle%20cx%3D%27780%27%20cy%3D%27245%27%20r%3D%278%27%20fill%3D%27%23fff%27%20fill-opacity%3D%27.55%27%20stroke%3D%27%237a8a8a%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%273%27%2F%3E%3C%2Fsvg%3E"), var(--aurora-sky); background-size: cover, cover; background-position: 50% 50%, 0 0; background-repeat: no-repeat; animation: aurora-lines 70s ease-in-out infinite alternate; }
+/* 深い紺のグラデーションを画面全体に敷く(駅の点は::after、路線カラーの曲線は.hero-lines) */
+.aurora { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; background: var(--aurora-sky); }
 /* カーテン状の光の筋 */
-.aurora::before { content: ''; position: absolute; inset: -20% -10% 30%; background: repeating-linear-gradient(100deg, transparent 0 46px, color-mix(in srgb, var(--aurora-a) 34%, transparent) 62px, transparent 92px, color-mix(in srgb, var(--aurora-c) 26%, transparent) 118px, transparent 150px); filter: blur(22px); opacity: .55; mix-blend-mode: var(--aurora-blend); transform: skewX(-8deg); animation: aurora-sway 26s ease-in-out infinite alternate; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.aurora::before { display: none; content: ''; position: absolute; inset: -20% -10% 30%; background: repeating-linear-gradient(100deg, transparent 0 46px, color-mix(in srgb, var(--aurora-a) 34%, transparent) 62px, transparent 92px, color-mix(in srgb, var(--aurora-c) 26%, transparent) 118px, transparent 150px); filter: blur(22px); opacity: .55; mix-blend-mode: var(--aurora-blend); transform: skewX(-8deg); animation: aurora-sway 26s ease-in-out infinite alternate; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
 /* 星(ダークのみ表示) */
 .aurora::after { content: ''; position: absolute; inset: 0; opacity: var(--aurora-stars); background-image: radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 32% 8%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 58% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 76% 12%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 90% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 45% 36%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 22% 44%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 68% 48%, #fff 50%, transparent 51%); }
-.aurora i { position: absolute; width: 60vmax; height: 40vmax; border-radius: 50%; filter: blur(70px); opacity: var(--aurora-op); mix-blend-mode: var(--aurora-blend); animation: drift 18s ease-in-out infinite alternate; }
+.aurora i { display: none; position: absolute; width: 60vmax; height: 40vmax; border-radius: 50%; filter: blur(70px); opacity: var(--aurora-op); mix-blend-mode: var(--aurora-blend); animation: drift 18s ease-in-out infinite alternate; }
 .aurora i:nth-child(1) { background: var(--aurora-a); left: -15%; top: -12%; }
 .aurora i:nth-child(2) { background: var(--aurora-b); right: -20%; top: 6%; animation-duration: 23s; animation-delay: -6s; }
 .aurora i:nth-child(3) { background: var(--aurora-c); left: 15%; top: 28%; animation-duration: 27s; animation-delay: -11s; opacity: calc(var(--aurora-op) * .82); }
@@ -213,6 +199,20 @@ body[data-page="home"] { background: var(--aurora-base); }
 .who { display: flex; align-items: center; gap: 10px; } .who img { width: 36px; height: 36px; border-radius: 50%; }
 .note { font-size: 12px; opacity: .85; }
 .v-home .btn.filled { background: var(--aurora-fg); color: var(--aurora-base); } .v-home .btn.tonal { background: var(--aurora-soft); color: var(--aurora-fg); }
+/* 紺背景の上ではライトテーマでも明るい状態色・バッジ色を使う(文字が溶けないように) */
+.v-home { --warn:#ffb95c; --err:#ffb4ab; --ok:#6fdc8c; --through:#7cc4e8; --partial:#ffab7a;
+  --src-est-fg:#ffd180; --src-est-bg:rgba(255,167,38,.22); --src-est-bd:rgba(255,183,77,.8);
+  --src-vol-fg:#d7c4ff; --src-vol-bg:rgba(149,117,205,.3); --src-vol-bd:rgba(186,156,255,.8);
+  --src-thr-fg:#a8d8ff; --src-thr-bg:rgba(66,165,245,.26); --src-thr-bd:rgba(130,200,255,.8); }
+.v-home .rtnext-chip { background: var(--aurora-soft); }
+.v-home .stsug small { color: var(--on-sv); } /* 候補ドロップダウンは白地なので通常色に戻す */
+/* ナビも紺背景に馴染ませる(ホームのみ) */
+body[data-page="home"] .nav.rail { background: rgba(6,22,38,.45); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+body[data-page="home"] .nav.bar, body[data-page="home"] .nav.bar.glass { background: rgba(10,31,51,.78) !important; border-top-color: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+body[data-page="home"] .nav .navitem { color: rgba(214,236,248,.78) !important; }
+body[data-page="home"] .nav .navitem svg { color: inherit !important; }
+body[data-page="home"] .nav .navitem.on { color: #0a1f33 !important; background: #fff !important; border-radius: 14px; }
+body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 
 /* ---- 設定 ---- */
 .groupbox { background: var(--sc-low); border-radius: var(--r-xl); padding: 8px 16px; margin: 0 0 16px; max-width: 640px; }
@@ -800,11 +800,8 @@ body[data-page="home"] { background: var(--aurora-base); }
   .toolbar{gap:8px}
 }
 
-/* ---- ホーム: ヒーロー(深い紺 + 大見出し + 白い検索バー + 路線カラーの曲線) ---- */
-.hero { position: relative; overflow: hidden; border-radius: 28px; padding: clamp(28px, 6vw, 64px) clamp(20px, 6vw, 72px) 0; text-align: center; color: #fff;
-  background: radial-gradient(120% 90% at 50% 0%, #14334d 0%, #0a1f33 55%, #061626 100%); box-shadow: 0 18px 44px rgba(3,18,32,.35); }
-.hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
-  background-image: radial-gradient(1.5px 1.5px at 18% 22%, rgba(255,255,255,.5) 50%, transparent 51%), radial-gradient(1px 1px at 72% 14%, rgba(255,255,255,.45) 50%, transparent 51%), radial-gradient(1.5px 1.5px at 86% 38%, rgba(255,255,255,.4) 50%, transparent 51%), radial-gradient(1px 1px at 34% 44%, rgba(255,255,255,.35) 50%, transparent 51%); }
+/* ---- ホーム: 大見出し + 白い検索バー(背景は画面全体の紺。カード面・枠・影なし) ---- */
+.hero { position: relative; padding: clamp(20px, 5vw, 48px) clamp(4px, 4vw, 40px) clamp(6px, 2vw, 16px); text-align: center; color: #fff; }
 .hero-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .hero .eyebrow { color: rgba(255,255,255,.65); font-size: 13px; letter-spacing: .04em; margin: 0; }
 .hero .seg { background: rgba(255,255,255,.14); } .hero .seg button { color: #fff; } .hero .seg button.on { background: #fff; color: #0a1f33; }
@@ -815,8 +812,10 @@ body[data-page="home"] { background: var(--aurora-base); }
 .hero-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: clamp(20px, 4vw, 30px); font-weight: 700; color: #0a2a3a; padding: 10px 0; }
 .hero-search input::placeholder { color: rgba(10,42,58,.42); font-weight: 600; }
 .hero-search .stsug { top: calc(100% + 10px); text-align: left; border-radius: 20px; }
-.hero-lines { display: block; width: calc(100% + 2 * clamp(20px, 6vw, 72px)); margin: clamp(18px, 4vw, 34px) calc(-1 * clamp(20px, 6vw, 72px)) 0; height: clamp(70px, 12vw, 130px); }
-@media (max-width: 600px) { .hero { border-radius: 22px; } .hero-search { padding: 4px 18px; } .hero-search .ic { width: 24px; height: 24px; } }
+/* 路線カラーの曲線と駅の点: 背景として画面下に固定し、カード類より後ろに置く */
+.hero-lines { position: fixed; left: 0; right: 0; bottom: 0; z-index: -1; display: block; width: 100%; height: clamp(80px, 14vw, 150px); pointer-events: none; opacity: .9; }
+.is-desktop .hero-lines { left: 96px; width: calc(100% - 96px); }
+@media (max-width: 600px) { .hero-search { padding: 4px 18px; } .hero-search .ic { width: 24px; height: 24px; } }
 /* ---- ホーム: 駅情報カード ---- */
 .stcard { display: flex; flex-direction: column; gap: 10px; }
 .stcard-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
