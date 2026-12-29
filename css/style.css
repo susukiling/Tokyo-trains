@@ -787,3 +787,30 @@ body[data-page="home"] { background: var(--aurora-base); }
   .row .srcbadge{display:none} /* 一覧では詰まるので詳細で見せる */
   .toolbar{gap:8px}
 }
+
+/* ---- ホーム: ヒーロー(深い紺 + 大見出し + 白い検索バー + 路線カラーの曲線) ---- */
+.hero { position: relative; overflow: hidden; border-radius: 28px; padding: clamp(28px, 6vw, 64px) clamp(20px, 6vw, 72px) 0; text-align: center; color: #fff;
+  background: radial-gradient(120% 90% at 50% 0%, #14334d 0%, #0a1f33 55%, #061626 100%); box-shadow: 0 18px 44px rgba(3,18,32,.35); }
+.hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(1.5px 1.5px at 18% 22%, rgba(255,255,255,.5) 50%, transparent 51%), radial-gradient(1px 1px at 72% 14%, rgba(255,255,255,.45) 50%, transparent 51%), radial-gradient(1.5px 1.5px at 86% 38%, rgba(255,255,255,.4) 50%, transparent 51%), radial-gradient(1px 1px at 34% 44%, rgba(255,255,255,.35) 50%, transparent 51%); }
+.hero-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hero .eyebrow { color: rgba(255,255,255,.65); font-size: 13px; letter-spacing: .04em; margin: 0; }
+.hero .seg { background: rgba(255,255,255,.14); } .hero .seg button { color: #fff; } .hero .seg button.on { background: #fff; color: #0a1f33; }
+.hero-title { position: relative; margin: clamp(18px, 4vw, 36px) 0 10px; font-size: clamp(42px, 9vw, 76px); line-height: 1.12; font-weight: 800; letter-spacing: .01em; }
+.hero-sub { position: relative; margin: 0 0 clamp(22px, 4vw, 36px); font-size: clamp(15px, 2.6vw, 21px); color: rgba(214,236,248,.88); letter-spacing: .06em; }
+.hero-search { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; max-width: 720px; margin: 0 auto; background: #fff; color: #0a2a3a; border-radius: 999px; padding: 8px 26px; box-shadow: 0 14px 34px rgba(0,0,0,.32); }
+.hero-search .ic { width: 30px; height: 30px; flex: none; fill: #00796b; }
+.hero-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: clamp(20px, 4vw, 30px); font-weight: 700; color: #0a2a3a; padding: 10px 0; }
+.hero-search input::placeholder { color: rgba(10,42,58,.42); font-weight: 600; }
+.hero-search .stsug { top: calc(100% + 10px); text-align: left; border-radius: 20px; }
+.hero-lines { display: block; width: calc(100% + 2 * clamp(20px, 6vw, 72px)); margin: clamp(18px, 4vw, 34px) calc(-1 * clamp(20px, 6vw, 72px)) 0; height: clamp(70px, 12vw, 130px); }
+@media (max-width: 600px) { .hero { border-radius: 22px; } .hero-search { padding: 4px 18px; } .hero-search .ic { width: 24px; height: 24px; } }
+/* ---- ホーム: 駅情報カード ---- */
+.stcard { display: flex; flex-direction: column; gap: 10px; }
+.stcard-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.stcard-head h2 { margin: 2px 0 0; font-size: clamp(26px, 5vw, 38px); line-height: 1.15; }
+.stcard-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.stline { border-top: 1px solid var(--aurora-soft); padding: 12px 2px 4px; }
+.stline-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stline-head > div { flex: 1; min-width: 140px; } .stline-head strong { display: block; font-size: 17px; }
+.stnote { font-size: 13px; opacity: .85; margin: 6px 0; }
