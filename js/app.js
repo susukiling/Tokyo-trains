@@ -45,7 +45,7 @@ const t = k => tr(S.lang, k);
 // ルート検索・マイルート・天気のUI文言(日本語/English/中文/한국어)。
 // 駅名・路線名はローマ字併記まで(中国語・韓国語表記は作らない)。
 const U = {
-  ja: { route:'ルート検索', myroute:'マイルート', weather:'天気', loadingStations:'駅のデータを読み込み中…', noStationData:'駅のデータがまだありません(取得後に使えます)。',
+  ja: { homeTitle:'どこへ行く？', homeSub:'首都圏の遅れも、行き方も、運賃も。', homeSearchPh:'駅名を入力', stInfo:'駅情報', stLines:'乗り入れ路線', goHere:'ここへ行く', goFromHere:'ここから行く', stNoDep:'発車時刻データなし', stClose:'閉じる', route:'ルート検索', myroute:'マイルート', weather:'天気', loadingStations:'駅のデータを読み込み中…', noStationData:'駅のデータがまだありません(取得後に使えます)。',
     fromPh:'出発駅', toPh:'到着駅', swap:'入れ替え', timeSpec:'時刻指定', dep:'出発', arr:'到着', arrWish:'到着希望', depTime:'出発時刻', blankNote:'空欄なら所要時間のみ',
     options:'オプション', viaPrefix:'経由', search:'検索', rtNote:'乗換え回数と駅数が少ない経路を探します。所要時間は駅数からの目安です。同じ名前の駅は乗換えできるとみなします。急行・快速の停車パターンと直通列車も考慮します。',
     stationAirport:'駅/空港', moreLines:'他{0}路線', myCreate:'マイルートを作る(路線を選ぶ)', myNamePh:'名前(例: 通勤)', name:'名前', line:'路線', addLine:'路線を追加', save:'保存',
@@ -72,7 +72,7 @@ const U = {
     warnings:'気象警報・注意報', todayTomorrow:'今日と明日', weekly:'週間天気', wxLoading:'天気を読み込み中です…', wxSource:'出典: 気象庁。今日の気温は、夕方以降は発表されません。',
     kantoWx:'関東の天気', kantoTT:'関東の天気 ・ 今日と明日', kantoWeekly:'関東の週間天気(上: 最高気温 / 下: 最低気温 ℃)', today:'今日', tomorrow:'明日', pop:'降水確率', minMax:'最低/最高', sourceJma:'出典: 気象庁',
     tokyoHigh:'最高{0}℃' },
-  en: { route:'Route search', myroute:'My routes', weather:'Weather', loadingStations:'Loading station data…', noStationData:'Station data is not available yet.',
+  en: { homeTitle:'Where to?', homeSub:'Delays, routes and fares across greater Tokyo.', homeSearchPh:'Enter a station name', stInfo:'Station info', stLines:'Lines serving this station', goHere:'Go here', goFromHere:'Start here', stNoDep:'No departure data', stClose:'Close', route:'Route search', myroute:'My routes', weather:'Weather', loadingStations:'Loading station data…', noStationData:'Station data is not available yet.',
     fromPh:'From station', toPh:'To station', swap:'Swap', timeSpec:'Time', dep:'Depart', arr:'Arrive', arrWish:'Arrive by', depTime:'Departure time', blankNote:'Leave blank for duration only',
     options:'Options', viaPrefix:'Via', search:'Search', rtNote:'Finds a route with few transfers and stops. Times are estimated from the number of stops. Stations with the same name are treated as transferable. Express stopping patterns and through services are considered.',
     stationAirport:'Stations', moreLines:'+{0} more lines', myCreate:'Create a route (choose lines)', myNamePh:'Name (e.g. Commute)', name:'Name', line:'Line', addLine:'Add line', save:'Save',
@@ -99,7 +99,7 @@ const U = {
     warnings:'Weather warnings / advisories', todayTomorrow:'Today & tomorrow', weekly:'Weekly forecast', wxLoading:'Loading weather…', wxSource:'Source: Japan Meteorological Agency. Today\u2019s temperatures are not announced after the evening.',
     kantoWx:'Kanto weather', kantoTT:'Kanto weather · Today & tomorrow', kantoWeekly:'Kanto weekly forecast (top: high / bottom: low °C)', today:'Today', tomorrow:'Tomorrow', pop:'Rain %', minMax:'Low/High', sourceJma:'Source: JMA',
     tokyoHigh:'High {0}°C' },
-  zh: { route:'路线搜索', myroute:'我的路线', weather:'天气', loadingStations:'正在加载车站数据…', noStationData:'车站数据尚未就绪。',
+  zh: { homeTitle:'去哪里？', homeSub:'首都圈的延误、路线与票价。', homeSearchPh:'输入车站名', stInfo:'车站信息', stLines:'停靠线路', goHere:'去这里', goFromHere:'从这里出发', stNoDep:'暂无发车时刻数据', stClose:'关闭', route:'路线搜索', myroute:'我的路线', weather:'天气', loadingStations:'正在加载车站数据…', noStationData:'车站数据尚未就绪。',
     fromPh:'出发站', toPh:'到达站', swap:'交换', timeSpec:'时间指定', dep:'出发', arr:'到达', arrWish:'希望到达', depTime:'出发时间', blankNote:'留空则只显示所需时间',
     options:'选项', viaPrefix:'经由', search:'搜索', rtNote:'查找换乘次数和站数较少的路线。所需时间按站数估算。同名车站视为可换乘。考虑快车停靠模式和直通列车。',
     stationAirport:'车站', moreLines:'另有{0}条线路', myCreate:'创建我的路线（选择线路）', myNamePh:'名称（例：通勤）', name:'名称', line:'线路', addLine:'添加线路', save:'保存',
@@ -126,7 +126,7 @@ const U = {
     warnings:'气象警报・注意报', todayTomorrow:'今天和明天', weekly:'一周天气', wxLoading:'正在加载天气…', wxSource:'来源：日本气象厅。今天的气温在傍晚以后不再发布。',
     kantoWx:'关东天气', kantoTT:'关东天气 ・ 今天和明天', kantoWeekly:'关东一周天气（上：最高气温 / 下：最低气温 ℃）', today:'今天', tomorrow:'明天', pop:'降水概率', minMax:'最低/最高', sourceJma:'来源：日本气象厅',
     tokyoHigh:'最高{0}℃' },
-  ko: { route:'경로 검색', myroute:'내 경로', weather:'날씨', loadingStations:'역 데이터를 불러오는 중…', noStationData:'역 데이터가 아직 없습니다.',
+  ko: { homeTitle:'어디로 갈까요?', homeSub:'수도권의 지연도, 가는 길도, 요금도.', homeSearchPh:'역 이름 입력', stInfo:'역 정보', stLines:'정차 노선', goHere:'여기로 가기', goFromHere:'여기서 출발', stNoDep:'출발 시각 데이터 없음', stClose:'닫기', route:'경로 검색', myroute:'내 경로', weather:'날씨', loadingStations:'역 데이터를 불러오는 중…', noStationData:'역 데이터가 아직 없습니다.',
     fromPh:'출발역', toPh:'도착역', swap:'바꾸기', timeSpec:'시간 지정', dep:'출발', arr:'도착', arrWish:'도착 희망', depTime:'출발 시간', blankNote:'비우면 소요 시간만 표시',
     options:'옵션', viaPrefix:'경유', search:'검색', rtNote:'환승 횟수와 역 수가 적은 경로를 찾습니다. 소요 시간은 역 수 기준의 추정치입니다. 같은 이름의 역은 환승 가능한 것으로 봅니다. 급행 정차 패턴과 직통 열차도 고려합니다.',
     stationAirport:'역', moreLines:'외 {0}개 노선', myCreate:'내 경로 만들기(노선 선택)', myNamePh:'이름(예: 통근)', name:'이름', line:'노선', addLine:'노선 추가', save:'저장',
@@ -634,7 +634,14 @@ function mount() {
 function homeView() {
   return `<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <section class="home">
-    <header class="top home-top"><div class="homet"><p class="eyebrow">${esc(new Date().toLocaleDateString({ en:'en-US', zh:'zh-CN', ko:'ko-KR' }[S.lang] || 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p><h1>${esc(t('appTitle'))}</h1></div>${S.desktop ? langSeg() : ''}</header>
+    <header class="hero">
+      <div class="hero-top"><p class="eyebrow">${esc(new Date().toLocaleDateString({ en:'en-US', zh:'zh-CN', ko:'ko-KR' }[S.lang] || 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p>${S.desktop ? langSeg() : ''}</div>
+      <h1 class="hero-title">${esc(u('homeTitle'))}</h1>
+      <p class="hero-sub">${esc(u('homeSub'))}</p>
+      <label class="hero-search">${icon('search')}<input id="homeQ" data-stinput="1" type="search" placeholder="${esc(u('homeSearchPh'))}" aria-label="${esc(u('homeSearchPh'))}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
+      <svg class="hero-lines" viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 C300 95 700 130 1200 55" fill="none" stroke="#f68b1e" stroke-width="7"/><path d="M0 150 C320 120 720 155 1200 90" fill="none" stroke="#80c241" stroke-width="7"/><path d="M0 175 C340 150 760 175 1200 125" fill="none" stroke="#00a7db" stroke-width="7"/><circle cx="430" cy="152" r="10" fill="#fff"/><circle cx="610" cy="140" r="10" fill="#fff"/><circle cx="760" cy="148" r="10" fill="#fff"/><circle cx="920" cy="118" r="10" fill="#fff"/></svg>
+    </header>
+    <div id="homeStation"></div>
     <div id="homeSummary" class="glass card summary"></div>
     <h2 class="sec">${esc(t('favorites'))}</h2>
     <div id="homeFav" class="favgrid"></div>
@@ -643,7 +650,38 @@ function homeView() {
     <div id="homeDelay" class="chips"></div>
   </section>`;
 }
+// 駅情報: 乗り入れ路線・運行状況・次の発車(時刻表データがある範囲のみ。無ければ捏造しない)
+function stationNextDeps(lineId, station) {
+  const co = LINE_BY_ID[lineId]?.co; if (!tt || !co) return [];
+  const rows = tt.get(`${co}|${stNorm(station)}`); if (!rows) return [];
+  const order = (S.net?.lines?.[lineId] || []).map(stNorm), i = order.indexOf(stNorm(station));
+  const now = new Date(), base = now.getHours() * 60 + now.getMinutes(), cal = (now.getDay() === 0 || now.getDay() === 6) ? 'h' : 'w';
+  const byDir = new Map();
+  for (const [dn, c, enc, ty0, paid] of rows) {
+    if (c !== cal || paid) continue;
+    if (lineId === 'jr-keiyo' && ty0 === '通勤快速') continue;
+    const k = order.indexOf(stNorm(dn)); if (k < 0 || k === i) continue;
+    const dir = k > i ? 1 : -1, ty = ty0 === '通勤特快' ? '通勤特別快速' : ty0;
+    let m = 0; for (const d of enc.split(',').map(Number)) { m += d; const mm = (base >= 180 && m < 180) ? m + 1440 : m; if (mm >= base) { if (!byDir.has(dir)) byDir.set(dir, []); byDir.get(dir).push([mm, dn, ty || '']); } }
+  }
+  return [...byDir.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v.sort((a, b) => a[0] - b[0]).slice(0, 3));
+}
+function stationInfoHtml(name) {
+  const raw = String(name || '').replace(/（.*）$/, '').trim(); if (!raw) return '';
+  const occ = S.net?.st?.get(stNorm(raw)) || [];
+  const lineIds = [...new Set(occ.map(o => o.line))].filter(id => LINE_BY_ID[id]);
+  const rows = lineIds.map(id => {
+    const l = LINE_BY_ID[id], st = statusOf(id), deps = stationNextDeps(id, raw);
+    return `<article class="stline" style="--c:${l.color}"><div class="stline-head"><span class="dot"></span><div><small>${esc(coName(l))}</small><strong>${esc(lname(l))}</strong></div>${pill(st)} ${srcBadge(id)}</div>
+    ${noteOf(id, S.lang) && st !== 'normal' ? `<p class="stnote">${esc(noteOf(id, S.lang))}</p>` : ''}
+    ${deps.length ? deps.map(v => `<p class="rtinfo rtnext"><span class="rtnext-list">${v.map(([m, d, ty]) => `<span class="rtnext-chip"><b>${hm(m)}</b> ${ty ? `${esc(ty)} ` : ''}${esc(uf('boundFor', stName(d)))}</span>`).join('')}</span></p>`).join('') : `<p class="stnote">${esc(u('stNoDep'))}</p>`}</article>`;
+  }).join('');
+  return `<section class="glass card stcard"><div class="stcard-head"><div><small>${esc(u('stInfo'))}</small><h2>${esc(stName(raw))}</h2></div>
+    <div class="stcard-act"><button class="btn tonal" data-stgo="${esc(name)}" data-dir="from">${esc(u('goFromHere'))}</button><button class="btn filled" data-stgo="${esc(name)}" data-dir="to">${esc(u('goHere'))}</button><button class="ib" data-stclose="1" aria-label="${esc(u('stClose'))}">✕</button></div></div>
+    <h3 class="sec">${esc(u('stLines'))}</h3>${rows || `<p class="stnote">${esc(u('noStationData'))}</p>`}</section>`;
+}
 function paintHome() {
+  const hs = $('#homeStation'); if (hs) hs.innerHTML = S.homeStation ? stationInfoHtml(S.homeStation) : '';
   const ids = delayedIds().filter(id => statusOf(id) !== 'resumed' && statusOf(id) !== 'other');
   $('#homeSummary').innerHTML = `<div class="big"><b>${ids.length}</b><span>${esc(t('delayLines'))}</span></div><div class="meta">${statusBanner()}</div>`;
   const favs = [...S.favs].filter(id => LINE_BY_ID[id]);
@@ -1315,7 +1353,8 @@ function pickSug(name) {
   if (!sugState) return;
   const input = sugState.input;
   input.value = name; closeSug(); input.focus();
-  if (input.id === 'rtFrom') $('#rtTo')?.focus();
+  if (input.id === 'homeQ') { S.homeStation = name; paintHome(); document.querySelector('.stcard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  else if (input.id === 'rtFrom') $('#rtTo')?.focus();
   else if (input.id === 'rtTo') document.querySelector('[data-rgo]')?.click();
   else if (input.id === 'rtVia') applyRtOpt();
 }
@@ -1990,7 +2029,7 @@ async function loadExtra() {
     if (t) { tt = new Map(); for (const [k, v] of Object.entries(t.tt)) { const [co, n] = k.split('|'); const key = `${co}|${stNorm(n)}`; tt.set(key, [...(tt.get(key) || []), ...v]); } }
     if (sg) segTimesData = sg;
     refreshDuration();
-    if (S.view === 'route') renderRtOut();
+    if (S.view === 'route') renderRtOut(); if (S.view === 'home' && S.homeStation) paintHome();
   } catch (e) { console.warn('extra load failed', e); }
 }
 // 出発駅の時刻表から、base(分)以降の次の電車を最大3本。データが無ければ null(時刻を捏造しない)
@@ -2177,7 +2216,7 @@ function paint() {
   else if (S.view === 'route' || S.view === 'myroute') { renderRtOut(); renderMy(); }
   else paintSettings();
 }
-function afterMount() { if (S.view === 'board') { startBoardTimer(); startHost(); } if (S.view === 'route') loadNet(); }
+function afterMount() { if (S.view === 'board') { startBoardTimer(); startHost(); } if (S.view === 'route' || S.view === 'home') loadNet(); }
 
 // ---------- イベント ----------
 document.addEventListener('change', e => {
@@ -2247,6 +2286,8 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-qclose]'))) { $('#quake')?.remove(); return; }
   if ((x = g('[data-only]'))) { S.only = !S.only; return mount(); }
   if ((x = g('[data-bgroup]'))) { S.boardGroup = x.dataset.bgroup; S.boardIdx = 0; return mount(); }
+  if ((x = g('[data-stgo]'))) { const n = x.dataset.stgo; if (x.dataset.dir === 'from') S.rt = { ...S.rt, from: n }; else S.rt = { ...S.rt, to: n }; S.rtDetail = null; S.view = 'route'; mount(); $(x.dataset.dir === 'from' ? '#rtTo' : '#rtFrom')?.focus(); return; }
+  if ((x = g('[data-stclose]'))) { S.homeStation = null; paintHome(); return; }
   if ((x = g('[data-open]'))) { const id = x.dataset.open; S.group = LINE_BY_ID[id].grp; S.sel = id; S.view = 'status'; mount(); return; }
   if ((x = g('[data-pick]'))) {
     S.sel = x.dataset.pick;
@@ -2357,5 +2398,6 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); closeSug(); return; }
   }
   if (e.key === 'Enter' && e.target.id === 'rtVia') applyRtOpt();
+  else if (e.key === 'Enter' && e.target.id === 'homeQ' && e.target.value.trim()) { S.homeStation = e.target.value.trim(); paintHome(); }
   else if (e.key === 'Enter' && (e.target.id === 'rtFrom' || e.target.id === 'rtTo')) document.querySelector('[data-rgo]')?.click();
 });
