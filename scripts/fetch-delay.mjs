@@ -20,13 +20,30 @@ const classify = (text = '') => {
     && !/全線[^。]{0,12}(見合わせ|不通)|終日[^。]{0,12}見合わせ/.test(text)
     && (/一部見合わせ|一部区間|区間見合わせ|一部線区|上下線の一部/.test(text)
       || /[^\s、。]{1,24}[〜～][^\s、。]{1,24}間[^。]{0,16}(見合わせ|不通)/.test(text));
-  // 直通列車だけ・一部列車だけの運休は全線見合わせではない(宇都宮線の集中工事告知等)。
-  // 状態欄に「運転見合わせ」が付いて連結されても partial に落とす。
-  // ただし全線の見合わせ・運休が明記されていればそちらを優先する。
-  const limitedSusp = /(直通列車|一部列車|一部の列車|快速列車|特急列車|ライナー)[^。]{0,24}(運休|運転中止|見合わせ)/
-      .test(text)
-    && !/全線[^。]{0,12}(見合わせ|不通|運休)|終日[^。]{0,12}(見合わせ|運休)/.test(text);
-  const susp = (partialSusp || limitedSusp) ? 'partial' : 'suspended';
+  // 一部列車だけの運休は全線見合わせではない。状態欄に「運転見合わせ」が
+  // 付いて連結されても partial に落とす。ただし全線の見合わせ・運休が
+  // 明記されていればそちらを優先する。
+  const fullSusp = /全線[^。]{0,12}(見合わせ|不通|運休)|終日[^。]{0,12}(見合わせ|運休)/.test(text);
+  const limitedSusp = /(一部列車|一部の列車|快速列車|特急列車|ライナー)[^。]{0,24}(運休|運転(?:を)?中止|見合わせ)/
+      .test(text) && !fullSusp;
+  // 直通を取りやめているだけなら、その路線自体は走っているので
+  // 一部運転見合わせとは分け、新ステータス through(直通運転中止)にする。
+  // 例:「宇都宮〜宝積寺間で烏山線との直通列車が運休」
+  const throughSusp = /(直通列車|直通運転)[^。]{0,24}(運休|運転中止|中止|取りやめ|見合わせ)|直通[^。]{0,12}(中止|取りやめ)/
+      .test(text) && !fullSusp;
+  // 直通中止の文以外に、路線自体の見合わせ・不通の根拠があるか。
+  // 先頭の状態欄(「運転見合わせ」等の連結)だけでは根拠にしない。
+  const body = text.replace(/^(一部運転見合わせ|運転見合わせ|一部見合わせ|遅延|平常運転|運転再開|お知らせ)[\s:：]*/, '');
+  const realSusp = body.split(/[。；;、]/).some(c => /(見合わせ|不通)/.test(c)
+    && !/直通/.test(c)
+    && !/(ていましたが|ていた|ましたが|は解消|が解消|は収束|は回復|は終了|が終了|はありません|はございません|はない)/.test(c));
+  const throughOnly = throughSusp && !limitedSusp && !realSusp;
+  const susp = throughOnly ? 'through' : (partialSusp || limitedSusp) ? 'partial' : 'suspended';
+  // 直通中止と遅延が併記されたら、自路線の列車に影響する遅延を優先して
+  // 表示する(直通中止の内容は本文に残る)。severity: suspended > partial
+  // > delay > through > resumed > other > normal。
+  const delayActive = /(?:遅れ|遅延)(?:が|も)?(?:出ています|発生しています|あります|残っています|続いています|生じています)|(?:遅れ|遅延)して(?:います|おります|おり)|遅れて(?:います|おります|おり)|ダイヤ(?:が|に)?乱れて(?:います|おります|おり)|ダイヤに乱れがあります|ダイヤ乱れ|(?:遅延|遅れ)中/.test(text);
+  const suspOrDelay = susp === 'through' && delayActive ? 'delay' : susp;
   const lastMatch = pattern => {
     let last = null;
     for (const m of text.matchAll(new RegExp(pattern.source, 'g'))) last = m;
@@ -47,30 +64,33 @@ const classify = (text = '') => {
   if (recovered) {
     const recoveredEnd = recovered.index + recovered[0].length;
     const after = text.slice(recoveredEnd);
-    let suspendedAfter = false, delayAfter = false;
+    let suspendedAfter = false, delayAfter = false, throughAfter = false;
     // 再開後に改めて現在進行の見合わせ等が書かれていれば、そちらを優先する。
-    // 一部運休・直通中止だけなら従来どおり delay。
+    // 一部運休は delay、直通中止だけなら through。
     if (currentSuspended && currentSuspended.index > recovered.index) {
       const before = text.slice(recoveredEnd, currentSuspended.index);
       const phrase = text.slice(currentSuspended.index, currentSuspended.index + 20);
-      if (/見合わせ|不通/.test(phrase)) suspendedAfter = true;
+      if (/見合わせ|不通/.test(phrase) && !/直通/.test(before)) suspendedAfter = true;
+      else if (/直通/.test(before) && !/一部|ライナー|全線|終日/.test(before)) throughAfter = true;
       else if (/一部|ライナー|直通/.test(before) && !/全線|終日/.test(before)) delayAfter = true;
       else suspendedAfter = true;
     }
     for (const clause of after.split(/[。；;]/)) {
       if (!clause) continue;
       const pastOrResolved = /(ていましたが|ていた|ましたが|は解消|が解消|は収束|が収束|は回復|が回復|は終了|が終了|はありません|はございません|はない)/.test(clause);
-      if (!pastOrResolved && /見合わせ|不通/.test(clause)) suspendedAfter = true;
-      else if (!pastOrResolved && /(運休|運転(?:を)?中止|直通[^。]*中止)/.test(clause)) {
-        if (/一部|ライナー|直通/.test(clause) && !/全線|終日/.test(clause)) delayAfter = true;
+      if (!pastOrResolved && /見合わせ|不通/.test(clause) && !(/直通/.test(clause) && throughOnly)) suspendedAfter = true;
+      else if (!pastOrResolved && /(運休|運転(?:を)?中止|直通[^。]*中止|直通[^。]*取りやめ)/.test(clause)) {
+        if (/直通/.test(clause) && !/一部|ライナー|全線|終日/.test(clause)) throughAfter = true;
+        else if (/一部|ライナー|直通/.test(clause) && !/全線|終日/.test(clause)) delayAfter = true;
         else suspendedAfter = true;
       }
       if (!pastOrResolved && /(遅延|遅れ|ダイヤ(?:が|に)?乱れ)/.test(clause)
         && !/(遅延|遅れ|乱れ)(は|が|も)?(ありません|ございません|ない|解消|収束|回復|終了)/.test(clause)) delayAfter = true;
     }
-    if (suspendedAfter) return susp;
+    if (suspendedAfter) return suspOrDelay;
     // 再開しても遅れが残る表現なら delay。平常復帰が遅れの後に書かれていれば解消済みとみなす。
     if (delayAfter || (currentDelay && !(restored && restored.index >= currentDelay.index))) return 'delay';
+    if (throughAfter) return 'through';
     // normal は、平常復帰が最新の回復表現である場合か、再開後に遅延等がないと明記された場合だけ。
     const noIssueAfter = /(遅延|遅れ|乱れ|見合わせ|運休)(は|が)?(ありません|ございません|ない)/.test(after);
     if (noIssueAfter || (restored && restored.index >= (resumed?.index ?? -1) && restored.index >= (suspensionResolved?.index ?? -1))) return 'normal';
@@ -82,13 +102,15 @@ const classify = (text = '') => {
   const issueClauses = text.split(/[。；;]/).filter(c => /(見合わせ|不通|運休|運転(?:を)?中止|遅延|遅れ|ダイヤ(?:が|に)?乱れ)/.test(c));
   if (issueClauses.length && !currentDelay && !currentSuspended && !/再開(?:する)?(?:見込み|予定|時刻)/.test(text)
     && issueClauses.every(c => /(ていましたが|ていた|ましたが|は解消|が解消|は収束|は回復|は終了|はありません|はございません)/.test(c))) return 'other';
-  if (/再開(?:する)?(?:見込み|予定|時刻)|再開は未定/.test(text) && /(見合わせ|不通|運休|運転(?:を)?中止)/.test(text)) return susp;
+  if (/再開(?:する)?(?:見込み|予定|時刻)|再開は未定/.test(text) && /(見合わせ|不通|運休|運転(?:を)?中止)/.test(text)) return suspOrDelay;
   const activeClause = pattern => text.split(/[。；;、]/).some(c => pattern.test(c)
     && !/(ていましたが|ていた|ましたが|は解消|が解消|は収束|は回復|は終了|が終了|はありません|はございません|はない)/.test(c));
-  if (activeClause(/見合わせ|不通/)) return susp;
+  if (activeClause(/見合わせ|不通/)) return suspOrDelay;
+  if (throughOnly && activeClause(/運休|中止|取りやめ/)) return suspOrDelay;
+  if (limitedSusp && activeClause(/運休|中止/)) return 'partial';
   if (activeClause(/運転中止|運転を中止/) && !partial) return 'suspended';
   if (activeClause(/運休/)) return limitedSusp ? 'partial' : (partial && !full ? 'delay' : 'suspended');
-  if (partial && activeClause(/中止/)) return 'delay';
+  if (partial && activeClause(/中止|取りやめ/)) return 'delay';
   if (/遅延|遅れ|ダイヤ乱れ|ダイヤが乱れ/.test(text)) return 'delay';
   if (/平常|通常/.test(text)) return 'normal';
   return 'other';
@@ -383,7 +405,7 @@ if (process.env.USE_RTI) {
 // 公式データがある路線には触らない(公式優先)。異常の言及だけを拾い、
 // 言及が無いことを平常の証明にはしない(項目自体を作らない)。
 {
-  const sev = { suspended: 0, partial: 1, delay: 2, resumed: 3, other: 4 };
+  const sev = { suspended: 0, partial: 1, delay: 2, through: 3, resumed: 4, other: 5 };
   const sotetsu = LINES.filter(l => l.co === 'sotetsu' && l.cov !== false);
   let filled = 0;
   for (const [id, d] of Object.entries(result.lines)) {
