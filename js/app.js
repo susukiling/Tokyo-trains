@@ -60,13 +60,13 @@ const U = {
     suspended:'運転見合わせ', partialSusp:'一部運転見合わせ', delayMax:'最大約{0}分の遅れ', delayUnknown:'遅れあり(遅れ時間は未公表)', delayWord:'遅れ',
     specDep:'出発指定', nextTrain:'次の電車', stayEst:'滞在後の目安', noDepData:'発時刻データなし', arrCalc:'到着希望から逆算', viaDepCalc:'経由駅出発から逆算', viaDepSpec:'経由駅出発指定',
     duration:'所要', about:'約', min:'分', depSuffix:'発', arrSuffix:'着', arrEst:'{0}・到着は目安', noDepText:'発時刻は時刻表データ未対応', durationOnly:'所要時間のみ表示しています',
-    stopsTransfers:'{0}駅 ・ 乗換え{1}回', delayIncl:'遅れ込み 約{0}分', gmaps:'Googleマップで開く', badgeNext:'次の電車 {0}発', badgeDep:'{0}発',
+    stopsTransfers:'{0}駅 ・ 乗換え{1}回', delayIncl:'遅れ込み 約{0}分', gmaps:'Googleマップでも検索', badgeNext:'次の電車 {0}発', badgeDep:'{0}発',
     noteNone:'この出発駅・路線は時刻表データ未対応のため、発時刻は表示していません。所要時間は時刻表・駅間距離からの目安です。', notePlan:'発時刻は指定時刻または出発駅の時刻表(次の電車)に基づきます。所要時間は時刻表の実測時間を優先し、無い区間は駅間距離から推定しています。',
     notFound:'経路が見つかりませんでした。駅名を候補から選んでください({0}はデータにありません)。', legTitle:'{0}区間目 {1} → {2}', affected:'影響あり', altRoute:'迂回ルート(影響のある路線を避ける)',
     altNone:'影響のある路線を避けた迂回ルートは見つかりませんでした。', stayAt:'{0}で約{1}分滞在', stayTimes:'({0}着 → {1}発の目安)', total:'合計 約{0}分(滞在約{1}分込み・目安)',
     timeNoteArr:'{0}着の希望から逆算した出発目安です(所要時間は時刻表・駅間距離からの目安です)。', timeNoteArrStay:'{0}着の希望から、滞在約{1}分込みで逆算した出発目安です(所要時間は時刻表・駅間距離からの目安です)。',
     viaDepEarly:'経由駅の出発時刻が、到着目安より前になっています。時刻を見直してください。', viaDepLate:'経由駅を{0}に出発すると、到着は約{1}で希望時刻を過ぎる目安です。',
-    boundFor:'{0}行', depFrom:'{0}発', weekday:'平日', holiday:'土休日', diaNote:'{0}ダイヤ・祝日は未判定',
+    boundFor:'{0}行', depFrom:'{0}発', weekday:'平日', holiday:'土休日', diaNote:'{0}ダイヤ（祝日・年末年始判定済み）',
     fare:'運賃', fareLoading:'運賃: 取得中、または未対応です。', fareNASection:'運賃: この区間は未対応です。', fareAdult:'大人 きっぷ {0}円 / IC {1}円', fareCross:'運賃: 運賃データのない会社を含むため未対応です。', fareNote:'各社運賃の合算です。連絡割引等により実際と異なる場合があります。', fareDiscount:'東京メトロ⇔都営 連絡割引 −{0}円', fareTicketOnly:'大人 きっぷ {0}円',
     fareNoJr:'運賃: JRの運賃データが未設定です。', fareNA:'運賃: この区間は未対応です(101km以上など)。', fareJr:'JR東日本・大人・2026/3改定後 きっぷ {0}円', fareIc:' / IC {0}円', fareSpecial:'(特定運賃)',
     warnings:'気象警報・注意報', todayTomorrow:'今日と明日', weekly:'週間天気', wxLoading:'天気を読み込み中です…', wxSource:'出典: 気象庁。今日の気温は、夕方以降は発表されません。',
@@ -87,13 +87,13 @@ const U = {
     suspended:'Suspended', partialSusp:'Partially suspended', delayMax:'Delays up to ~{0} min', delayUnknown:'Delayed (delay time not announced)', delayWord:'Delayed',
     specDep:'Specified departure', nextTrain:'Next train', stayEst:'Estimate after stay', noDepData:'No departure data', arrCalc:'Back-calculated from arrival', viaDepCalc:'Back-calculated from via departure', viaDepSpec:'Specified via departure',
     duration:'Duration', about:'~', min:'min', depSuffix:' dep', arrSuffix:' arr', arrEst:'{0} · arrival is an estimate', noDepText:'No timetable data for departure time', durationOnly:'Showing duration only',
-    stopsTransfers:'{0} stops · {1} transfers', delayIncl:'~{0} min incl. delay', gmaps:'Open in Google Maps', badgeNext:'Next train {0}', badgeDep:'Dep {0}',
+    stopsTransfers:'{0} stops · {1} transfers', delayIncl:'~{0} min incl. delay', gmaps:'Search in Google Maps too', badgeNext:'Next train {0}', badgeDep:'Dep {0}',
     noteNone:'No timetable data for this station/line, so no departure time is shown. Duration is estimated from timetables and station distances.', notePlan:'Departure is based on the specified time or the station timetable (next train). Duration uses timetable running times where available, otherwise station-distance estimates.',
     notFound:'No route found. Please choose station names from the suggestions ({0} not in the data).', legTitle:'Leg {0}: {1} → {2}', affected:'affected', altRoute:'Detour (avoiding affected lines)',
     altNone:'No detour avoiding the affected lines was found.', stayAt:'Stay about {1} min at {0}', stayTimes:'(arr {0} → dep {1}, estimate)', total:'Total ~{0} min (incl. ~{1} min stay, estimate)',
     timeNoteArr:'Departure estimate back-calculated from your {0} arrival (duration from timetables / station distances).', timeNoteArrStay:'Departure estimate back-calculated from your {0} arrival including a ~{1} min stay (duration from timetables / station distances).',
     viaDepEarly:'The via-station departure is before the estimated arrival. Please check the times.', viaDepLate:'Leaving the via station at {0} gives an estimated arrival of {1}, past your desired time.',
-    boundFor:'for {0}', depFrom:'from {0}', weekday:'Weekday', holiday:'Weekend/holiday', diaNote:'{0} timetable · holidays not judged',
+    boundFor:'for {0}', depFrom:'from {0}', weekday:'Weekday', holiday:'Weekend/holiday', diaNote:'{0} timetable (holidays & New Year period judged)',
     fare:'Fare', fareLoading:'Fare: loading or not supported.', fareNASection:'Fare: not supported for this section.', fareAdult:'Adult: ticket ¥{0} / IC ¥{1}', fareCross:'Fare: not supported (includes an operator without fare data).', fareNote:'Sum of each operator\u2019s fare. May differ from the actual fare due to transfer discounts, etc.', fareDiscount:'Tokyo Metro \u21d4 Toei transfer discount \u2212¥{0}', fareTicketOnly:'Adult: ticket ¥{0}',
     fareNoJr:'Fare: JR fare data is not set.', fareNA:'Fare: not supported for this section (e.g. over 101 km).', fareJr:'JR East, adult, after Mar 2026 revision: ticket ¥{0}', fareIc:' / IC ¥{0}', fareSpecial:' (special fare)',
     warnings:'Weather warnings / advisories', todayTomorrow:'Today & tomorrow', weekly:'Weekly forecast', wxLoading:'Loading weather…', wxSource:'Source: Japan Meteorological Agency. Today\u2019s temperatures are not announced after the evening.',
@@ -114,13 +114,13 @@ const U = {
     suspended:'暂停运行', partialSusp:'部分暂停运行', delayMax:'最长约延误{0}分钟', delayUnknown:'有延误（延误时间未公布）', delayWord:'延误',
     specDep:'指定出发', nextTrain:'下一班车', stayEst:'停留后估算', noDepData:'无出发时刻数据', arrCalc:'按希望到达倒推', viaDepCalc:'按经由站出发倒推', viaDepSpec:'指定经由站出发',
     duration:'所需时间', about:'约', min:'分钟', depSuffix:'出发', arrSuffix:'到达', arrEst:'{0}・到达为估算', noDepText:'无时刻表数据，无法显示出发时刻', durationOnly:'仅显示所需时间',
-    stopsTransfers:'{0}站 ・ 换乘{1}次', delayIncl:'含延误约{0}分钟', gmaps:'在 Google 地图中打开', badgeNext:'下一班 {0}出发', badgeDep:'{0}出发',
+    stopsTransfers:'{0}站 ・ 换乘{1}次', delayIncl:'含延误约{0}分钟', gmaps:'也在 Google 地图中搜索', badgeNext:'下一班 {0}出发', badgeDep:'{0}出发',
     noteNone:'该出发站・线路暂无时刻表数据，不显示出发时刻。所需时间根据时刻表和站间距离估算。', notePlan:'出发时刻基于指定时间或出发站时刻表（下一班车）。所需时间优先使用时刻表实际运行时间，无数据区间按站间距离估算。',
     notFound:'未找到路线。请从候选里选择站名（{0}不在数据中）。', legTitle:'第{0}段 {1} → {2}', affected:'受影响', altRoute:'绕行路线（避开受影响线路）',
     altNone:'未找到避开受影响线路的绕行路线。', stayAt:'在{0}停留约{1}分钟', stayTimes:'（{0}到达 → {1}出发，估算）', total:'合计约{0}分钟（含停留约{1}分钟，估算）',
     timeNoteArr:'按{0}到达的希望倒推的出发估算（所需时间根据时刻表・站间距离估算）。', timeNoteArrStay:'按{0}到达的希望、含约{1}分钟停留倒推的出发估算（所需时间根据时刻表・站间距离估算）。',
     viaDepEarly:'经由站出发时刻早于到达估算，请检查时间。', viaDepLate:'若{0}从经由站出发，预计约{1}到达，超过希望时刻。',
-    boundFor:'开往{0}', depFrom:'{0}出发', weekday:'平日', holiday:'周末/节假日', diaNote:'{0}时刻表・节假日未判定',
+    boundFor:'开往{0}', depFrom:'{0}出发', weekday:'平日', holiday:'周末/节假日', diaNote:'{0}时刻表（已判定节假日・年末年初）',
     fare:'票价', fareLoading:'票价：加载中或暂不支持。', fareNASection:'票价：此区间暂不支持。', fareAdult:'成人 车票 {0}日元 / IC {1}日元', fareCross:'票价：包含无票价数据的公司，暂不支持。', fareNote:'为各公司票价的合计。因联程优惠等，可能与实际票价不同。', fareDiscount:'东京地铁⇔都营 联程优惠 −{0}日元', fareTicketOnly:'成人 车票 {0}日元',
     fareNoJr:'票价：JR票价数据未设置。', fareNA:'票价：此区间暂不支持（101km以上等）。', fareJr:'JR东日本・成人・2026年3月修订后 车票 {0}日元', fareIc:' / IC {0}日元', fareSpecial:'（特定票价）',
     warnings:'气象警报・注意报', todayTomorrow:'今天和明天', weekly:'一周天气', wxLoading:'正在加载天气…', wxSource:'来源：日本气象厅。今天的气温在傍晚以后不再发布。',
@@ -141,13 +141,13 @@ const U = {
     suspended:'운행 중단', partialSusp:'일부 운행 중단', delayMax:'최대 약 {0}분 지연', delayUnknown:'지연 있음(지연 시간 미발표)', delayWord:'지연',
     specDep:'출발 지정', nextTrain:'다음 열차', stayEst:'체류 후 추정', noDepData:'출발 시각 데이터 없음', arrCalc:'도착 희망에서 역산', viaDepCalc:'경유역 출발에서 역산', viaDepSpec:'경유역 출발 지정',
     duration:'소요', about:'약 ', min:'분', depSuffix:' 출발', arrSuffix:' 도착', arrEst:'{0}・도착은 추정', noDepText:'시간표 데이터가 없어 출발 시각을 표시할 수 없음', durationOnly:'소요 시간만 표시 중',
-    stopsTransfers:'{0}역 ・ 환승 {1}회', delayIncl:'지연 포함 약 {0}분', gmaps:'Google 지도에서 열기', badgeNext:'다음 열차 {0} 출발', badgeDep:'{0} 출발',
+    stopsTransfers:'{0}역 ・ 환승 {1}회', delayIncl:'지연 포함 약 {0}분', gmaps:'Google 지도에서도 검색', badgeNext:'다음 열차 {0} 출발', badgeDep:'{0} 출발',
     noteNone:'이 출발역·노선은 시간표 데이터가 없어 출발 시각을 표시하지 않습니다. 소요 시간은 시간표·역간 거리 기준 추정입니다.', notePlan:'출발 시각은 지정 시간 또는 출발역 시간표(다음 열차) 기준입니다. 소요 시간은 시간표 실측을 우선하고, 없는 구간은 역간 거리로 추정합니다.',
     notFound:'경로를 찾지 못했습니다. 역명을 후보에서 선택해 주세요({0}은(는) 데이터에 없습니다).', legTitle:'{0}구간 {1} → {2}', affected:'영향 있음', altRoute:'우회 경로(영향 있는 노선 회피)',
     altNone:'영향 있는 노선을 피한 우회 경로를 찾지 못했습니다.', stayAt:'{0}에서 약 {1}분 체류', stayTimes:'({0} 도착 → {1} 출발 추정)', total:'합계 약 {0}분(체류 약 {1}분 포함・추정)',
     timeNoteArr:'{0} 도착 희망에서 역산한 출발 추정입니다(소요 시간은 시간표·역간 거리 기준 추정).', timeNoteArrStay:'{0} 도착 희망에서 체류 약 {1}분을 포함해 역산한 출발 추정입니다(소요 시간은 시간표·역간 거리 기준 추정).',
     viaDepEarly:'경유역 출발 시간이 도착 추정보다 빠릅니다. 시간을 확인해 주세요.', viaDepLate:'경유역을 {0}에 출발하면 도착은 약 {1}로 희망 시간을 넘을 추정입니다.',
-    boundFor:'{0}행', depFrom:'{0} 출발', weekday:'평일', holiday:'토·휴일', diaNote:'{0} 시간표・공휴일 미판정',
+    boundFor:'{0}행', depFrom:'{0} 출발', weekday:'평일', holiday:'토·휴일', diaNote:'{0} 시간표(공휴일・연말연시 판정 완료)',
     fare:'요금', fareLoading:'요금: 불러오는 중이거나 미지원입니다.', fareNASection:'요금: 이 구간은 미지원입니다.', fareAdult:'성인 승차권 {0}엔 / IC {1}엔', fareCross:'요금: 요금 데이터가 없는 회사를 포함해 미지원입니다.', fareNote:'각 회사 요금의 합계입니다. 연락 할인 등으로 실제와 다를 수 있습니다.', fareDiscount:'도쿄 메트로⇔도에이 연락 할인 −{0}엔', fareTicketOnly:'성인 승차권 {0}엔',
     fareNoJr:'요금: JR 요금 데이터가 설정되지 않았습니다.', fareNA:'요금: 이 구간은 미지원입니다(101km 이상 등).', fareJr:'JR 동일본・성인・2026년 3월 개정 후 승차권 {0}엔', fareIc:' / IC {0}엔', fareSpecial:'(특정 요금)',
     warnings:'기상 경보・주의보', todayTomorrow:'오늘과 내일', weekly:'주간 날씨', wxLoading:'날씨를 불러오는 중…', wxSource:'출처: 일본 기상청. 오늘 기온은 저녁 이후에는 발표되지 않습니다.',
@@ -442,6 +442,59 @@ for (const k of Object.keys(U7)) Object.assign(U[k], U7[k]);
 
 const u = k => (U[S.lang] || U.ja)[k] ?? U.ja[k] ?? k;
 const uf = (k, ...a) => a.reduce((s, v, i) => s.split(`{${i}}`).join(v), u(k));
+// ---------- ダイヤ区分(平日 w / 土休日 h)判定 ----------
+// 土日・国民の祝日・年末年始(12/30〜1/3)は土休日ダイヤで引く。
+// 2026-27年末年始は主要各社が12/30〜1/3土休日ダイヤと公式発表
+// (東武・小田急は12/30〜1/1と発表、1/2・3は土日)。都電荒川線・ゆりかもめは12/29から。
+// 祝日は祝日法の規則(固定日・ハッピーマンデー・春分/秋分近似式・振替・国民の休日)で算出。
+const jstParts = (date = new Date()) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' }).formatToParts(date).map(x => [x.type, x.value]));
+  return { y: +p.year, m: +p.month, d: +p.day, dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) };
+};
+const jpHolidaySet = y => {
+  const set = new Set(), add = (m, d) => set.add(`${m}-${d}`);
+  for (const [m, d] of [[1, 1], [2, 11], [2, 23], [4, 29], [5, 3], [5, 4], [5, 5], [8, 11], [11, 3], [11, 23]]) add(m, d);
+  const nthMon = (m, n) => { const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return 1 + ((8 - first) % 7) + (n - 1) * 7; };
+  add(1, nthMon(1, 2)); add(7, nthMon(7, 3)); add(9, nthMon(9, 3)); add(10, nthMon(10, 2));
+  add(3, Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4)));
+  add(9, Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4)));
+  const key = dt => `${dt.getUTCMonth() + 1}-${dt.getUTCDate()}`;
+  // 国民の休日(祝日に挟まれた平日)
+  for (let t = Date.UTC(y, 0, 2); t < Date.UTC(y, 11, 31); t += 864e5) {
+    const dt = new Date(t), dow = dt.getUTCDay();
+    if (dow >= 1 && dow <= 5 && !set.has(key(dt)) && set.has(key(new Date(t - 864e5))) && set.has(key(new Date(t + 864e5)))) set.add(key(dt));
+  }
+  // 振替休日(祝日が日曜なら、その後の最も近い祝日でない日)
+  for (const k of [...set]) {
+    const [m, d] = k.split('-').map(Number), t = Date.UTC(y, m - 1, d);
+    if (new Date(t).getUTCDay() !== 0) continue;
+    let n = t + 864e5; while (set.has(key(new Date(n)))) n += 864e5;
+    if (new Date(n).getUTCFullYear() === y) set.add(key(new Date(n)));
+  }
+  return set;
+};
+const diaCal = (date = new Date(), lineId = null) => {
+  const { y, m, d, dow } = jstParts(date), md = m * 100 + d;
+  if ((lineId === 'toei-arakawa' || lineId === 'yurikamome') && (md >= 1229 || md <= 103)) return 'h';
+  if (md >= 1230 || md <= 103) return 'h'; // 年末年始
+  if (dow === 0 || dow === 6) return 'h';
+  return jpHolidaySet(y).has(`${m}-${d}`) ? 'h' : 'w';
+};
+// 年末年始案内(2026-12-29〜2027-01-03のみ表示。内容は各社公式発表、出典は下のリンク)
+const NY_TXT = {
+  ja: { t: '年末年始ダイヤ（12/30〜1/3は土休日ダイヤ）', b0: '⚠ 年末年始は各社でダイヤ変更・臨時列車・終電の繰上げ／繰下げなどがあります。このアプリで対応していない変更があるかもしれないので、出かける前に必ず各鉄道会社の公式サイトで確認してください。', b1: 'このアプリの時刻表も土休日ダイヤで表示しています。', b2: '大晦日深夜：JR東日本6路線で臨時列車（山手線・京浜東北・根岸線・中央総武各停・中央線快速・横須賀線・総武本線／成田線）、京王線 新宿〜高尾山口と京成線 京成上野〜京成成田／押上〜京成金町、多摩モノレールは終夜運転。東急は渋谷1:15発の臨時列車（東横線・田園都市線各1本）、京急は終電繰下げ、りんかい線・ゆりかもめは深夜増発。東京メトロ・都営・東武・西武・小田急・相鉄は終夜運転なし。', b3: '初詣増発：京成金町線・東武大師線（1/1〜3）、京急大師線（1/1〜5・9〜11）。臨時列車の時刻は時刻表データに含まれない場合があるため、公式でご確認ください。' },
+  en: { t: 'New Year timetable (Sat/holiday schedule Dec 30–Jan 3)', b0: '⚠ Operators change timetables over the New Year period (extra trains, earlier/later last trains). Some changes may not be reflected in this app, so please check each railway company’s official website before you travel.', b1: 'Timetables in this app also use the Sat/holiday schedule.', b2: 'New Year’s Eve night: JR East runs extra trains on 6 lines; Keio (Shinjuku–Takaosanguchi), Keisei (Keisei-Ueno–Keisei-Narita / Oshiage–Keisei-Kanamachi) and Tama Monorail run all night. Tokyu has one extra train each on the Toyoko and Den-en-toshi lines (Shibuya 1:15), Keikyu extends its last trains, and Rinkai/Yurikamome add late trains. Tokyo Metro, Toei, Tobu, Seibu, Odakyu and Sotetsu have no all-night service.', b3: 'Extra New Year shrine trains: Keisei Kanamachi and Tobu Daishi lines (Jan 1–3), Keikyu Daishi line (Jan 1–5, 9–11). Extra trains may not be in the timetable data; please check the operator.' },
+  zh: { t: '年末年初时刻表（12/30〜1/3为周末/节假日时刻表）', b0: '⚠ 年末年初各公司会有时刻表变更、临时列车、末班车提前/延后等。本应用可能未涵盖部分变更，出行前请务必查看各铁路公司的官方网站。', b1: '本应用的时刻表也按周末/节假日时刻表显示。', b2: '除夕深夜：JR东日本6条线路加开临时列车；京王线新宿〜高尾山口、京成线京成上野〜京成成田／押上〜京成金町、多摩单轨通宵运行。东急有涩谷1:15出发的临时列车（东横线・田园都市线各1班），京急延后末班车，临海线・百合鸥深夜增发。东京地铁・都营・东武・西武・小田急・相铁无通宵运行。', b3: '初詣增发：京成金町线・东武大師线（1/1〜3）、京急大師线（1/1〜5・9〜11）。临时列车时刻可能不在时刻表数据中，请以官方为准。' },
+  ko: { t: '연말연시 시간표(12/30~1/3 토·휴일 시간표)', b0: '⚠ 연말연시에는 각 회사마다 시간표 변경·임시 열차·막차 조정 등이 있습니다. 이 앱에 반영되지 않은 변경이 있을 수 있으니, 출발 전에 반드시 각 철도회사의 공식 사이트를 확인해 주세요.', b1: '이 앱의 시간표도 토·휴일 시간표로 표시합니다.', b2: '섣달그믐 심야: JR 동일본 6개 노선 임시 열차, 게이오선 신주쿠~다카오산구치·게이세이선 게이세이우에노~게이세이나리타/오시아게~게이세이가나마치·다마 모노레일은 심야 운행. 도큐는 시부야 1:15 임시 열차(도요코선·덴엔토시선 각 1편), 게이큐는 막차 연장, 린카이선·유리카모메는 심야 증편. 도쿄 메트로·도에이·도부·세이부·오다큐·소테쓰는 심야 운행 없음.', b3: '새해 참배 증편: 게이세이 가나마치선·도부 다이시선(1/1~3), 게이큐 다이시선(1/1~5·9~11). 임시 열차 시각은 시간표 데이터에 없을 수 있으니 공식을 확인해 주세요.' },
+};
+function newYearHtml() {
+  const { y, m, d } = jstParts(), ymd = y * 10000 + m * 100 + d;
+  if (ymd < 20261229 || ymd > 20270103) return '';
+  const x = NY_TXT[S.lang] || NY_TXT.ja;
+  const links = [['JR東日本','https://www.jreast.co.jp/press/2026/winterextratrain/index.html'],['東京メトロ','https://www.tokyometro.jp/info/225701.html'],['都営地下鉄','https://www.kotsu.metro.tokyo.jp/pickup_information/news/subway/2026/sub_i_2026113012915_h.html'],['東急','https://www.tokyu.co.jp/company/information/detail/62766.html'],['京王','https://www.keio.co.jp/news/update/news_release/news_release2026/pdf/nr20261210_syuuyaunntenn.pdf'],['京成','https://www.keisei.co.jp/news/detail.php?CN=8211'],['東武','https://www.tobu.co.jp/page.jsp?id=130481'],['西武','https://www.seiburailway.jp/file.jsp?id=29017'],['小田急','https://www.odakyu.jp/support/sqhj7l0000000ag9-att/daiya261130.pdf'],['京急','https://www.keikyu.co.jp/assets/pdf/20261130HP_26122RK.pdf'],['相鉄','https://www.sotetsu.co.jp/news/train/info-train-2026-12-07/'],['多摩モノレール','https://www.tama-monorail.co.jp/assets/img/uploads/2026/12/261202_pressrelease.pdf']];
+  return `<section class="glass card nycard"><h2>${esc(x.t)}</h2><p class="nywarn">${esc(x.b0)}</p><p>${esc(x.b1)}</p><p>${esc(x.b2)}</p><p>${esc(x.b3)}</p>
+    <p class="nylinks">${links.map(([n,href]) => `<a href="${href}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</p></section>`;
+}
 // 駅名のローマ字併記(駅ID由来。無ければ日本語のまま)
 const stName = n => {
   if (S.lang === 'ja' || !n) return n;
@@ -646,6 +699,7 @@ function homeView() {
       <label class="hero-search">${icon('search')}<input id="homeQ" data-stinput="1" type="search" placeholder="${esc(u('homeSearchPh'))}" aria-label="${esc(u('homeSearchPh'))}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
       <svg class="hero-lines" viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 C300 95 700 130 1200 55" fill="none" stroke="#f68b1e" stroke-width="7"/><path d="M0 150 C320 120 720 155 1200 90" fill="none" stroke="#80c241" stroke-width="7"/><path d="M0 175 C340 150 760 175 1200 125" fill="none" stroke="#00a7db" stroke-width="7"/><circle cx="430" cy="152" r="10" fill="#fff"/><circle cx="610" cy="140" r="10" fill="#fff"/><circle cx="760" cy="148" r="10" fill="#fff"/><circle cx="920" cy="118" r="10" fill="#fff"/></svg>
     </header>
+    ${newYearHtml()}
     <div id="homeStation"></div>
     <div id="homeSummary" class="glass card summary"></div>
     <h2 class="sec">${esc(t('favorites'))}</h2>
@@ -660,7 +714,7 @@ function stationNextDeps(lineId, station) {
   const co = LINE_BY_ID[lineId]?.co; if (!tt || !co) return [];
   const rows = tt.get(`${co}|${stNorm(station)}`); if (!rows) return [];
   const order = (S.net?.lines?.[lineId] || []).map(stNorm), i = order.indexOf(stNorm(station));
-  const now = new Date(), base = now.getHours() * 60 + now.getMinutes(), cal = (now.getDay() === 0 || now.getDay() === 6) ? 'h' : 'w';
+  const now = new Date(), base = now.getHours() * 60 + now.getMinutes(), cal = diaCal(now, lineId);
   const byDir = new Map();
   for (const [dn, c, enc, ty0, paid] of rows) {
     if (c !== cal || paid) continue;
@@ -1258,7 +1312,7 @@ async function openRemote() {
 const NET_URL = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/network.json';
 async function loadNet() {
   loadFare(); loadExtra();
-  if (S.net || S.netLoading || S.netTried) return; S.netLoading = true; S.netTried = true;
+  if (S.net || S.netLoading) return; S.netLoading = true; S.netTried = true; // 失敗しても次回検索で再試行できるよう netTried では止めない
   try {
     let r = await fetch(`${NET_URL}?t=${Math.floor(Date.now() / 3600000)}`).catch(() => null);
     if (!r || !r.ok) r = await fetch('data/network.json').catch(() => null);
@@ -1266,7 +1320,7 @@ async function loadNet() {
     const wk = await fetch(`${DATA_BASE}walking.json?t=${Math.floor(Date.now() / 3600000)}`).then(x => x.ok ? x.json() : null).catch(() => null);
     if (r && r.ok) { S.net = indexNet(await r.json(), wk); refreshDuration(); }
   } catch (e) { console.warn('network.json load failed', e); }
-  S.netLoading = false; if (S.view === 'route') mount();
+  S.netLoading = false; if (S.view === 'route') { mount(); renderRtOut(); }
 }
 
 // 駅候補(ジョルダン風ドロップダウン)。読み仮名データは無いので、
@@ -2404,6 +2458,7 @@ let sugState = null;   // { input, box, items, active }
 function closeSug() { if (sugState) { sugState.box.hidden = true; sugState.input.setAttribute('aria-expanded', 'false'); sugState = null; } }
 function showSug(input) {
   const box = input.parentElement.querySelector('.stsug'); if (!box) return;
+  document.querySelectorAll('.stsug').forEach(b => { if (b !== box) b.hidden = true; });
   const lms = landmarkSuggest(input.value).map(lm => ({ kind: 'lm', name: lmLabel(lm), lm }));
   const sts = stationSuggest(input.value).map(e => ({ kind: 'st', ...e }));
   const items = [...lms, ...sts];
@@ -2896,7 +2951,7 @@ const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Ma
 // データが揃うまでは従来の駅数推定で表示し、読み込み後に再描画される。
 let durModel = null, segTimesData = null, jrKmData = null;
 function refreshDuration() {
-  durModel = createDuration({ net: S.net, tt, segTimes: segTimesData, jrKm: jrKmData });
+  durModel = createDuration({ net: S.net, tt, segTimes: segTimesData, jrKm: jrKmData, cal: diaCal() });
 }
 const segInfo = sg => durModel ? durModel.segMinutes(sg) : null;
 const segMinutes = sg => durModel ? durModel.segMinutes(sg).mins : sg.stops * minPerStop(sg.line);
@@ -2932,10 +2987,10 @@ const rtSummary = (r, m, dm, plan) => `
         ${fareHtml(r)}${nextTrains(r, plan.t0)}
       </div>
     </div>`;
-const gmapsBtn = r => {
+const gmapsBar = (fromName, toName) => {
   const st = n => encodeURIComponent(/駅$/.test(n) ? n : n + '駅');
-  const url = `https://www.google.com/maps/dir/?api=1&origin=${st(r.segs[0].from)}&destination=${st(r.segs.at(-1).to)}&travelmode=transit`;
-  return `<div class="rtgbar"><a class="btn tonal rtgmaps" href="${url}" target="_blank" rel="noopener">${icon('place')}${esc(u('gmaps'))}</a></div>`;
+  const url = `https://www.google.com/maps/dir/?api=1&origin=${st(fromName)}&destination=${st(toName)}&travelmode=transit`;
+  return `<div class="rtgbar rtgbar-top"><a class="btn tonal rtgmaps" href="${url}" target="_blank" rel="noopener">${icon('place')}${esc(u('gmaps'))}</a></div>`;
 };
 const routeCard = (r, title, cls = '', planIn = undefined) => {
   const m = estMin(r), dm = r.segs.reduce((a, s) => a + (statusOf(s.line) === 'delay' ? (S.data?.lines?.[s.line]?.mx || 0) : 0), 0);
@@ -2945,12 +3000,12 @@ const routeCard = (r, title, cls = '', planIn = undefined) => {
     ? `<span class="rtdep-badge">${esc(plan.kind === 'next' ? uf('badgeNext', hm(plan.t0)) : uf('badgeDep', hm(plan.t0)))}</span>`
     : `<span class="rtdep-badge none">${esc(u('noDepData'))}</span>`;
   const note = plan.kind === 'none' ? u('noteNone') : u('notePlan');
-  return `<div class="rcard ${cls}"><div class="rthead"><h3>${esc(title)}</h3>${badge}</div>${rtSummary(r, m, dm, plan)}${delayNote(r)}${verticalHtml(r, plan.t0, dm)}<p class="rtsmall">${note}</p>${gmapsBtn(r)}</div>`;
+  return `<div class="rcard ${cls}"><div class="rthead"><h3>${esc(title)}</h3>${badge}</div>${rtSummary(r, m, dm, plan)}${delayNote(r)}${verticalHtml(r, plan.t0, dm)}<p class="rtsmall">${note}</div>`;
 };
 function renderRtOut() {
   const el = $('#rtOut'); if (!el) return;
   const { from, to } = S.rt; if (!from || !to) { el.innerHTML = ''; return; }
-  if (!S.net) { el.innerHTML = ''; return; }
+  if (!S.net) { el.innerHTML = `<p class="rtnote">${esc(S.netLoading ? u('loadingStations') : u('noStationData'))}</p>`; loadNet(); return; }
   const via = (S.rtOpt.via || '').trim(), stay = +S.rtOpt.stay || 60;
   const legs = via && resolveStation(via) !== resolveStation(from) && resolveStation(via) !== resolveStation(to) ? [[from, via], [via, to]] : [[from, to]];
   // 時刻指定の有無を先に判定する。指定があるときは待ち時間で候補の並びを変えない。
@@ -3061,7 +3116,7 @@ function renderRtOut() {
     overallSel = syncPlansToOverall();
     const bad = delayLinesOf(r);
     const title = legs.length > 1 ? uf('legTitle', li + 1, stName(res.f), stName(res.t)) : u('mode_' + (RT_MODES[S.rtOpt.mode] ? S.rtOpt.mode : 'best'));
-    el.innerHTML = `<div class="rtdetail"><div class="rtdetail-head"><button class="btn tonal rtback" data-rtback="1"><span aria-hidden="true">‹</span>${esc(u('backList'))}</button><span class="rtdetail-route">${esc(stName(from))} → ${esc(stName(to))}</span></div>`
+    el.innerHTML = `<div class="rtdetail">` + gmapsBar(resolveStation(from), resolveStation(to)) + `<div class="rtdetail-head"><button class="btn tonal rtback" data-rtback="1"><span aria-hidden="true">‹</span>${esc(u('backList'))}</button><span class="rtdetail-route">${esc(stName(from))} → ${esc(stName(to))}</span></div>`
       + overallHtml(overallSel)
       + (timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '') + (res.note ? `<p class="rtnote rtoptnote">${esc(res.note)}</p>` : '')
       + routeCard(r, bad.length ? `${title}(${u('affected')})` : title, '', plans[li])
@@ -3070,7 +3125,7 @@ function renderRtOut() {
     return;
   }
   if (S.rtDetail) S.rtDetail = null;
-  let html = overallHtml(overallSel) + (timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '');
+  let html = gmapsBar(resolveStation(from), resolveStation(to)) + overallHtml(overallSel) + (timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '');
   results.forEach(({ f, t, list, note }, li) => {
     const sel = selIdx()[li];
     if (note) html += `<p class="rtnote rtoptnote">${esc(note)}</p>`;
@@ -3106,7 +3161,7 @@ function nextTrainList(r, base) {
   const rows = tt.get(`${co}|${stNorm(sg.stations[0])}`); if (!rows) return null;
   const order = (S.net?.lines?.[sg.line] || []).map(stNorm), i = order.indexOf(stNorm(sg.stations[0])), j = order.indexOf(stNorm(sg.stations[1]));
   const loop = S.net?.loops?.includes(sg.line);
-  const now = new Date(), dow = now.getDay(), cal = (dow === 0 || dow === 6) ? 'h' : 'w';
+  const cal = diaCal(new Date(), sg.line);
   const out = [];
   // 行き先がこの路線の駅順に無い直通列車(例: 東京発府中本町行は京葉線支線経由)も拾う。
   // 海浜幕張発東京行は本線経由なので武蔵野線区間の次の電車には出さない。
@@ -3339,7 +3394,7 @@ document.addEventListener('click', async e => {
     mount(); window.scrollTo(0, 0); const mn = $('.main'); if (mn) mn.scrollTop = 0; return; }
   if ((x = g('[data-rtback]'))) { const d = S.rtDetail; S.rtDetail = null; mount();
     requestAnimationFrame(() => { window.scrollTo(0, d?.y || 0); const mn = $('.main'); if (mn) mn.scrollTop = d?.my || 0; }); return; }
-  if ((x = g('[data-rgo]'))) { S.rtDetail = null; S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') { S.rtOpt.arr = $('#rtDep')?.value || ''; saveRtOpt(); } else S.rtDep = $('#rtDep')?.value || ''; return renderRtOut(); }
+  if ((x = g('[data-rgo]'))) { closeSug(); S.rtDetail = null; S.rt = { from: $('#rtFrom').value.trim(), to: $('#rtTo').value.trim() }; if (S.rtOpt.timeMode === 'arr') { S.rtOpt.arr = $('#rtDep')?.value || ''; saveRtOpt(); } else S.rtDep = $('#rtDep')?.value || ''; return renderRtOut(); }
   if ((x = g('[data-rsave]'))) { const r = routeSearch(S.net, resolveStation(S.rt.from), resolveStation(S.rt.to)); if (r) { S.myroutes.push({ name: `${S.rt.from}→${S.rt.to}`, from: S.rt.from, to: S.rt.to, lines: [...new Set(r.segs.map(z => z.line))] }); saveMy(); S.rtDetail = null; S.view = 'myroute'; mount(); } return; }
   if ((x = g('[data-rload]'))) { const m = S.myroutes[+x.dataset.rload]; S.rt = { from: m.from, to: m.to }; S.rtDetail = null; S.view = 'route'; return mount(); }
   if ((x = g('[data-rdel]'))) { S.myroutes.splice(+x.dataset.rdel, 1); saveMy(); return renderMy(); }
