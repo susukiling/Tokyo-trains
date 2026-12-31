@@ -682,22 +682,26 @@ function mount() {
   document.title = t('appTitle');
   document.body.dataset.page = S.view; document.body.dataset.layout = S.desktop ? 'desktop' : 'mobile';
   const v = { home: homeView, status: statusView, route: () => routeView('search'), myroute: () => routeView('my'), weather: weatherView, board: boardView, settings: settingsView, help: helpView }[S.view] || homeView;
-  $('#app').innerHTML = `<div class="shell ${S.desktop ? 'is-desktop' : 'is-mobile'}">${navHtml()}<main class="main v-${S.view}">${v()}</main></div>`;
+  $('#app').innerHTML = `<div class="shell ${S.desktop ? 'is-desktop' : 'is-mobile'}">${bgHtml()}${navHtml()}<main class="main v-${S.view}">${v()}</main></div>`;
   afterMount();
   paint();
   if (sv) restoreScroll(sv); else window.scrollTo(0, 0);
 }
 
-// ---------- ホーム(オーロラ) ----------
-function homeView() {
+// 全ページ共通の背景: 深い紺のグラデーション+駅の点(.aurora)と、画面下の路線カラーの曲線(.hero-lines)
+function bgHtml() {
   return `<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <section class="home">
+  <svg class="hero-lines" viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 C300 95 700 130 1200 55" fill="none" stroke="#f68b1e" stroke-width="7"/><path d="M0 150 C320 120 720 155 1200 90" fill="none" stroke="#80c241" stroke-width="7"/><path d="M0 175 C340 150 760 175 1200 125" fill="none" stroke="#00a7db" stroke-width="7"/><circle cx="430" cy="152" r="10" fill="#fff"/><circle cx="610" cy="140" r="10" fill="#fff"/><circle cx="760" cy="148" r="10" fill="#fff"/><circle cx="920" cy="118" r="10" fill="#fff"/></svg>`;
+}
+
+// ---------- ホーム ----------
+function homeView() {
+  return `<section class="home">
     <header class="hero">
       <div class="hero-top"><p class="eyebrow">${esc(new Date().toLocaleDateString({ en:'en-US', zh:'zh-CN', ko:'ko-KR' }[S.lang] || 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p>${S.desktop ? langSeg() : ''}</div>
       <h1 class="hero-title">${esc(u('homeTitle'))}</h1>
       <p class="hero-sub">${esc(u('homeSub'))}</p>
       <label class="hero-search">${icon('search')}<input id="homeQ" data-stinput="1" type="search" placeholder="${esc(u('homeSearchPh'))}" aria-label="${esc(u('homeSearchPh'))}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
-      <svg class="hero-lines" viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 C300 95 700 130 1200 55" fill="none" stroke="#f68b1e" stroke-width="7"/><path d="M0 150 C320 120 720 155 1200 90" fill="none" stroke="#80c241" stroke-width="7"/><path d="M0 175 C340 150 760 175 1200 125" fill="none" stroke="#00a7db" stroke-width="7"/><circle cx="430" cy="152" r="10" fill="#fff"/><circle cx="610" cy="140" r="10" fill="#fff"/><circle cx="760" cy="148" r="10" fill="#fff"/><circle cx="920" cy="118" r="10" fill="#fff"/></svg>
     </header>
     ${newYearHtml()}
     <div id="homeStation"></div>
