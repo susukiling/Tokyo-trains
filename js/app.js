@@ -584,7 +584,7 @@ const THROUGH_LABEL = { ja: '直通運転中止', en: 'Through service suspended
 const stNameLabel = (lang, s) => s === 'through' ? (THROUGH_LABEL[lang] || THROUGH_LABEL.en) : statusLabel(lang, s);
 
 function statusOf(id) {
-  if (id === 'jr-keiyo-nishifuna') id = 'jr-keiyo';   // 支線の遅延は京葉線の情報で見る
+  id = { 'jr-keiyo-nishifuna': 'jr-keiyo', 'tm-marunouchi-branch': 'tm-marunouchi', 'tobu-isesaki-oshiage': 'tobu-isesaki', 'toei-oedo-branch': 'toei-oedo' }[id] || id;   // 支線の遅延は本線の情報で見る
   const l = LINE_BY_ID[id], d = S.data?.lines?.[id];
   if (d) return (d.u && !S.showUnann && d.s === 'delay') ? 'normal' : d.s;
   // データに項目が無い路線は「情報なし」。(項目なし=平常とみなすのは、有志の遅延JSONが生きているときだけ)
@@ -2460,7 +2460,7 @@ function resolveStation(v) {
   return stationEntries().find(e => e.spec && e.name === s)?.spec || s;
 }
 function stationSuggest(q, limit = 12) {
-  q = String(q || '').trim().replace(/駅$/, '');
+  q = String(q || '').normalize('NFKC').trim().replace(/駅$/, '');   // 半角数字入力(羽田空港第1…)も全角表記の駅名に当てる
   if (!q) return [];
   const qh = toHira(q).replace(/[\s・]/g, ''), qr = kanaToRoma(q);
   const scored = [];
@@ -2929,6 +2929,10 @@ const THROUGH = [
   ['jr-sobu-main', 'jr-narita', '佐倉'], ['jr-narita', 'jr-narita-abiko', '成田'],
   ['jr-narita', 'jr-narita-airport', '成田'], ['jr-narita', 'jr-kashima', '香取'],
   ['jr-sotobo', 'jr-togane', '大網'], ['jr-sobu-main', 'jr-togane', '成東'],
+  // 支線境界: 方南町支線は中野坂上、押上–曳舟は半蔵門線・東武本線と直通、大江戸線は新宿で直通
+  ['tm-marunouchi', 'tm-marunouchi-branch', '中野坂上'],
+  ['tm-hanzomon', 'tobu-isesaki-oshiage', '押上'], ['tobu-isesaki-oshiage', 'tobu-isesaki', '曳舟'],
+  ['toei-oedo', 'toei-oedo-branch', '新宿'],
 ];
 function throughAt(r, i) {
   if (!i || r.segs[i]?.walkBefore) return false;
