@@ -439,6 +439,19 @@ const U7 = {
 };
 for (const k of Object.keys(U7)) Object.assign(U[k], U7[k]);
 
+// Gemini改善: 発時刻なし経路の明示・欠損会社の代替導線・年末年始バナー
+const U8 = {
+  ja: { estLabel:'目安', estBadge:'時刻表未対応・標準時間計算', nyMore:'詳細', nyLess:'閉じる',
+    gapNote:'{0}は時刻表・運賃データが一部未対応のため、標準所要時間＋推定運賃で計算しています。', gapLink:'公式時刻表はこちら', rowMore:'詳細' },
+  en: { estLabel:'estimate', estBadge:'No timetable data · standard-time estimate', nyMore:'Details', nyLess:'Close',
+    gapNote:'{0} timetable/fare data is partly unavailable, so standard running time and estimated fares are used.', gapLink:'Official timetable', rowMore:'Details' },
+  zh: { estLabel:'估算', estBadge:'无时刻表数据・按标准时间估算', nyMore:'查看详情', nyLess:'关闭',
+    gapNote:'{0}的时刻表・票价数据部分未涵盖，按标准所需时间＋估算票价计算。', gapLink:'官方时刻表', rowMore:'详情' },
+  ko: { estLabel:'추정', estBadge:'시간표 데이터 없음・표준 시간으로 계산', nyMore:'자세히 보기', nyLess:'닫기',
+    gapNote:'{0}은(는) 시간표・요금 데이터가 일부 없어 표준 소요 시간＋추정 요금으로 계산합니다.', gapLink:'공식 시간표', rowMore:'자세히' },
+};
+for (const k of Object.keys(U8)) Object.assign(U[k], U8[k]);
+
 
 const u = k => (U[S.lang] || U.ja)[k] ?? U.ja[k] ?? k;
 const uf = (k, ...a) => a.reduce((s, v, i) => s.split(`{${i}}`).join(v), u(k));
@@ -482,18 +495,20 @@ const diaCal = (date = new Date(), lineId = null) => {
 };
 // 年末年始案内(2026-12-29〜2027-01-03のみ表示。内容は各社公式発表、出典は下のリンク)
 const NY_TXT = {
-  ja: { t: '年末年始ダイヤ（12/30〜1/3は土休日ダイヤ）', b0: '⚠ 年末年始は各社でダイヤ変更・臨時列車・終電の繰上げ／繰下げなどがあります。このアプリで対応していない変更があるかもしれないので、出かける前に必ず各鉄道会社の公式サイトで確認してください。', b1: 'このアプリの時刻表も土休日ダイヤで表示しています。', b2: '大晦日深夜：JR東日本6路線で臨時列車（山手線・京浜東北・根岸線・中央総武各停・中央線快速・横須賀線・総武本線／成田線）、京王線 新宿〜高尾山口と京成線 京成上野〜京成成田／押上〜京成金町、多摩モノレールは終夜運転。東急は渋谷1:15発の臨時列車（東横線・田園都市線各1本）、京急は終電繰下げ、りんかい線・ゆりかもめは深夜増発。東京メトロ・都営・東武・西武・小田急・相鉄は終夜運転なし。', b3: '初詣増発：京成金町線・東武大師線（1/1〜3）、京急大師線（1/1〜5・9〜11）。臨時列車の時刻は時刻表データに含まれない場合があるため、公式でご確認ください。' },
-  en: { t: 'New Year timetable (Sat/holiday schedule Dec 30–Jan 3)', b0: '⚠ Operators change timetables over the New Year period (extra trains, earlier/later last trains). Some changes may not be reflected in this app, so please check each railway company’s official website before you travel.', b1: 'Timetables in this app also use the Sat/holiday schedule.', b2: 'New Year’s Eve night: JR East runs extra trains on 6 lines; Keio (Shinjuku–Takaosanguchi), Keisei (Keisei-Ueno–Keisei-Narita / Oshiage–Keisei-Kanamachi) and Tama Monorail run all night. Tokyu has one extra train each on the Toyoko and Den-en-toshi lines (Shibuya 1:15), Keikyu extends its last trains, and Rinkai/Yurikamome add late trains. Tokyo Metro, Toei, Tobu, Seibu, Odakyu and Sotetsu have no all-night service.', b3: 'Extra New Year shrine trains: Keisei Kanamachi and Tobu Daishi lines (Jan 1–3), Keikyu Daishi line (Jan 1–5, 9–11). Extra trains may not be in the timetable data; please check the operator.' },
-  zh: { t: '年末年初时刻表（12/30〜1/3为周末/节假日时刻表）', b0: '⚠ 年末年初各公司会有时刻表变更、临时列车、末班车提前/延后等。本应用可能未涵盖部分变更，出行前请务必查看各铁路公司的官方网站。', b1: '本应用的时刻表也按周末/节假日时刻表显示。', b2: '除夕深夜：JR东日本6条线路加开临时列车；京王线新宿〜高尾山口、京成线京成上野〜京成成田／押上〜京成金町、多摩单轨通宵运行。东急有涩谷1:15出发的临时列车（东横线・田园都市线各1班），京急延后末班车，临海线・百合鸥深夜增发。东京地铁・都营・东武・西武・小田急・相铁无通宵运行。', b3: '初詣增发：京成金町线・东武大師线（1/1〜3）、京急大師线（1/1〜5・9〜11）。临时列车时刻可能不在时刻表数据中，请以官方为准。' },
-  ko: { t: '연말연시 시간표(12/30~1/3 토·휴일 시간표)', b0: '⚠ 연말연시에는 각 회사마다 시간표 변경·임시 열차·막차 조정 등이 있습니다. 이 앱에 반영되지 않은 변경이 있을 수 있으니, 출발 전에 반드시 각 철도회사의 공식 사이트를 확인해 주세요.', b1: '이 앱의 시간표도 토·휴일 시간표로 표시합니다.', b2: '섣달그믐 심야: JR 동일본 6개 노선 임시 열차, 게이오선 신주쿠~다카오산구치·게이세이선 게이세이우에노~게이세이나리타/오시아게~게이세이가나마치·다마 모노레일은 심야 운행. 도큐는 시부야 1:15 임시 열차(도요코선·덴엔토시선 각 1편), 게이큐는 막차 연장, 린카이선·유리카모메는 심야 증편. 도쿄 메트로·도에이·도부·세이부·오다큐·소테쓰는 심야 운행 없음.', b3: '새해 참배 증편: 게이세이 가나마치선·도부 다이시선(1/1~3), 게이큐 다이시선(1/1~5·9~11). 임시 열차 시각은 시간표 데이터에 없을 수 있으니 공식을 확인해 주세요.' },
+  ja: { banner: '年末年始ダイヤ運行中（12/30〜1/3）', t: '年末年始ダイヤ（12/30〜1/3は土休日ダイヤ）', b0: '⚠ 年末年始は各社でダイヤ変更・臨時列車・終電の繰上げ／繰下げなどがあります。このアプリで対応していない変更があるかもしれないので、出かける前に必ず各鉄道会社の公式サイトで確認してください。', b1: 'このアプリの時刻表も土休日ダイヤで表示しています。', b2: '大晦日深夜：JR東日本6路線で臨時列車（山手線・京浜東北・根岸線・中央総武各停・中央線快速・横須賀線・総武本線／成田線）、京王線 新宿〜高尾山口と京成線 京成上野〜京成成田／押上〜京成金町、多摩モノレールは終夜運転。東急は渋谷1:15発の臨時列車（東横線・田園都市線各1本）、京急は終電繰下げ、りんかい線・ゆりかもめは深夜増発。東京メトロ・都営・東武・西武・小田急・相鉄は終夜運転なし。', b3: '初詣増発：京成金町線・東武大師線（1/1〜3）、京急大師線（1/1〜5・9〜11）。臨時列車の時刻は時刻表データに含まれない場合があるため、公式でご確認ください。' },
+  en: { banner: 'New Year timetable in effect (Dec 30–Jan 3)', t: 'New Year timetable (Sat/holiday schedule Dec 30–Jan 3)', b0: '⚠ Operators change timetables over the New Year period (extra trains, earlier/later last trains). Some changes may not be reflected in this app, so please check each railway company’s official website before you travel.', b1: 'Timetables in this app also use the Sat/holiday schedule.', b2: 'New Year’s Eve night: JR East runs extra trains on 6 lines; Keio (Shinjuku–Takaosanguchi), Keisei (Keisei-Ueno–Keisei-Narita / Oshiage–Keisei-Kanamachi) and Tama Monorail run all night. Tokyu has one extra train each on the Toyoko and Den-en-toshi lines (Shibuya 1:15), Keikyu extends its last trains, and Rinkai/Yurikamome add late trains. Tokyo Metro, Toei, Tobu, Seibu, Odakyu and Sotetsu have no all-night service.', b3: 'Extra New Year shrine trains: Keisei Kanamachi and Tobu Daishi lines (Jan 1–3), Keikyu Daishi line (Jan 1–5, 9–11). Extra trains may not be in the timetable data; please check the operator.' },
+  zh: { banner: '年末年初时刻表运行中（12/30〜1/3）', t: '年末年初时刻表（12/30〜1/3为周末/节假日时刻表）', b0: '⚠ 年末年初各公司会有时刻表变更、临时列车、末班车提前/延后等。本应用可能未涵盖部分变更，出行前请务必查看各铁路公司的官方网站。', b1: '本应用的时刻表也按周末/节假日时刻表显示。', b2: '除夕深夜：JR东日本6条线路加开临时列车；京王线新宿〜高尾山口、京成线京成上野〜京成成田／押上〜京成金町、多摩单轨通宵运行。东急有涩谷1:15出发的临时列车（东横线・田园都市线各1班），京急延后末班车，临海线・百合鸥深夜增发。东京地铁・都营・东武・西武・小田急・相铁无通宵运行。', b3: '初詣增发：京成金町线・东武大師线（1/1〜3）、京急大師线（1/1〜5・9〜11）。临时列车时刻可能不在时刻表数据中，请以官方为准。' },
+  ko: { banner: '연말연시 시간표 운행 중(12/30~1/3)', t: '연말연시 시간표(12/30~1/3 토·휴일 시간표)', b0: '⚠ 연말연시에는 각 회사마다 시간표 변경·임시 열차·막차 조정 등이 있습니다. 이 앱에 반영되지 않은 변경이 있을 수 있으니, 출발 전에 반드시 각 철도회사의 공식 사이트를 확인해 주세요.', b1: '이 앱의 시간표도 토·휴일 시간표로 표시합니다.', b2: '섣달그믐 심야: JR 동일본 6개 노선 임시 열차, 게이오선 신주쿠~다카오산구치·게이세이선 게이세이우에노~게이세이나리타/오시아게~게이세이가나마치·다마 모노레일은 심야 운행. 도큐는 시부야 1:15 임시 열차(도요코선·덴엔토시선 각 1편), 게이큐는 막차 연장, 린카이선·유리카모메는 심야 증편. 도쿄 메트로·도에이·도부·세이부·오다큐·소테쓰는 심야 운행 없음.', b3: '새해 참배 증편: 게이세이 가나마치선·도부 다이시선(1/1~3), 게이큐 다이시선(1/1~5·9~11). 임시 열차 시각은 시간표 데이터에 없을 수 있으니 공식을 확인해 주세요.' },
 };
 function newYearHtml() {
   const { y, m, d } = jstParts(), ymd = y * 10000 + m * 100 + d;
   if (ymd < 20261229 || ymd > 20270103) return '';
   const x = NY_TXT[S.lang] || NY_TXT.ja;
   const links = [['JR東日本','https://www.jreast.co.jp/press/2026/winterextratrain/index.html'],['東京メトロ','https://www.tokyometro.jp/info/225701.html'],['都営地下鉄','https://www.kotsu.metro.tokyo.jp/pickup_information/news/subway/2026/sub_i_2026113012915_h.html'],['東急','https://www.tokyu.co.jp/company/information/detail/62766.html'],['京王','https://www.keio.co.jp/news/update/news_release/news_release2026/pdf/nr20261210_syuuyaunntenn.pdf'],['京成','https://www.keisei.co.jp/news/detail.php?CN=8211'],['東武','https://www.tobu.co.jp/page.jsp?id=130481'],['西武','https://www.seiburailway.jp/file.jsp?id=29017'],['小田急','https://www.odakyu.jp/support/sqhj7l0000000ag9-att/daiya261130.pdf'],['京急','https://www.keikyu.co.jp/assets/pdf/20261130HP_26122RK.pdf'],['相鉄','https://www.sotetsu.co.jp/news/train/info-train-2026-12-07/'],['多摩モノレール','https://www.tama-monorail.co.jp/assets/img/uploads/2026/12/261202_pressrelease.pdf']];
-  return `<section class="glass card nycard"><h2>${esc(x.t)}</h2><p class="nywarn">${esc(x.b0)}</p><p>${esc(x.b1)}</p><p>${esc(x.b2)}</p><p>${esc(x.b3)}</p>
-    <p class="nylinks">${links.map(([n,href]) => `<a href="${href}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</p></section>`;
+  // ホームを文字の壁にしない: 1行バナー+タップで詳細展開(注意書き・公式リンクは詳細側)
+  return `<details class="glass card nycard"><summary class="nybanner"><span class="nybanner-t">⚠ ${esc(x.banner || x.t)}</span><span class="nybanner-more"><span class="ny-show">${esc(u('nyMore'))}</span><span class="ny-hide">${esc(u('nyLess'))}</span><span class="ny-chev" aria-hidden="true"></span></span></summary>
+    <div class="nybody"><h2>${esc(x.t)}</h2><p class="nywarn">${esc(x.b0)}</p><p>${esc(x.b1)}</p><p>${esc(x.b2)}</p><p>${esc(x.b3)}</p>
+    <p class="nylinks">${links.map(([n,href]) => `<a href="${href}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</p></div></details>`;
 }
 // 駅名のローマ字併記(駅ID由来。無ければ日本語のまま)
 const stName = n => {
@@ -790,8 +805,11 @@ function visibleIds() {
   });
 }
 function rowHtml(id) {
-  const l = LINE_BY_ID[id], s = statusOf(id), n = noteOf(id, S.lang);
-  return `<li class="row s-${s}${S.sel === id ? ' sel' : ''}" data-pick="${id}" style="--c:${l.color}"><span class="bar"></span><div class="rb"><div class="rt"><small>${esc(coName(l))}</small><strong>${esc(lname(l))}</strong></div>${n ? `<p>${esc(n)}</p>` : ''}</div>${srcBadge(id)}${pill(s)}${heart(id)}</li>`;
+  const l = LINE_BY_ID[id], s = statusOf(id), n = noteOf(id, S.lang), open = S.sel === id;
+  // アコーディオン: タップでその場に全文を展開(もう一度タップで閉じる)。開閉はシェブロンで示す
+  const ou = officialUrl(l);
+  const detail = open ? `<div class="row-detail"><p class="row-full">${esc(n || t('noReason'))}</p>${unann(id) ? `<p class="note">${esc(u('unannNote'))}</p>` : ''}<span class="row-links">${ou ? `<a class="btn tonal row-official" href="${ou}" target="_blank" rel="noopener noreferrer">${esc(uf('officialOf', coName(l)))}</a>` : ''}${l.co === 'keisei' ? `<a class="btn row-official" href="https://x.com/keiseirailway" target="_blank" rel="noopener noreferrer">${esc(u('xOpen'))}</a>` : ''}</span></div>` : '';
+  return `<li class="row s-${s}${open ? ' sel open' : ''}" data-pick="${id}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(lname(l))} ${esc(u('rowMore'))}" style="--c:${l.color}"><span class="bar"></span><div class="rb"><div class="rt"><small>${esc(coName(l))}</small><strong>${esc(lname(l))}</strong></div>${n && !open ? `<p>${esc(n)}</p>` : ''}</div>${srcBadge(id)}${pill(s)}${heart(id)}<span class="row-chev" aria-hidden="true"></span>${detail}</li>`;
 }
 // 公式の情報へ(取得できない路線向け)。JR東日本の公式ページへのリンクと、京成電鉄公式Xの埋め込み(X公式の埋め込み機能)
 function officialHtml(id) {
@@ -2767,6 +2785,18 @@ const longWaitHtml = plan => plan?.kind === 'next' && plan.wait > 30
   ? `<span class="rtcand-warn">⚠ ${esc(uf('longWait', hm(plan.t0), waitText(plan.wait)))}</span>` : '';
 // viaInfo があるときは「この区間の候補+滞在+もう一方の選択中区間」の全体を表示する。
 // 目的地を通り過ぎた先の経由駅に寄って戻る検索でも、全体の所要・発着が一目で分かるようにするため。
+// 時刻表・運賃データが欠ける主要私鉄: 欠損を隠さず、標準時間+推定である旨と公式時刻表への導線を出す
+// (小田急=時刻表なし/運賃なし、京成=運賃なし・時刻表一部、相鉄=時刻表一部。公式URLは各社公式ページで確認済み)
+const GAP_CO = {
+  odakyu: 'https://www.odakyu.jp/station/timetables-download.html',
+  keisei: 'https://www.keisei.co.jp/keisei/tetudou/accessj/',
+  sotetsu: 'https://www.sotetsu.co.jp/train/stations/',
+};
+const gapCosOf = routes => [...new Set(routes.flatMap(r => r.segs.map(sg => LINE_BY_ID[sg.line]?.co)))].filter(co => GAP_CO[co]);
+const gapHtml = routes => gapCosOf(routes).map(co => {
+  const l = LINES.find(x => x.co === co);
+  return `<p class="rtgap"><span>${esc(uf('gapNote', coName(l)))}</span><a class="btn tonal rtgap-link" href="${GAP_CO[co]}" target="_blank" rel="noopener noreferrer">${esc(u('gapLink'))}</a></p>`;
+}).join('');
 function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
   const m = viaInfo ? viaInfo.totalMins : estMin(r), dm = viaInfo ? viaInfo.dm : delayMin(r);
   const fi = viaInfo ? viaInfo.fare : fareInfo(r), fv = fi ? (fi.ic ?? fi.ticket) : null;
@@ -2780,11 +2810,12 @@ function candCard(r, li, i, plan, minFare, sel, viaInfo = null) {
     <span class="rtcand-chips">${chipsOf(viaInfo.routes[0])}</span>
     <span class="rtcand-staychip"><span aria-hidden="true">🍚</span> ${esc(uf('stayAt', stName(viaInfo.via), Math.max(0, viaInfo.stayUsed)))}</span>
     <span class="rtcand-chips">${chipsOf(viaInfo.routes[1])}</span>` : `<span class="rtcand-chips">${chipsOf(r)}</span>`;
-  return `<button class="rtcand${sel ? ' on' : ''}" data-cand="${li}:${i}" aria-pressed="${sel}">
-    <span class="rtcand-top"><span class="rtcand-min">${esc(u('about'))}${m}<small>${esc(u('min'))}</small>${viaInfo ? `<small class="rtcand-total-note">${esc(u('viaTotal'))}</small>` : ''}</span>
+  const est = dep == null; // 発時刻が無い候補は「目安」+バッジで時刻確定ルートと見分けられるようにする
+  return `<button class="rtcand${sel ? ' on' : ''}${est ? ' rtcand-est' : ''}" data-cand="${li}:${i}" aria-pressed="${sel}">
+    <span class="rtcand-top"><span class="rtcand-min">${esc(u('about'))}${m}<small>${esc(u('min'))}</small>${est ? `<small class="rtcand-estlabel">${esc(u('estLabel'))}</small>` : ''}${viaInfo ? `<small class="rtcand-total-note">${esc(u('viaTotal'))}</small>` : ''}</span>
     <span class="rtcand-fare">${minFare != null && fv === minFare ? `<span class="rtcand-cheap">${esc(u('cheapest'))}</span>` : ''}${esc(fareTxt)}</span></span>
     <span class="rtcand-times">${dep != null ? `${hm(dep)}${esc(u('depSuffix'))} - ${hm(dep + m + dm)}${esc(u('arrSuffix'))}` : esc(u('noDepData'))} ・ ${esc(transfers ? uf('transfersN', transfers) : u('direct'))}${transfers ? ` ・ ${esc(uf('transferTotal', Math.round(xferTotal)))}` : ''}${dm ? ` ・ ${esc(uf('delayIncl', m + dm))}` : ''}</span>
-    ${li === 0 ? longWaitHtml(plan) : ''}${!viaInfo && walksOf(r).length ? `<span class="rtcand-walk">${walkIconSvg}<span>${esc(uf('walkInfo', Math.round(walkMinsOf(r)), walkMetersOf(r)))}</span></span>` : ''}${viaHtml}${warn}</button>`;
+    ${est ? `<span class="rtcand-estbadge">${esc(u('estBadge'))}</span>` : ''}${li === 0 ? longWaitHtml(plan) : ''}${!viaInfo && walksOf(r).length ? `<span class="rtcand-walk">${walkIconSvg}<span>${esc(uf('walkInfo', Math.round(walkMinsOf(r)), walkMetersOf(r)))}</span></span>` : ''}${viaHtml}${warn}</button>`;
 }
 function searchOpt(from, to, avoid = new Set()) {
   const mode = RT_MODES[S.rtOpt.mode] || RT_MODES.best;
@@ -2982,7 +3013,7 @@ function depPlan(r, t0, label = '', baseIfNone = undefined) {
 }
 const rtSummary = (r, m, dm, plan) => `
     <div class="rtsum">
-      <div class="rtbig"><small>${esc(u('duration'))}</small>${esc(u('about'))}${m}<small>${esc(u('min'))}</small></div>
+      <div class="rtbig"><small>${esc(u('duration'))}</small>${esc(u('about'))}${m}<small>${esc(u('min'))}</small>${plan.t0 == null ? `<small class="rt-estlabel">${esc(u('estLabel'))}</small>` : ''}</div>
       <div class="rtsum-sub">
         ${plan.t0 != null ? `<div class="rttimes"><b>${hm(plan.t0)}</b>${esc(u('depSuffix'))}<span class="rtarrow" aria-hidden="true">→</span><b>${hm(plan.t0 + m + dm)}</b>${esc(u('arrSuffix'))}<small>(${esc(uf('arrEst', plan.label))})</small></div>`
           : `<div class="rttimes rttimes-none">${esc(u('noDepText'))}<small>${esc(u('durationOnly'))}</small></div>`}
@@ -3002,9 +3033,9 @@ const routeCard = (r, title, cls = '', planIn = undefined) => {
     : depPlan(r, planIn !== undefined ? planIn : (S.rtOpt.timeMode !== 'arr' && S.rtDep ? +S.rtDep.slice(0, 2) * 60 + +S.rtDep.slice(3, 5) : null));
   const badge = plan.t0 != null
     ? `<span class="rtdep-badge">${esc(plan.kind === 'next' ? uf('badgeNext', hm(plan.t0)) : uf('badgeDep', hm(plan.t0)))}</span>`
-    : `<span class="rtdep-badge none">${esc(u('noDepData'))}</span>`;
+    : `<span class="rtdep-badge none">${esc(u('noDepData'))}</span><span class="rtcand-estbadge">${esc(u('estBadge'))}</span>`;
   const note = plan.kind === 'none' ? u('noteNone') : u('notePlan');
-  return `<div class="rcard ${cls}"><div class="rthead"><h3>${esc(title)}</h3>${badge}</div>${rtSummary(r, m, dm, plan)}${delayNote(r)}${verticalHtml(r, plan.t0, dm)}<p class="rtsmall">${note}</div>`;
+  return `<div class="rcard ${cls}${plan.t0 == null ? ' rcard-est' : ''}"><div class="rthead"><h3>${esc(title)}</h3>${badge}</div>${rtSummary(r, m, dm, plan)}${gapHtml([r])}${delayNote(r)}${verticalHtml(r, plan.t0, dm)}<p class="rtsmall">${note}</div>`;
 };
 function renderRtOut() {
   const el = $('#rtOut'); if (!el) return;
@@ -3129,7 +3160,7 @@ function renderRtOut() {
     return;
   }
   if (S.rtDetail) S.rtDetail = null;
-  let html = gmapsBar(resolveStation(from), resolveStation(to)) + overallHtml(overallSel) + (timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '');
+  let html = gmapsBar(resolveStation(from), resolveStation(to)) + overallHtml(overallSel) + gapHtml(results.flatMap(res => res.list)) + (timeNote ? `<p class="rtnote rtoptnote">${esc(timeNote)}</p>` : '');
   results.forEach(({ f, t, list, note }, li) => {
     const sel = selIdx()[li];
     if (note) html += `<p class="rtnote rtoptnote">${esc(note)}</p>`;
@@ -3417,7 +3448,8 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-stclose]'))) { S.homeStation = null; paintHome(); return; }
   if ((x = g('[data-open]'))) { const id = x.dataset.open; S.group = LINE_BY_ID[id].grp; S.sel = id; S.view = 'status'; mount(); return; }
   if ((x = g('[data-pick]'))) {
-    S.sel = x.dataset.pick;
+    if (e.target.closest('a')) return; // 展開内の公式リンクは通常遷移
+    S.sel = S.sel === x.dataset.pick ? null : x.dataset.pick; // アコーディオン開閉
     paintStatus();
     return;
   }
