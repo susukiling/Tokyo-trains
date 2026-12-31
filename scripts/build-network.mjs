@@ -77,7 +77,12 @@ await pool(sources, 6, async ({ api, url: u }) => {
       const names = so.slice().sort((a, b) => a['odpt:index'] - b['odpt:index'])
         .map(s => s['odpt:stationTitle']?.ja || sidAll[s['odpt:station']]).filter(Boolean);
       if (!names.length) { noNames.add(rid); continue; }
-      if (names.length > (lines[id]?.length || 0)) lines[id] = names;   // 同じ路線が複数あれば長いほうを採用
+      // 同じ路線が複数あれば長いほうを採用。短いほうにしか無い駅(方南町支線など)は
+      // 捨てられるので、気づけるよう警告を出す(表示側の補正で足している支線もある)
+      const cur = lines[id], [main, other] = !cur || names.length > cur.length ? [names, cur || []] : [cur, names];
+      lines[id] = main;
+      const lost = other.filter(n => !main.includes(n));
+      if (lost.length) console.warn(`::warning::${id}: ${rid} の駅が捨てられます ${lost.join(' ')}`);
     }
   } catch (e) { console.warn('network source failed:', e.message); }
 });

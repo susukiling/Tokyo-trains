@@ -58,6 +58,16 @@ try {
       { line: 'keio-main', from: '新宿', to: '京王八王子', stops: 20, stations: ['新宿', '京王八王子'] },
       { line: 'jr-chuo-rapid', from: '八王子', to: '高尾', stops: 4, stations: ['八王子', '高尾'] },
     ], walkAfter: null };
+    // Claudeレビュー P2: 支線・直通境界・全角半角
+    const segStr = r => r ? r.segs.map(x => `${x.line}:${x.from}→${x.to}`).join('|') : 'null';
+    const p2 = [
+      ['中野坂上', '方南町', r => !!r && r.segs.at(-1).to === '方南町'],
+      ['都庁前', '六本木', r => !!r && r.stops <= 6],
+      ['押上', '曳舟', r => !!r && r.stops === 1],
+      ['上野', '空港第２ビル', r => !!r],
+      ['羽田空港第1・第2ターミナル', '品川', r => !!r],
+    ];
+    for (const [a, b, ok] of p2) { const r = route.search(ix, a, b, { transfer: 6 }); report(ok(r), `P2 ${a}→${b}`, segStr(r)); }
     report(!route.routeContinuity(broken, '新宿', '高尾').ok, '徒歩なしジャンプ候補を検出できる');
     const walked = structuredClone(broken);
     walked.segs[1].walkBefore = { from: '京王八王子', to: '八王子', mins: 5, meters: 350, wcMins: 8 };
