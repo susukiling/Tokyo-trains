@@ -23,8 +23,14 @@ const havKm = (a, b) => { const R = 6371, p = Math.PI / 180, h = Math.sin((b[0] 
 // 距離推定: 停車・加減速の固定分 + 距離×(巡航速度の逆数)。駅数目安から大きく外れないよう上下限で挟む。
 const distParams = id => isMetroLine(id) ? [0.55, 0.95] : RAPID.has(id) ? [1.6, 0.8] : id.startsWith('jr-') ? [0.8, 0.9] : [0.65, 0.9];
 
-export function createDuration({ net = null, tt = null, segTimes = null, jrKm = null, cal = null } = {}) {
+// hour: 代表種別を選ぶ基準時刻(0-23)。省略時は現在時刻。
+// 通勤快速・通勤急行など「通勤」を含む種別は朝夕ラッシュ時だけ運転されるため、
+// 昼間・深夜に代表時間として選ぶと実際には乗れない列車の時間になってしまう。
+// 朝夕(6-10時、17-21時)以外は代表候補から外す(土休日データには元々ほぼ無い)。
+export function createDuration({ net = null, tt = null, segTimes = null, jrKm = null, cal = null, hour = null } = {}) {
   const todayCal = cal || ([0, 6].includes(new Date().getDay()) ? 'h' : 'w');
+  const refHour = hour == null ? new Date().getHours() : hour;
+  const commuterHours = (refHour >= 6 && refHour < 10) || (refHour >= 17 && refHour < 21);
   const cache = new Map();
   // JR営業キロの隣接駅距離(0.1km単位)。同名駅の誤接続を避けるため、
   // 実際にネットワーク上で隣り合う駅ペアにだけ使う。
@@ -74,6 +80,7 @@ export function createDuration({ net = null, tt = null, segTimes = null, jrKm = 
     for (const p of pats) {
       if (p.paid || !(p.n >= 4) || !Array.isArray(p.stops)) continue; // 有料ライナー・特急は通常候補に入れない
       if (seg.line === 'jr-keiyo' && p.t === '通勤快速') continue; // 2024-03-16廃止。古いデータに残っても出さない
+      if (!commuterHours && typeof p.t === 'string' && p.t.includes('通勤')) continue; // 通勤系は朝夕以外代表にしない
       const stops = p.stops.map(norm), i = stops.indexOf(from), j = stops.indexOf(to);
       if (i < 0 || j < 0 || i === j) continue;
       const sub = i < j ? stops.slice(i, j + 1) : stops.slice(j, i + 1).reverse();
