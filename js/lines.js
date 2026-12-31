@@ -51,6 +51,7 @@ export const COMPANIES = {
   hakone:{ja:'箱根登山鉄道',en:'Hakone Tozan Railway',kw:['箱根登山','小田急箱根']},
   oyama:{ja:'大山観光電鉄',en:'Oyama Kanko Dentetsu',kw:['大山観光']},
   izuhakone:{ja:'伊豆箱根鉄道',en:'Izuhakone Railway',kw:['伊豆箱根']},
+  tokyomono:{ja:'東京モノレール',en:'Tokyo Monorail',kw:['東京モノレール']},
 };
 
 export const GROUPS = {
@@ -230,6 +231,8 @@ P('hakone-tozan','hakone','小田急箱根鉄道線(箱根登山電車)','Hakone
 P('hakone-cable','hakone','小田急箱根鋼索線(箱根登山ケーブルカー)','Hakone Tozan Cable Car','#e60012',{cov:false});
 P('oyama-cable','oyama','大山鋼索線(大山ケーブルカー)','Oyama Cable Car','#6b7280',{cov:false});
 P('daiyuzan','izuhakone','大雄山線','Daiyuzan Line','#0067c0',{cov:false});
+// 東京モノレール(運行情報・時刻表・運賃データなし。経路検索用の静的補完)
+P('tokyo-mono','tokyomono','東京モノレール羽田空港線','Tokyo Monorail Haneda Airport Line','#003686',{cov:false,alt:['東京モノレール','羽田空港線']});
 
 // 同名・紛らわしい路線名には会社名を付ける(例: 西武有楽町線 / 京急本線)。元の名前は alt に残して照合に使う
 {

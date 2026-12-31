@@ -123,11 +123,16 @@ export function createDuration({ net = null, tt = null, segTimes = null, jrKm = 
     const prior = (stations.length - 1) * minPerStop(line);
     const lo = Math.max(1, Math.floor(prior * 0.45)), hi = Math.ceil(prior * 1.7 + 5);
     const counts = new Map(); let total = 0;
+    // 新形式の時刻表(6列目=路線ID)では他路線の列車を混ぜない。旧形式は従来どおり
+    const ALIAS = { 'tm-marunouchi-branch': 'tm-marunouchi', 'tobu-isesaki-oshiage': 'tobu-isesaki',
+      'toei-oedo-branch': 'toei-oedo', 'jr-keiyo-nishifuna': 'jr-keiyo' };
+    const lineOk = lid => !lid || lid === line || ALIAS[line] === lid || ALIAS[lid] === line
+      || (line === 'jr-ueno-tokyo' && ['jr-takasaki', 'jr-utsunomiya', 'jr-tokaido', 'jr-joban-rapid'].includes(lid));
     for (const c of ['w', 'h']) {
       const depB = new Map();
-      for (const [dn, cc, enc] of rowsB) if (cc === c && beyond.has(norm(dn))) depB.set(norm(dn), new Set(decode(enc)));
-      for (const [dn, cc, enc] of rowsA) {
-        if (cc !== c || !depB.has(norm(dn))) continue;
+      for (const [dn, cc, enc, , , lid] of rowsB) if (cc === c && lineOk(lid) && beyond.has(norm(dn))) depB.set(norm(dn), new Set(decode(enc)));
+      for (const [dn, cc, enc, , , lid] of rowsA) {
+        if (cc !== c || !lineOk(lid) || !depB.has(norm(dn))) continue;
         const bs = depB.get(norm(dn));
         for (const t of decode(enc)) {
           if (t < 300 || t >= 1440) continue; total++;

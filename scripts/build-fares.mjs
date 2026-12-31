@@ -139,6 +139,28 @@ function observeStops(lineId, cal, stops) {
 }
 
 const fares = {}, tt = {};
+// 行先駅IDの末尾(ローマ字) -> 駅名。全事業者分を集めて、直通先の駅名解決に使う。
+// 駅時刻表の destinationStation は他社駅だと自社の駅名表に無く、従来は
+// 'MotomachiChukagai' のようなローマ字のまま残って表示側で方向判定できず落ちていた。
+const allNames = new Map();
+const noteStationNames = stations => {
+  for (const s of stations || []) {
+    const nm = s['odpt:stationTitle']?.ja, suffix = String(s['owl:sameAs'] || '').split('.').pop();
+    if (nm && suffix && !allNames.has(suffix)) allNames.set(suffix, nm);
+  }
+};
+// 時刻表は取らないが駅名だけ必要な事業者(直通先の行先解決用)
+const NAME_ONLY_OPS = ['Minatomirai', 'SaitamaRailway', 'Hokuso', 'ToyoRapid', 'YokohamaSeaside',
+  'ChibaMonorail', 'Enoden', 'ShonanMonorail', 'SaitamaTransit', 'Ryutetsu', 'KantoRailway',
+  'Chichibu', 'Jomo', 'Joshin', 'WataraseKeikoku', 'Yagan', 'IzuHakone', 'OdakyuHakone',
+  'Shibayama', 'Choshi', 'Kominato', 'Isumi', 'Yamaman', 'TokyoMonorail'];
+await pool(NAME_ONLY_OPS, 4, async op => {
+  for (const [base, key] of [[STD, T], [CH, C]]) {
+    if (!key) continue;
+    const arr = await get(`${base}odpt:Station?odpt:operator=odpt.Operator:${op}&acl:consumerKey=${key}`);
+    if (arr?.length) { noteStationNames(arr); return; }
+  }
+});
 // 事業者は4並列(同時接続は get のセマフォで上限8)。逐次だと16事業者分が直列に積み上がる。
 const tAll = Date.now();
 await pool(OPS, 4, async ([co, op, base0, key0, wantFare]) => { const tOp = Date.now();
@@ -154,6 +176,7 @@ await pool(OPS, 4, async ([co, op, base0, key0, wantFare]) => { const tOp = Date
     }
   }
   const name = new Map(stations.map(s => [s['owl:sameAs'], s['odpt:stationTitle']?.ja]).filter(x => x[1]));
+  noteStationNames(stations);
   let nf = 0, nt = 0, fail = 0, nTrain = 0, nSeg = 0;
   const F = fares[co] = {};
   const unmapped = new Set();
@@ -185,12 +208,19 @@ await pool(OPS, 4, async ([co, op, base0, key0, wantFare]) => { const tOp = Date
         const dest = (o['odpt:destinationStation'] || [])[0]; const dn = name.get(dest) || (dest || '').split('.').pop();
         // 種別も一緒に持つ(次の電車表示で種別を出し、有料ライナーを除くため)
         const ty = trainTypeOf(o, lineId);
-        (byDest[`${dn}\t${ty.ja || ''}\t${ty.paid ? 1 : 0}`] ||= []).push(dep);
+        // 路線IDと方向も持つ。時刻表キーは「会社|駅」だけなので、これが無いと
+        // 渋谷の埼京線次発に山手線大崎行が混ざるような他路線混入を防げない。
+        // 方向(odpt:railDirection)は行先が当該路線の駅順に無い直通列車の
+        // 方向判定に使う(山手線の内回り/外回り判定もこれが前提)。
+        const dir = String(o['odpt:railDirection'] || '').replace(/^odpt\.RailDirection:/, '');
+        (byDest[`${dn}\t${ty.ja || ''}\t${ty.paid ? 1 : 0}\t${lineId || ''}\t${dir}`] ||= []).push(dep);
       }
       for (const [k, mins] of Object.entries(byDest)) {
-        const [dn, ja, paid] = k.split('\t');
-        const row = [dn, cal, mins.sort((a, b) => a - b).map((m, i, a) => i ? m - a[i - 1] : m).join(',')];
-        if (ja || paid === '1') row.push(ja || '', paid === '1' ? 1 : 0);
+        const [dn, ja, paid, lid, dir] = k.split('\t');
+        // 行形式: [行先, 曜日区分, 発時刻列, 種別, 有料, 路線ID, 方向]
+        // 旧表示側は先頭5列だけ読むので後方互換。新表示側は6列目以降があれば使う。
+        const row = [dn, cal, mins.sort((a, b) => a - b).map((m, i, a) => i ? m - a[i - 1] : m).join(','),
+          ja || '', paid === '1' ? 1 : 0, lid || '', dir || ''];
         out.push(row); nt++;
       }
     }
@@ -265,6 +295,20 @@ for (const [lineId, byCal] of Object.entries(patObs)) {
     if (list.length) pat[lineId][cal] = list;
   }
   if (!Object.keys(pat[lineId]).length) delete pat[lineId];
+}
+// 行先のローマ字IDを全事業者の駅名表で解決する(直通先が他社の駅の場合)。
+// 解決できなかったものは件数を出して気づけるようにする。
+{
+  let resolved = 0; const unresolved = new Map();
+  for (const rows of Object.values(tt)) for (const r of rows) {
+    if (r[0] && /^[\x00-\x7F]+$/.test(r[0])) {
+      const nm = allNames.get(r[0]);
+      if (nm) { r[0] = nm; resolved++; }
+      else unresolved.set(r[0], (unresolved.get(r[0]) || 0) + 1);
+    }
+  }
+  console.log('destination names resolved', resolved, 'unresolved',
+    [...unresolved.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, v]) => `${k}:${v}`).join(' '));
 }
 const stamp = new Date().toISOString();
 if (PART !== 'timetable') await writeFile(new URL('../data/fares.json', import.meta.url), JSON.stringify({ updatedAt: stamp, fares }));
