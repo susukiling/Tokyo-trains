@@ -12,7 +12,7 @@ export const SAME_NAME_GROUPS = {
   '栄町': [['toei-arakawa'], ['chiba-mono-1']],
 };
 // 駅の指定は「駅名」か、同名別駅を区別する「駅名@路線ID,路線ID」(候補から選んだとき)。
-export const norm = s => String(s || '').split('@')[0].replace(/[〈(（].*?[〉)）]/g, '').replace(/ヶ/g, 'ケ').replace(/駅$/, '').trim();
+export const norm = s => String(s || '').normalize('NFKC').split('@')[0].replace(/[〈(（].*?[〉)）]/g, '').replace(/ヶ/g, 'ケ').replace(/駅$/, '').trim();
 const parseSpec = s => { const [name, lines] = String(s || '').split('@'); return { name: norm(name), lines: lines ? new Set(lines.split(',').filter(Boolean)) : null }; };
 const TRANSFER = 6;   // 乗換え1回を、駅6つ分の重さとして扱う
 // 1駅の重さは路線で違う。地下鉄は駅間が短く1駅約2分、JR快速・中距離は駅間が長く
@@ -69,6 +69,30 @@ export function fixBranchLines(linesIn) {
     if (Array.isArray(musa) && j > 0 && k > j) {
       if (musa.at(-1) === '西船橋') lines['jr-musashino'] = [...musa, ...main.slice(j, k + 1)];
       else if (musa.includes('海浜幕張')) lines['jr-musashino'] = musa.slice(0, musa.indexOf('海浜幕張') + 1);
+    }
+  }
+  // 丸ノ内線の方南町支線: stationOrder は本線(荻窪〜池袋)だけが来て支線が捨てられる。
+  // 中野坂上から分岐する支線を別路線として足す(直通列車もあるが境界は中野坂上)。
+  const maru = lines['tm-marunouchi'];
+  if (Array.isArray(maru) && maru.includes('中野坂上') && !lines['tm-marunouchi-branch'])
+    lines['tm-marunouchi-branch'] = ['中野坂上', '中野新橋', '中野富士見町', '方南町'];
+  // 半蔵門線⇔東武の直通境界 押上–曳舟: 東武伊勢崎線の並びに押上が無く直通が作れない。
+  // 押上–曳舟を支線として足す(浅草方面とは曳舟で接続、直通は半蔵門線⇔東武)。
+  const isesaki = lines['tobu-isesaki'];
+  if (Array.isArray(isesaki) && isesaki.includes('曳舟') && !isesaki.includes('押上') && !lines['tobu-isesaki-oshiage'])
+    lines['tobu-isesaki-oshiage'] = ['押上', '曳舟'];
+  // 大江戸線は6の字型で都庁前が2回現れる線形配列で来る。そのままだと都庁前の
+  // 隣接が片側(新宿西口側)しか見えず、都庁前→六本木が逆回り23駅になる。
+  // 環状部(都庁前→新宿西口→…→六本木→…→新宿)と、放射部側の短い並び
+  // (新宿→都庁前→西新宿五丁目→…→光が丘)に分け、境界は新宿(直通)と都庁前(乗換)。
+  const oedo = lines['toei-oedo'];
+  if (Array.isArray(oedo) && oedo.filter(x => x === '都庁前').length === 2 && oedo.includes('新宿') && oedo.includes('光が丘')) {
+    const i1 = oedo.indexOf('都庁前'), i2 = oedo.indexOf('都庁前', i1 + 1);
+    const loop = oedo.slice(i1, i2);            // 都庁前…新宿
+    const radial = oedo.slice(i2);              // 都庁前…光が丘
+    if (loop.at(-1) === '新宿' && radial.at(-1) === '光が丘') {
+      lines['toei-oedo'] = loop;
+      lines['toei-oedo-branch'] = ['新宿', ...radial];
     }
   }
   return lines;

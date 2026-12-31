@@ -891,6 +891,12 @@ body .nav .navitem.on svg { color: #0a1f33 !important; }
 .row-full { font-size: 13.5px; line-height: 1.65; color: var(--on-s); margin: 0; }
 .row-detail .note { font-size: 12.5px; color: var(--on-sv); margin: 0; }
 .row-official { min-height: 40px; }
+/* 公式リンクボタン: 展開行(.row.sel)の背景が --sc で tonal ボタンと同色になり消えるため、
+   どの状態でもボタンと分かる明るい面+濃い文字+枠にする(詳細ペインの公式リンクも同じ) */
+.btn.row-official, .official .btn.tonal { background: var(--p); color: var(--on-p); border: 1px solid rgba(255,255,255,.65); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.btn.row-official:not(.tonal) { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.55); }
+/* 下部ナビ: 背景の路線カーブがラベルに被らないよう不透明にし、前面に固定する */
+body .nav.bar { background: #0a1f33 !important; z-index: 30; isolation: isolate; height: 72px; padding-bottom: 4px; }
 /* お気に入りハートのタップ領域拡大(40→48px) */
 .heart { width: 48px; height: 48px; flex: none; }
 .heart .ic { width: 24px; height: 24px; }
