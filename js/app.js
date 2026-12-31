@@ -11,7 +11,7 @@ import { symbolSvg } from './symbols.js';
 import { s2t } from './zhtw.js';
 import { EXTRA } from './langs.js';
 import * as AI from './ai.js';
-import { indexNet, search as routeSearch, norm as stNorm, minPerStop } from './route.js';
+import { indexNet, search as routeSearch, norm as stNorm, minPerStop, routeContinuity } from './route.js';
 import { createDuration } from './duration.js';
 import { registerLang } from './i18n.js';
 import { FARE_URL } from './config.js';
@@ -2632,7 +2632,10 @@ function routeCandidates(f, t, rankByWait = true) {
   const seen = new Map(), seenSt = new Set();
   // 駅の並びが同じ候補(高崎線と宇都宮線で東京→大宮、のような実質同じ経路)は1つだけ残す。
   // 似た候補で上位5件が埋まると、有楽町線・武蔵野線のような別経路が入らなくなる。
-  const add = r => { if (!r) return; const k = r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/');
+  const add = r => { if (!r) return;
+    // 始点・終点・区間連続性が壊れた候補(徒歩連絡が落ちて駅間を飛ぶ等)は出さない
+    if (!routeContinuity(r, f, t).ok) return;
+    const k = r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/');
     const sk = r.segs.flatMap(x => x.stations).join('>');
     if (!seen.has(k) && !seenSt.has(sk)) { seen.set(k, r); seenSt.add(sk); } };
   add(primary);
@@ -2640,12 +2643,19 @@ function routeCandidates(f, t, rankByWait = true) {
   // 出発・到着駅から隣の駅へ歩く変種(例: 有楽町→東京まで歩いて京葉線)。
   // 電車で1駅乗る方が探索コストは安いため通常の候補生成では掘り出せないが、
   // 京葉線東京駅のようにホームが有楽町寄りにある場合は徒歩の方が自然なことがある。
+  // 徒歩連絡が2つ続く場合は1つに連結する(分・距離は両方分かるときだけ合計、無ければ推定扱い)
+  const chainWalk = (a, b) => !a ? b : !b ? a : {
+    from: a.from, to: b.to,
+    mins: a.mins != null && b.mins != null ? a.mins + b.mins : null,
+    meters: a.meters != null && b.meters != null ? a.meters + b.meters : null,
+    wcMins: a.wcMins != null && b.wcMins != null ? a.wcMins + b.wcMins : null };
   const walkVar = (r, w, atStart) => {
     if (!r?.segs.length) return null;
     const segs = r.segs.map(x => ({ ...x, stations: [...x.stations] }));
     const info = { from: atStart ? stNorm(f) : w.to, to: atStart ? w.to : stNorm(t), mins: w.mins, meters: w.meters, wcMins: w.wcMins };
-    if (atStart) segs[0].walkBefore = info;
-    return { segs, stops: r.stops, transfers: r.transfers, walks: [info, ...(r.walks || [])], walkAfter: atStart ? r.walkAfter : info, walkVariant: true };
+    if (atStart) segs[0].walkBefore = chainWalk(info, segs[0].walkBefore);
+    return { segs, stops: r.stops, transfers: r.transfers, walks: [info, ...(r.walks || [])],
+      walkAfter: atStart ? r.walkAfter : chainWalk(r.walkAfter, info), walkVariant: true };
   };
   for (const w of S.net.walk?.get(stNorm(f)) || [])
     if ((w.mins ?? 4) <= 15 && stNorm(w.to) !== stNorm(t)) add(walkVar(routeSearch(S.net, w.to, t, { transfer: 6 }), w, true));
@@ -2654,15 +2664,28 @@ function routeCandidates(f, t, rankByWait = true) {
   // 最適経路の途中駅で別路線に乗り換える変種(例: 京葉線→南船橋で武蔵野線)。
   // 同じ路線の並びになる変種は、乗換えが一番遅いものだけ残して似た候補で埋まらないようにする。
   const variants = new Map();
+  // 前半・後半の経路をつなぐ。前半の最後の徒歩連絡(walkAfter)は後半の
+  // 最初の区間の walkBefore に引き継ぐ。これを捨てると徒歩なしで駅間を
+  // 飛ぶ候補になる(例: 京王八王子→八王子)。前半が徒歩だけ(segs空)でも同じ。
   const combine = (a, b) => {
+    const A = Array.isArray(a) ? { segs: a } : a, B = Array.isArray(b) ? { segs: b } : b;
+    const bSegs = B.segs.map(x => ({ ...x, stations: [...x.stations] }));
+    let walkAfter = B.walkAfter || null;
+    if (A.walkAfter) {
+      if (bSegs.length) bSegs[0].walkBefore = chainWalk(A.walkAfter, bSegs[0].walkBefore);
+      else walkAfter = chainWalk(A.walkAfter, walkAfter);
+    }
     const segs = [];
-    for (const x of [...a, ...b]) {
+    for (const x of [...A.segs.map(x => ({ ...x, stations: [...x.stations] })), ...bSegs]) {
       const last = segs.at(-1);
-      if (last && last.line === x.line) { last.stations = [...last.stations, ...x.stations.slice(1)]; last.to = x.to; last.stops = last.stations.length - 1; }
-      else segs.push({ ...x, stations: [...x.stations] });
+      // 同じ路線でも駅がつながっていない・徒歩連絡を挟む場合は別区間のままにする
+      if (last && last.line === x.line && !x.walkBefore && stNorm(last.to) === stNorm(x.from)) {
+        last.stations = [...last.stations, ...x.stations.slice(1)]; last.to = x.to; last.stops = last.stations.length - 1;
+      } else segs.push(x);
     }
     const out = segs.filter(x => x.stops > 0);
-    return { segs: out, stops: out.reduce((a2, x) => a2 + x.stops, 0), transfers: Math.max(0, out.length - 1) };
+    return { segs: out, stops: out.reduce((a2, x) => a2 + x.stops, 0),
+      transfers: Math.max(0, out.length - 1), walkAfter };
   };
   primary.segs.forEach((seg, si) => {
     for (const s of seg.stations.slice(1)) {
@@ -2671,12 +2694,15 @@ function routeCandidates(f, t, rankByWait = true) {
       const occ = S.net.st.get(stNorm(s)) || [], g0 = occ.find(o => o.line === seg.line)?.g;
       const sSpec = `${stNorm(s)}@${[...new Set(occ.filter(o => o.g === g0).map(o => o.line))].join(',')}`;
       const leg1 = routeSearch(S.net, f, sSpec, { avoid: new Set([seg.line]), transfer: 6 });
-      if (leg1 && leg1.segs.at(-1).line !== seg.line) {
+      // 前半が徒歩だけ(segs空)の場合も変種になる。segs.at(-1) を無条件に触ると例外になる
+      if (leg1 && leg1.segs.at(-1)?.line !== seg.line) {
         const leg2 = routeSearch(S.net, sSpec, t, { transfer: 6 });
         if (leg2) {
-          const r = combine(leg1.segs, leg2.segs);
-          const sig = r.segs.map(x => x.line).join('/'), cur = variants.get(sig);
-          if (!cur || r.segs[0].stops > cur.segs[0].stops) variants.set(sig, r);
+          const r = combine(leg1, leg2);
+          if (r.segs.length) {
+            const sig = r.segs.map(x => x.line).join('/'), cur = variants.get(sig);
+            if (!cur || r.segs[0].stops > cur.segs[0].stops) variants.set(sig, r);
+          }
         }
       }
       // 最適経路の途中駅まで来て、残りの最適経路の路線を避ける変種。
@@ -2688,7 +2714,7 @@ function routeCandidates(f, t, rankByWait = true) {
       for (const id of new Set(primary.segs.map(x => x.line))) {
         if (id === seg.line) continue;
         const leg2 = routeSearch(S.net, sSpec, t, { avoid: new Set([id]), transfer: 6 });
-        if (leg2) add(combine(prefix, leg2.segs));
+        if (leg2) add(combine(prefix, leg2));
       }
     }
   });
@@ -3195,7 +3221,11 @@ function nextTrainList(r, base) {
   const sg = r.segs[0], co = LINE_BY_ID[sg.line]?.co; if (!tt || !(sg.stations?.length > 1)) return null;
   const rows = tt.get(`${co}|${stNorm(sg.stations[0])}`); if (!rows) return null;
   const order = (S.net?.lines?.[sg.line] || []).map(stNorm), i = order.indexOf(stNorm(sg.stations[0])), j = order.indexOf(stNorm(sg.stations[1]));
-  const loop = S.net?.loops?.includes(sg.line);
+  // 環状線(山手線)は時刻表データに行先が空の列車が内回り・外回り混在で入っており、
+  // 方向を判定できない。行先が付いた列車(大崎行等)もどちらの回りか分からない。
+  // 誤った次発(平日昼の渋谷→品川で18:25発等)を出すより、発時刻なし(目安)にする。
+  // 生成側で odpt:railDirection を保存できるようになったら方向判定に切り替える。
+  if (S.net?.net?.loops?.includes(sg.line)) return null;
   const cal = diaCal(new Date(), sg.line);
   const out = [];
   // 行き先がこの路線の駅順に無い直通列車(例: 東京発府中本町行は京葉線支線経由)も拾う。
@@ -3214,8 +3244,9 @@ function nextTrainList(r, base) {
     if (c !== cal || paid) continue; // 有料ライナー・特急は通常候補の次の電車に入れない
     if (sg.line === 'jr-keiyo' && ty0 === '通勤快速') continue; // 2024-03-16廃止。古いデータに残っても出さない
     const ty = ty0 === '通勤特快' ? '通勤特別快速' : ty0; // JR公式の種別名
+    if (!dn) continue; // 行先が空の列車は方向が判定できないので出さない
     const k = order.indexOf(stNorm(dn));
-    if (!loop && !((k >= 0 && i >= 0 && j >= 0 && (j > i) === (k > i)) || throughOk(dn))) continue;
+    if (!((k >= 0 && i >= 0 && j >= 0 && (j > i) === (k > i)) || throughOk(dn))) continue;
     // 種別の停車パターンが分かっていて、この区間の両端に停まらない種別は除く
     // (例: 土休日の中央線快速は高円寺を通過するので高円寺発の候補に出さない)
     if (ty && pats?.some(p => p.t === ty)
