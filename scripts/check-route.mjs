@@ -68,6 +68,14 @@ try {
       ['羽田空港第1・第2ターミナル', '品川', r => !!r],
     ];
     for (const [a, b, ok] of p2) { const r = route.search(ix, a, b, { transfer: 6 }); report(ok(r), `P2 ${a}→${b}`, segStr(r)); }
+    // Claudeレビュー P2残り: 東京モノレール・上野東京ライン・相鉄JR直通
+    const p2b = [
+      ['浜松町', '羽田空港第１・第２ターミナル', r => !!r && r.segs.length === 1 && r.segs[0].line === 'tokyo-mono'],
+      ['浜松町', '羽田空港第３ターミナル', r => !!r && r.segs[0].line === 'tokyo-mono'],
+      ['二俣川', '新宿', r => !!r && r.segs.some(x => x.line === 'jr-saikyo' && x.from === '羽沢横浜国大')],
+      ['大宮', '横浜', r => !!r && r.segs.length === 1 && r.segs[0].line === 'jr-ueno-tokyo'],
+    ];
+    for (const [a, b, ok] of p2b) { const r = route.search(ix, a, b, { transfer: 6 }); report(ok(r), `P2残り ${a}→${b}`, segStr(r)); }
     report(!route.routeContinuity(broken, '新宿', '高尾').ok, '徒歩なしジャンプ候補を検出できる');
     const walked = structuredClone(broken);
     walked.segs[1].walkBefore = { from: '京王八王子', to: '八王子', mins: 5, meters: 350, wcMins: 8 };
@@ -125,9 +133,16 @@ const ev = async expr => {
   return m.result?.result?.value;
 };
 const dataCache = new Map();
+let mockTimetable = null; // 新形式時刻表(路線ID・方向付き)のモック検証用
 async function fulfillData({ requestId, request }) {
   try {
     const url = request.url.split('?')[0];
+    if (mockTimetable && url.endsWith('/timetable.json')) {
+      await cdp('Fetch.fulfillRequest', { requestId, responseCode: 200,
+        responseHeaders: [{ name: 'content-type', value: 'application/json' }, { name: 'access-control-allow-origin', value: '*' }],
+        body: Buffer.from(JSON.stringify(mockTimetable)).toString('base64') });
+      return;
+    }
     if (!dataCache.has(url)) { const r = await fetch(url); dataCache.set(url, r.ok ? Buffer.from(await r.arrayBuffer()) : null); }
     const body = dataCache.get(url); if (!body) throw 0;
     await cdp('Fetch.fulfillRequest', { requestId, responseCode: 200,
@@ -204,6 +219,55 @@ for (const [a, b] of [['渋谷', '品川'], ['品川', '渋谷']]) {
   report(yama >= 0 && yama < cards.length - 1, `P3 ${a}→${b} 山手線直通が最下位に落ちていない`,
     yama >= 0 ? `${yama + 1}位/${cards.length}件` : '山手線直通候補なし');
   await shot(`p3-${a}-${b}`);
+}
+// P2残り: 実UIでモノレール・相鉄直通・上野東京ラインが出るか
+for (const [a, b, needle] of [['浜松町', '羽田空港第１・第２ターミナル', '東京モノレール'],
+  ['二俣川', '新宿', '羽沢横浜国大'], ['大宮', '横浜', '上野東京ライン']]) {
+  const { cards, errors } = await searchUI(a, b);
+  console.log(`  ${a}→${b}: 候補${cards.length}件`);
+  cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 130)}`));
+  report(cards.some(c => c.includes(needle)) && errors.length === 0,
+    `P2残り ${a}→${b} に${needle}経由が出る`, cards[0]?.slice(0, 130) || '候補なし');
+  await shot(`p2b-${a}-${b}`);
+}
+// P3生成側: 新形式時刻表(路線ID・方向・解決済み行先)のモックで表示側を検証する。
+// 実データは次回 update-fares 実行まで旧形式なので、ここではモックで代用する。
+{
+  const row = (dn, min, ty, lid, dir) => [dn, 'w', String(min), ty, 0, lid, dir];
+  mockTimetable = { updatedAt: 'mock', tt: {
+    'jre|渋谷': [row('大崎', 721, '各駅停車', 'jr-yamanote', 'Test.South'),
+      row('川越', 722, '快速', 'jr-saikyo', 'Test.North'),
+      row('大崎', 723, '各駅停車', 'jr-saikyo', 'Test.South'),
+      row('海老名', 725, '各駅停車', 'jr-saikyo', 'Test.South')],
+    'jre|新宿': [row('大崎', 720, '各駅停車', 'jr-saikyo', 'Test.South'),
+      row('高尾', 720, '快速', 'jr-chuo-rapid', 'Test.Out')],
+    'jre|大崎': [row('新宿', 720, '各駅停車', 'jr-saikyo', 'Test.North')],
+    'tokyu|渋谷': [row('菊名', 721, '各駅停車', 'tokyu-toyoko', 'Test.Out'),
+      row('元町・中華街', 722, '急行', 'tokyu-toyoko', 'Test.Out'),
+      row('横浜', 730, '各駅停車', 'tokyu-toyoko', 'Test.Out')],
+    'tokyu|自由が丘': [row('横浜', 720, '急行', 'tokyu-toyoko', 'Test.Out')],
+    'jre|東京': [row('八王子', 721, '快速', 'jr-chuo-rapid', 'Test.Out'),
+      row('立川', 722, '快速', 'jr-chuo-rapid', 'Test.Out'),
+      row('高尾', 724, '快速', 'jr-chuo-rapid', 'Test.Out')],
+  } };
+  await cdp('Page.navigate', { url: BASE });
+  await new Promise(r => setTimeout(r, 2000));
+  await ev(`document.querySelector('[data-view="route"]')?.click()`);
+  await new Promise(r => setTimeout(r, 1000));
+  const cases = [
+    ['渋谷', '大崎', c => c.includes('12:03') && !c.includes('12:01'), '他路線(山手線)混入が除かれ埼京線12:03が次発'],
+    ['渋谷', '横浜', c => c.includes('東横線') && c.includes('12:02') && !c.includes('12:01'), '直通(元町・中華街行12:02)が拾われ手前止まり(菊名行12:01)が除かれる'],
+    ['東京', '高尾', c => c.includes('12:04') && !c.includes('12:01'), '手前止まり(八王子行)が除かれ高尾行12:04が次発'],
+  ];
+  for (const [a, b, ok, label] of cases) {
+    const { cards, errors } = await searchUI(a, b);
+    console.log(`  [mock] ${a}→${b}: 候補${cards.length}件`);
+    cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 160)}`));
+    report(cards.some(ok) && errors.length === 0, `P3モック ${a}→${b} ${label}`,
+      cards.find(c => c.includes('次の電車'))?.slice(0, 160) || cards[0]?.slice(0, 160) || '候補なし');
+    await shot(`p3mock-${a}-${b}`);
+  }
+  mockTimetable = null;
 }
 report(jsErrors.length === 0, 'JS例外なし(全体)', jsErrors.slice(0, 3).join(' / ').slice(0, 200));
 console.log(`\nスクリーンショット: ${OUT}`);
