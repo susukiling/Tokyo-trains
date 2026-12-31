@@ -49,7 +49,7 @@ try {
     for (const [a, b] of pairs) {
       const r = route.search(ix, a, b, { transfer: 6 });
       if (!r) { none++; continue; }
-      const v = route.routeContinuity(r, a, b);
+      const v = route.routeContinuity(r, a, b, ix);
       if (!v.ok) { bad++; if (bad <= 5) console.log(`  連続性NG ${a}→${b}: ${v.problems.join(' / ')}`); }
     }
     report(bad === 0, `search()結果の連続性(${pairs.length}組、経路なし${none}組)`, bad ? `${bad}組NG` : '');
@@ -112,11 +112,40 @@ try {
       const atami = jrfare.fare(fix, ['東京', '熱海']);
       report(utsu?.ticket === 2090 && atami?.ticket === 2090,
         'P7 東京→宇都宮/熱海の運賃が出る(101km超)', `宇都宮=${utsu?.ticket} 熱海=${atami?.ticket}`);
+      // ChatGPT P1-7: 近郊区間外(名古屋)へ中央線経由で乗る場合、東海道最短の特例運賃にしない
+      const nagoya = jrfare.fare(fix, ['東京', '甲府', '塩尻', '名古屋']);
+      report(nagoya?.km > 366 && nagoya?.ticket > 6600,
+        'P1-7 近郊区間外は表示経路の運賃(最短特例を適用しない)', `km=${nagoya?.km} ticket=${nagoya?.ticket}`);
     } catch (e) { report(false, 'P7 JR運賃チェック実行', String(e.message || e)); }
-    report(!route.routeContinuity(broken, '新宿', '高尾').ok, '徒歩なしジャンプ候補を検出できる');
-    const walked = structuredClone(broken);
-    walked.segs[1].walkBefore = { from: '京王八王子', to: '八王子', mins: 5, meters: 350, wcMins: 8 };
-    report(route.routeContinuity(walked, '新宿', '高尾').ok, '徒歩連絡付き候補は通る');
+    report(!route.routeContinuity(broken, '新宿', '高尾', ix).ok, '徒歩なしジャンプ候補を検出できる');
+    // 区間内部の隣接検証: 新宿→京王八王子を1区間で直行する壊れた候補(徒歩連絡があってもNG)
+    const nonAdj = structuredClone(broken);
+    nonAdj.segs[1].walkBefore = { from: '京王八王子', to: '八王子', mins: 5, meters: 350, wcMins: 8 };
+    report(!route.routeContinuity(nonAdj, '新宿', '高尾', ix).ok, '区間内部が非隣接の候補を検出できる');
+    const keio = ix.lines['keio-main'], chuo = ix.lines['jr-chuo-rapid'];
+    const walked = { segs: [
+      { line: 'keio-main', from: '新宿', to: '京王八王子', stops: 0,
+        stations: keio.slice(keio.indexOf('新宿'), keio.indexOf('京王八王子') + 1) },
+      { line: 'jr-chuo-rapid', from: '八王子', to: '高尾', stops: 0,
+        stations: chuo.slice(chuo.indexOf('八王子'), chuo.indexOf('高尾') + 1),
+        walkBefore: { from: '京王八王子', to: '八王子', mins: 5, meters: 350, wcMins: 8 } },
+    ], walkAfter: null };
+    walked.segs.forEach(sg => sg.stops = sg.stations.length - 1);
+    report(route.routeContinuity(walked, '新宿', '高尾', ix).ok, '徒歩連絡付き・隣接する候補は通る',
+      route.routeContinuity(walked, '新宿', '高尾', ix).problems.join(' / '));
+    // ChatGPT P1-3: 深夜の発生分換算(3時区切り境界 2:59/3:00/3:01 と翌0:30終電)
+    const occ = route.trainOcc;
+    report(occ(30, 60, 'h', 'w', 'h') === 1470, 'P1-3 深夜1時検索で翌0:30発を拾う', String(occ(30, 60, 'h', 'w', 'h')));
+    report(occ(300, 60, 'h', 'w', 'h') === 300, 'P1-3 深夜1時検索で当日5:00始発を拾う');
+    report(occ(180, 179, 'h', 'w', 'h') === 180 && occ(180, 180, 'w', 'w', 'h') === 180
+      && occ(180, 181, 'h', 'w', 'h') === null, 'P1-3 3時境界(2:59/3:00/3:01)');
+    report(occ(30, 1380, 'w', 'w', 'h') === 1470, 'P1-3 23時検索で0:30終電を拾う');
+    // ChatGPT P1-4: 時刻指定の翌日解釈
+    report(route.specMin('01:00', 1380).mins === 1500 && route.specMin('01:00', 1380).nextDay,
+      'P1-4 23時に01:00指定は翌日');
+    report(route.specMin('11:50', 720).mins === 710 && !route.specMin('11:50', 720).nextDay,
+      'P1-4 直前に過ぎた指定は当日のまま');
+    report(route.specMin('13:00', 720).mins === 780, 'P1-4 未来の指定は当日');
   }
 } catch (e) { report(false, 'Node側チェック実行', String(e.message || e)); }
 
@@ -171,9 +200,16 @@ const ev = async expr => {
 };
 const dataCache = new Map();
 let mockTimetable = null; // 新形式時刻表(路線ID・方向付き)のモック検証用
+let mockDelay = null; // 運行情報のモック検証用(直通運転中止等)
 async function fulfillData({ requestId, request }) {
   try {
     const url = request.url.split('?')[0];
+    if (mockDelay && url.endsWith('/delay.json')) {
+      await cdp('Fetch.fulfillRequest', { requestId, responseCode: 200,
+        responseHeaders: [{ name: 'content-type', value: 'application/json' }, { name: 'access-control-allow-origin', value: '*' }],
+        body: Buffer.from(JSON.stringify(mockDelay)).toString('base64') });
+      return;
+    }
     if (mockTimetable && url.endsWith('/timetable.json')) {
       await cdp('Fetch.fulfillRequest', { requestId, responseCode: 200,
         responseHeaders: [{ name: 'content-type', value: 'application/json' }, { name: 'access-control-allow-origin', value: '*' }],
@@ -304,6 +340,93 @@ for (const [a, b, needle] of [['浜松町', '羽田空港第１・第２ター�
       cards.find(c => c.includes('次の電車'))?.slice(0, 160) || cards[0]?.slice(0, 160) || '候補なし');
     await shot(`p3mock-${a}-${b}`);
   }
+  mockTimetable = null;
+}
+
+// ChatGPT全体レビュー: 乗換接続の実列車確認・直通中止・到着指定・翌日解釈(モック)
+{
+  const row = (dn, min, ty, lid, dir) => [dn, 'w', String(min), ty, 0, lid, dir];
+  const reloadRoute = async () => {
+    await cdp('Page.navigate', { url: BASE });
+    await new Promise(r => setTimeout(r, 2000));
+    await ev(`document.querySelector('[data-view="route"]')?.click()`);
+    await new Promise(r => setTimeout(r, 1000));
+  };
+  const setTime = async (mode, val) => {
+    await ev(`(() => { document.querySelector('[data-rttime="${mode}"]')?.click();
+      const i = document.querySelector('#rtDep'); if (i) i.value = ${JSON.stringify(val)}; })()`);
+    await new Promise(r => setTimeout(r, 300));
+  };
+  // P0-1: 大宮での接続が13:00まで無い(長い待ち)場合は所要に反映される
+  mockTimetable = { updatedAt: 'mock', tt: {
+    'jre|新宿': [row('大宮', 1261, '快速', 'jr-shonan-shinjuku', 'Test.North')],
+    'jre|大宮': [row('宇都宮', 1340, '普通', 'jr-utsunomiya', 'Test.North')],
+  } };
+  await reloadRoute();
+  {
+    const { cards, errors } = await searchUI('新宿', '宇都宮');
+    console.log('  [mock] 新宿→宇都宮(接続13:00):');
+    cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 170)}`));
+    const conn = cards.find(c => c.includes('湘南新宿ライン') && c.includes('宇都宮線') && c.includes('21:01'));
+    const mins = conn ? Number(/約(\d+)分/.exec(conn)?.[1]) : 0;
+    report(!!conn && mins >= 100 && errors.length === 0,
+      'P0-1 乗換接続の長い待ちが所要時間に反映される', conn?.slice(0, 170) || '該当候補なし');
+    await shot('p0-conn-wait');
+  }
+  // P0-1: 接続列車が無い(終電後)場合は明示される
+  mockTimetable = { updatedAt: 'mock', tt: {
+    'jre|新宿': [row('大宮', 1261, '快速', 'jr-shonan-shinjuku', 'Test.North')],
+    'jre|大宮': [row('宇都宮', 660, '普通', 'jr-utsunomiya', 'Test.North')],
+  } };
+  await reloadRoute();
+  {
+    const { cards, errors } = await searchUI('新宿', '宇都宮');
+    console.log('  [mock] 新宿→宇都宮(接続なし):');
+    cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 170)}`));
+    report(cards.some(c => c.includes('接続する列車が時刻表で見つかりません')) && errors.length === 0,
+      'P0-1 接続列車が無い候補に明示が出る', cards[0]?.slice(0, 170) || '候補なし');
+    await shot('p0-conn-none');
+  }
+  // P0-2: 直通運転中止では直通扱いせず乗換として数える
+  mockTimetable = null;
+  mockDelay = { ok: true, updatedAt: new Date(Date.UTC(2027, 0, 13, 3, 0)).toISOString(), sources: [],
+    lines: { 'tm-hanzomon': { s: 'through', t: '東武線との直通運転を中止しています。' } } };
+  await reloadRoute();
+  {
+    const { cards, errors } = await searchUI('渋谷', '曳舟');
+    console.log('  [mock] 渋谷→曳舟(半蔵門線直通中止):');
+    cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 170)}`));
+    const hz = cards.find(c => c.includes('半蔵門線'));
+    report(!!hz && /乗換え[1-9]回/.test(hz) && errors.length === 0,
+      'P0-2 直通中止時は乗換として数える', hz?.slice(0, 170) || '半蔵門線候補なし');
+    await shot('p0-through-suspended');
+  }
+  mockDelay = null;
+  // P1-5/P1-4: 到着指定は実列車に寄せ、過去の指定時刻は翌日として明示する
+  mockTimetable = { updatedAt: 'mock', tt: {
+    'jre|東京': [row('高尾', 724, '快速', 'jr-chuo-rapid', 'Test.Out')],
+  } };
+  await reloadRoute();
+  await setTime('arr', '13:10');
+  {
+    const { cards, errors } = await searchUI('東京', '高尾');
+    console.log('  [mock] 東京→高尾(13:10到着希望):');
+    cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 170)}`));
+    report(cards.some(c => c.includes('12:04')) && errors.length === 0,
+      'P1-5 到着指定で実列車(12:04発)に寄せる', cards[0]?.slice(0, 170) || '候補なし');
+    await shot('p1-arr-spec');
+  }
+  await setTime('dep', '01:00');
+  {
+    const { cards, errors } = await searchUI('東京', '高尾');
+    const out = await ev(`document.querySelector('#rtOut')?.innerText.replace(/\\s+/g, ' ') || ''`);
+    console.log('  [mock] 東京→高尾(01:00指定・現在12:00):');
+    cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 170)}`));
+    report(out.includes('翌日として検索') && cards.some(c => c.includes('翌')) && errors.length === 0,
+      'P1-4 過去の指定時刻は翌日として明示する', out.slice(0, 170));
+    await shot('p1-spec-nextday');
+  }
+  await setTime('dep', '');
   mockTimetable = null;
 }
 report(jsErrors.length === 0, 'JS例外なし(全体)', jsErrors.slice(0, 3).join(' / ').slice(0, 200));

@@ -28,6 +28,13 @@ const SUBURBAN_LINES = new Set(['赤羽線', '青梅線', '五日市線', '川�
   '外房線', '内房線', '東金線', '成田線', '成田線２', '成田線３', '鹿島線', '久留里線', '高崎線', '中央本線', '中央本線２',
   '東海道本線', '東北本線', '東北本線４', '南武線', '根岸線', '品鶴線', '山手線', '武蔵野線', '横須賀線', '横浜線',
   '鶴見線', '鶴見線２', '鶴見線３', '相模線', '八高線', '伊東線', '両毛線', '水戸線']);
+// 路線名だけでは範囲が広すぎる線区の近郊区間境界(旅客営業規則の大都市近郊区間。
+// 東海道本線は熱海まで、東北本線は黒磯まで、中央本線は塩尻まで、常磐線は浪江まで)。
+// 境界の外の駅を両端・経由に含む最短経路で特例計算すると、区間外の乗車
+// (例: 中央線経由で東京→名古屋)まで最安経路運賃になってしまうため、
+// 探索グラフの辺自体を境界内に切り、両端が境界内のときだけ特例を適用する。
+const SUBURBAN_RANGE = { '東海道本線': ['東京', '熱海'], '東北本線': ['東京', '黒磯'],
+  '中央本線': ['東京', '塩尻'], '常磐線': ['日暮里', '浪江'], '鹿島線': ['香取', '鹿島神宮'] };
 
 // JR東日本と他社が改札を共有している駅 -> 比較対象になる他社の会社key
 // (fares.jsonの会社key。西船橋・中野・北千住・綾瀬は東京メトロとの共用)
@@ -41,7 +48,14 @@ export function indexFare(d) {
   for (const [ln, v] of Object.entries(d.lines)) {
     for (const [n, e, g] of v.st) { const k = norm(n); if (!st.has(k)) st.set(k, []); st.get(k).push({ ln, e, g, cls: v.cls }); }
     if (!SUBURBAN_LINES.has(ln)) continue;
-    for (let i = 0; i + 1 < v.st.length; i++) {
+    // 近郊区間境界のある線区は、境界駅の間の辺だけを探索グラフに入れる
+    let lo = 0, hi = v.st.length - 1;
+    const range = SUBURBAN_RANGE[ln];
+    if (range) {
+      const ia = v.st.findIndex(s => norm(s[0]) === range[0]), ib = v.st.findIndex(s => norm(s[0]) === range[1]);
+      if (ia >= 0 && ib >= 0) { lo = Math.min(ia, ib); hi = Math.max(ia, ib); }
+    }
+    for (let i = lo; i < hi; i++) {
       const [n1, e1, g1] = v.st[i], [n2, e2, g2] = v.st[i + 1];
       const eig = Math.abs(e1 - e2), local = v.cls === '地方交通線';
       const conv = local ? (g1 != null && g2 != null ? Math.abs(g1 - g2) : null) : eig;
