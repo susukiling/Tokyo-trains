@@ -76,6 +76,43 @@ try {
       ['大宮', '横浜', r => !!r && r.segs.length === 1 && r.segs[0].line === 'jr-ueno-tokyo'],
     ];
     for (const [a, b, ok] of p2b) { const r = route.search(ix, a, b, { transfer: 6 }); report(ok(r), `P2残り ${a}→${b}`, segStr(r)); }
+    // Claude P8: 同名別駅(TX浅草・町田)は徒歩連絡なしでワープしない
+    const asakusa = route.search(ix, '押上', '北千住', { transfer: 6 });
+    report(!!asakusa && !asakusa.segs.some(x => x.line === 'tx' && !x.walkBefore),
+      'P8 押上→北千住にTX浅草ワープが無い', segStr(asakusa));
+    const asakusaWalk = route.search(ix, '浅草@tx', '浅草@tm-ginza', { transfer: 6 });
+    report(!!asakusaWalk && asakusaWalk.segs.length === 0 && asakusaWalk.walkAfter?.mins === 8,
+      'P8 浅草(TX)→浅草(銀座線)は徒歩8分', segStr(asakusaWalk));
+    const machida = route.search(ix, '町田@jr-yokohama', '町田@odakyu-odawara', { transfer: 6 });
+    report(!!machida && machida.segs.length === 0 && machida.walkAfter?.mins === 6,
+      'P8 町田(JR)→町田(小田急)は徒歩6分', segStr(machida));
+    const kasumi = route.search(ix, '霞ケ関@tm-hibiya', '霞ケ関@tobu-tojo', { transfer: 6 });
+    report(!!kasumi && kasumi.segs.length > 0, 'P8 霞ケ関(メトロ)→霞ケ関(東武)は直接乗換えにならない', segStr(kasumi));
+    // Claude P5: 直通境界に乗換罰が付かない(transfer=30で半蔵門線直通が先頭)
+    const through = route.search(ix, '渋谷', '春日部', { transfer: 30 });
+    report(!!through && through.segs.some(x => x.line === 'tm-hanzomon'),
+      'P5 渋谷→春日部 transfer=30で半蔵門線直通が選ばれる', segStr(through));
+    // Claude P6: 通勤系種別は時間帯で代表を切り替える
+    try {
+      const duration = await import(path.join(ROOT, 'js/duration.js'));
+      const segTimes = await fetchJson('segment-times.json');
+      const fuku = ix.lines['tm-fukutoshin'] || [];
+      const seg = { line: 'tm-fukutoshin', from: '渋谷', to: '池袋',
+        stations: fuku.slice(fuku.indexOf('池袋'), fuku.indexOf('渋谷') + 1).reverse() };
+      const noon = duration.createDuration({ net: ix, segTimes, cal: 'w', hour: 12 }).segMinutes(seg);
+      const rush = duration.createDuration({ net: ix, segTimes, cal: 'w', hour: 8 }).segMinutes(seg);
+      report(noon.type !== '通勤急行', 'P6 昼の副都心線渋谷→池袋は通勤急行を名乗らない', `12時=${noon.type} 8時=${rush.type}`);
+    } catch (e) { report(false, 'P6 通勤系種別チェック実行', String(e.message || e)); }
+    // Claude P7: JR運賃101km超(公式幹線表で延長)
+    try {
+      const jrfare = await import(path.join(ROOT, 'js/jrfare.js'));
+      const jrKm = JSON.parse(await readFile(path.join(ROOT, 'data/jr-km.json'), 'utf8'));
+      const fix = jrfare.indexFare(jrKm);
+      const utsu = jrfare.fare(fix, ['東京', '宇都宮']);
+      const atami = jrfare.fare(fix, ['東京', '熱海']);
+      report(utsu?.ticket === 2090 && atami?.ticket === 2090,
+        'P7 東京→宇都宮/熱海の運賃が出る(101km超)', `宇都宮=${utsu?.ticket} 熱海=${atami?.ticket}`);
+    } catch (e) { report(false, 'P7 JR運賃チェック実行', String(e.message || e)); }
     report(!route.routeContinuity(broken, '新宿', '高尾').ok, '徒歩なしジャンプ候補を検出できる');
     const walked = structuredClone(broken);
     walked.segs[1].walkBefore = { from: '京王八王子', to: '八王子', mins: 5, meters: 350, wcMins: 8 };

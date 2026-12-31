@@ -4,13 +4,21 @@
 // 霞ケ関=東京メトロと東武東上線、栄町=都電荒川線と千葉モノレール)はグループに分け、
 // グループをまたぐ乗換えはしない。座標は同名で1つしか持てず(小川町の座標はどちらでもない場所を指す)、
 // 2kmガードだけでは防げないため、実データで確認した同名別駅をここに明示する。
+// 浅草はTXだけ約600m東に離れた別駅(銀座線・都営浅草線・東武は接続)。
+// 町田はJR横浜線と小田急で駅舎が約490m離れ、改札外を歩く乗換えになる。
 // 新しい同名別駅が増えたら、路線IDのグループを1行足す。
 export const SAME_NAME_GROUPS = {
   '小川町': [['toei-shinjuku'], ['tobu-tojo', 'jr-hachiko']],
   '入谷': [['tm-hibiya'], ['jr-sagami']],
   '霞ケ関': [['tm-marunouchi', 'tm-chiyoda', 'tm-hibiya'], ['tobu-tojo']],
   '栄町': [['toei-arakawa'], ['chiba-mono-1']],
+  '浅草': [['toei-asakusa', 'tm-ginza', 'tobu-isesaki'], ['tx']],
+  '町田': [['jr-yokohama'], ['odakyu-odawara']],
 };
+// 同名別駅同士を結ぶ徒歩連絡(駅名 -> [分, メートル]、いずれも推定)。
+// 駅名が同じため WALK_TRANSFERS(駅名ペア)では表せず、グループ間の明示エッジとして持つ。
+// ここに無い同名別駅(小川町・入谷・霞ケ関・栄町)は徒歩ではつながない(離れすぎている)。
+export const SAME_NAME_WALKS = { '浅草': [8, 600], '町田': [6, 490] };
 // 駅の指定は「駅名」か、同名別駅を区別する「駅名@路線ID,路線ID」(候補から選んだとき)。
 export const norm = s => String(s || '').normalize('NFKC').split('@')[0].replace(/[〈(（].*?[〉)）]/g, '').replace(/ヶ/g, 'ケ').replace(/駅$/, '').trim();
 const parseSpec = s => { const [name, lines] = String(s || '').split('@'); return { name: norm(name), lines: lines ? new Set(lines.split(',').filter(Boolean)) : null }; };
@@ -41,6 +49,40 @@ export const WALK_TRANSFERS = [['北朝霞', '朝霞台'], ['新秋津', '秋津
   ['川崎', '京急川崎', 6, 450], ['北千住', '京成関屋', 8, 600]];
 const WALK = new Map();
 for (const [a, b] of WALK_TRANSFERS) { (WALK.get(a) || WALK.set(a, []).get(a)).push(b); (WALK.get(b) || WALK.set(b, []).get(b)).push(a); }
+// 直通運転のある路線境界 [路線A, 路線B, 境界駅]。同一駅で路線名が変わっても
+// 乗り換えずに通れるため、探索コストでは乗換罰を付けず小さな値だけ数える
+// (付けると半蔵門線⇔東武のような直通経路が候補生成で掘れなくなる)。
+// 一覧は app.js の THROUGH(表示・待ち時間用、種別による直通可否の deny 付き)と
+// 同じ境界にそろえる。種別によって直通しない列車があっても、直通列車自体は
+// 存在するので探索では直通として扱う。一覧に無い境界は通常の乗換え扱い。
+export const THROUGH_BOUNDARIES = [
+  ['tobu-tojo', 'tm-yurakucho', '和光市'], ['tobu-tojo', 'tm-fukutoshin', '和光市'],
+  ['seibu-ikebukuro', 'tm-yurakucho', '小竹向原'], ['seibu-ikebukuro', 'tm-fukutoshin', '小竹向原'],
+  ['tokyu-toyoko', 'tm-fukutoshin', '渋谷'], ['tokyu-denentoshi', 'tm-hanzomon', '渋谷'],
+  ['tokyu-meguro', 'tm-namboku', '目黒'], ['tokyu-meguro', 'toei-mita', '目黒'],
+  ['jr-chuo-sobu', 'tm-tozai', '中野'], ['jr-chuo-sobu', 'tm-tozai', '西船橋'],
+  ['keio-main', 'toei-shinjuku', '新宿'], ['keio-new', 'toei-shinjuku', '新宿'],
+  ['odakyu-odawara', 'tm-chiyoda', '代々木上原'],
+  ['keisei-oshiage', 'toei-asakusa', '押上'], ['tobu-isesaki', 'tm-hanzomon', '押上'],
+  ['jr-keihin-tohoku', 'jr-negishi', '横浜'], ['jr-chuo-rapid', 'jr-ome', '立川'],
+  ['sotetsu-main', 'jr-saikyo', '羽沢横浜国大'], ['sotetsu-shinyokohama', 'tokyu-shinyokohama', '新横浜'],
+  ['sotetsu-main', 'sotetsu-shinyokohama', '西谷'], ['sotetsu-shinyokohama', 'jr-saikyo', '羽沢横浜国大'],
+  ['jr-takasaki', 'jr-ueno-tokyo', '大宮'], ['jr-utsunomiya', 'jr-ueno-tokyo', '大宮'],
+  ['jr-ueno-tokyo', 'jr-tokaido', '横浜'], ['jr-ueno-tokyo', 'jr-tokaido', '大船'],
+  ['toei-asakusa', 'keikyu-main', '泉岳寺'], ['keikyu-main', 'keikyu-airport', '京急蒲田'],
+  ['jr-yokosuka', 'jr-sobu-rapid', '東京'], ['jr-joban-rapid', 'jr-ueno-tokyo', '上野'],
+  ['jr-sobu-rapid', 'jr-sobu-main', '千葉'], ['jr-sobu-rapid', 'jr-narita', '佐倉'],
+  ['jr-keiyo', 'jr-uchibo', '蘇我'], ['jr-keiyo', 'jr-sotobo', '蘇我'],
+  ['jr-sobu-main', 'jr-narita', '佐倉'], ['jr-narita', 'jr-narita-abiko', '成田'],
+  ['jr-narita', 'jr-narita-airport', '成田'], ['jr-narita', 'jr-kashima', '香取'],
+  ['jr-sotobo', 'jr-togane', '大網'], ['jr-sobu-main', 'jr-togane', '成東'],
+  ['tm-marunouchi', 'tm-marunouchi-branch', '中野坂上'],
+  ['tm-hanzomon', 'tobu-isesaki-oshiage', '押上'], ['tobu-isesaki-oshiage', 'tobu-isesaki', '曳舟'],
+  ['toei-oedo', 'toei-oedo-branch', '新宿'],
+];
+const throughSetOf = list => new Set(list.flatMap(([a, b, st]) =>
+  [`${norm(st)}|${a}|${b}`, `${norm(st)}|${b}|${a}`]));
+const THROUGH_SET = throughSetOf(THROUGH_BOUNDARIES);
 const distKm = (a, b) => { const R = 6371, p = Math.PI / 180, h = Math.sin((b[0]-a[0])*p/2)**2 + Math.cos(a[0]*p)*Math.cos(b[0]*p)*Math.sin((b[1]-a[1])*p/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
 
 // ODPTの京葉線 stationOrder は支線の西船橋を本線(市川塩浜〜二俣新町〜南船橋)に挟み込んだ
@@ -154,80 +196,174 @@ export function indexNet(net, walking = null) {
       addWalk(a, b, v); addWalk(b, a, v);
     }
   }
-  return { net, lines, st, coords, rawCoords, sameName, walk, names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
+  // 探索用の隣接表を事前計算する(search のたびに駅名正規化・座標距離・
+  // 直通判定を繰り返さないため)。エッジの並び順は従来の探索順
+  // (隣駅→同一駅乗換え→徒歩連絡)と一致させ、結果が変わらないようにする。
+  const loops = new Set(net.loops || []);
+  const occs = [];
+  for (const [k, occ] of st) for (const o of occ) { o.k = k; o.id = occs.length; occs.push(o); }
+  for (const o of occs) {
+    const list = lines[o.line], w = stopWeight(o.line);
+    o.neighbors = [];
+    for (const dir of [-1, 1]) {
+      let j = o.i + dir;
+      if (loops.has(o.line)) j = (j + list.length) % list.length;
+      else if (j < 0 || j >= list.length) continue;
+      const nk = norm(list[j]); if (!nk) continue;
+      const t = st.get(nk)?.find(x => x.line === o.line);
+      if (t && t !== o) o.neighbors.push([t, w]);
+    }
+    // 同一駅での路線変更: [相手occ, 種別, 上乗せ] 種別 0=乗換え 1=直通境界
+    // 2=同名別駅間の徒歩(上乗せ=徒歩分/2.2)。座標ガードで弾く組は入れない。
+    o.transfers = [];
+    for (const x of st.get(o.k)) {
+      if (x.line === o.line) continue;
+      if (x.g !== o.g) {
+        const sw = SAME_NAME_WALKS[o.k];
+        if (sw) o.transfers.push([x, 2, sw[0] / 2.2]);
+        continue;
+      }
+      const ca = rawCoords.get(o.raw), cb = rawCoords.get(x.raw);
+      if (ca && cb && distKm(ca, cb) > 2) continue;
+      // 京葉線本線⇔支線の乗換え(市川塩浜等)は候補として出すが、武蔵野線直通や
+      // 南船橋での武蔵野線乗換えより優先しないよう、探索コストに上乗せする。
+      const keiyo = (o.line === 'jr-keiyo' && x.line === 'jr-keiyo-nishifuna')
+        || (o.line === 'jr-keiyo-nishifuna' && x.line === 'jr-keiyo') ? 4 : 0;
+      o.transfers.push([x, THROUGH_SET.has(`${o.k}|${o.line}|${x.line}`) ? 1 : 0, keiyo]);
+    }
+    // 徒歩連絡: [相手occ, 徒歩分/2.2]。同名別駅(霞ヶ関=東武と霞ケ関=メトロ等)は
+    // 徒歩連絡ペアの駅名が正規化で衝突し、遠く離れた同名駅へワープしてしまうため、
+    // 両端の実座標が離れていれば使わない。
+    o.walks = [];
+    for (const wlk of walk.get(o.k) || [])
+      for (const x of st.get(wlk.to) || []) {
+        const wa = rawCoords.get(o.raw), wb = rawCoords.get(x.raw);
+        if (wa && wb && distKm(wa, wb) > 2.5) continue;
+        o.walks.push([x, (wlk.mins ?? 4) / 2.2]);
+      }
+  }
+  return { net, lines, st, coords, rawCoords, sameName, walk, occs,
+    names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
 }
 
-export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {}, transfer = TRANSFER } = {}) {
+// through: 直通境界リスト(省略時は THROUGH_BOUNDARIES。app.js の THROUGH を
+// そのまま渡してもよい。4要素目の deny 正規表現は探索では使わない)。
+// throughCost: 直通境界1回の探索コスト(乗換罰 transfer の代わり)。
+export function search(ix, fromRaw, toRaw, { avoid = new Set(), penalty = {}, transfer = TRANSFER,
+  through = null, throughCost = 0.5 } = {}) {
   const F = parseSpec(fromRaw), T = parseSpec(toRaw), from = F.name, to = T.name;
   if (!ix.st.has(from) || !ix.st.has(to)) return null;
   // 同じ駅名でも同名別駅同士(小川町(都営)->小川町(東武))は経路検索できる。同一駅なら null。
   if (from === to && (!F.lines || !T.lines || [...F.lines].some(l => T.lines.has(l)))) return null;
-  const loops = new Set(ix.net.loops || []);
-  const key = (k, line) => `${k}|${line}`;
-  const dist = new Map(), prev = new Map(), open = [];
-  const push = (k, line, d, p) => { const id = key(k, line); if (d < (dist.get(id) ?? Infinity)) { dist.set(id, d); prev.set(id, p); open.push([d, k, line]); } };
-  for (const { line } of ix.st.get(from)) if (!avoid.has(line) && (!F.lines || F.lines.has(line))) push(from, line, penalty[line] || 0, null);
-  const seen = new Set();
-  while (open.length) {
-    let mi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[mi][0]) mi = i;
-    const [d, k, line] = open.splice(mi, 1)[0], id = key(k, line);
-    if (seen.has(id)) continue; seen.add(id);
-    if (k === to && (!T.lines || T.lines.has(line)) && !(from === to && prev.get(id) == null)) return build(ix, prev, id);
-    const list = ix.lines[line], here = ix.st.get(k).find(x => x.line === line); if (!here) continue;
-    for (const dir of [-1, 1]) {
-      let j = here.i + dir; if (loops.has(line)) j = (j + list.length) % list.length; else if (j < 0 || j >= list.length) continue;
-      const nk = norm(list[j]); if (nk) push(nk, line, d + stopWeight(line), id);
+  // 直通境界リストを差し替えた場合だけ、その場で判定し直す(通常は隣接表の種別を使う)
+  const throughSet = through ? throughSetOf(through) : null;
+  const n = ix.occs.length;
+  const dist = new Float64Array(n).fill(Infinity);
+  const prev = new Int32Array(n).fill(-1);
+  const seen = new Uint8Array(n);
+  // 二分ヒープ(jrfare.js shortestFrom と同方式)。同コストでは挿入順(seq)を
+  // タイブレークにして、従来の線形走査(先頭の最小値を取る)と取り出し順を
+  // 完全に一致させる(高速化で結果が変わらないことの担保)。
+  let cap = 4096, hlen = 0, seq = 0;
+  let hd = new Float64Array(cap), hseq = new Int32Array(cap), hocc = new Int32Array(cap);
+  const heapPush = (d, id) => {
+    if (hlen === cap) { cap *= 2;
+      const nd = new Float64Array(cap); nd.set(hd); hd = nd;
+      const ns = new Int32Array(cap); ns.set(hseq); hseq = ns;
+      const no = new Int32Array(cap); no.set(hocc); hocc = no; }
+    let i = hlen++; hd[i] = d; hseq[i] = seq++; hocc[i] = id;
+    while (i > 0) { const par = (i - 1) >> 1;
+      if (hd[i] > hd[par] || (hd[i] === hd[par] && hseq[i] > hseq[par])) break;
+      let t = hd[i]; hd[i] = hd[par]; hd[par] = t;
+      t = hseq[i]; hseq[i] = hseq[par]; hseq[par] = t;
+      t = hocc[i]; hocc[i] = hocc[par]; hocc[par] = t;
+      i = par; }
+  };
+  const push = (o, d, p) => { if (d < dist[o.id]) { dist[o.id] = d; prev[o.id] = p; heapPush(d, o.id); } };
+  for (const o of ix.st.get(from))
+    if (!avoid.has(o.line) && (!F.lines || F.lines.has(o.line))) push(o, penalty[o.line] || 0, -1);
+  while (hlen) {
+    // heapPop: 先頭を取り出し、末尾を先頭へ移して沈める
+    const d = hd[0], id = hocc[0];
+    hlen--;
+    if (hlen) { hd[0] = hd[hlen]; hseq[0] = hseq[hlen]; hocc[0] = hocc[hlen];
+      let i = 0;
+      for (;;) { let m = i;
+        const l = 2 * i + 1, r = l + 1;
+        if (l < hlen && (hd[l] < hd[m] || (hd[l] === hd[m] && hseq[l] < hseq[m]))) m = l;
+        if (r < hlen && (hd[r] < hd[m] || (hd[r] === hd[m] && hseq[r] < hseq[m]))) m = r;
+        if (m === i) break;
+        let t = hd[i]; hd[i] = hd[m]; hd[m] = t;
+        t = hseq[i]; hseq[i] = hseq[m]; hseq[m] = t;
+        t = hocc[i]; hocc[i] = hocc[m]; hocc[m] = t;
+        i = m; } }
+    if (seen[id]) continue; seen[id] = 1;
+    const here = ix.occs[id];
+    if (here.k === to && (!T.lines || T.lines.has(here.line))
+      && !(from === to && prev[id] < 0)) return build(ix, prev, id);
+    for (const [t, w] of here.neighbors) push(t, d + w, id);
+    for (const [x, kind, extra] of here.transfers) {
+      if (avoid.has(x.line)) continue;
+      // 直通境界(半蔵門線⇔東武の押上・曳舟など)は乗り換えではないので
+      // 乗換罰を付けず throughCost だけ数える。同名別駅間の徒歩(kind=2)は
+      // 乗換罰+徒歩分の重さ。
+      const isThrough = throughSet ? throughSet.has(`${here.k}|${here.line}|${x.line}`) : kind === 1;
+      const base = kind === 2 ? transfer + extra : isThrough ? throughCost : transfer;
+      push(x, d + base + (kind === 2 ? 0 : extra) + (penalty[x.line] || 0), id);
     }
-    for (const o of ix.st.get(k)) { if (o.line === line || avoid.has(o.line)) continue;
-      if (o.g !== here.g) continue;   // 同名別駅(小川町など)では乗り換えられない
-      // 京葉線本線⇔支線の乗換え(市川塩浜等)は候補として出すが、武蔵野線直通や
-      // 南船橋での武蔵野線乗換えより優先しないよう、探索コストに上乗せする。
-      const keiyoBranch = (line === 'jr-keiyo' && o.line === 'jr-keiyo-nishifuna') || (line === 'jr-keiyo-nishifuna' && o.line === 'jr-keiyo') ? 4 : 0;
-      const ca = ix.rawCoords?.get(here.raw), cb = ix.rawCoords?.get(o.raw); if (ca && cb && distKm(ca, cb) > 2) continue; push(k, o.line, d + transfer + keiyoBranch + (penalty[o.line] || 0), id); }
     // 徒歩連絡(北朝霞⇔朝霞台や近接駅): 駅名が違う乗換駅へ、乗換え+徒歩分の重さで移る。
     // 徒歩時間は Valhalla 事前計算(walking.json)があれば実測、無ければ約4分と推定する。
-    for (const w of ix.walk?.get(k) || [])
-      for (const o of ix.st.get(w.to) || []) { if (avoid.has(o.line)) continue;
-        // 同名別駅(霞ヶ関=東武と霞ケ関=メトロ等)は徒歩連絡ペアの駅名が正規化で
-        // 衝突し、遠く離れた同名駅へワープしてしまう。両端の実座標が離れていれば使わない。
-        const wa = ix.rawCoords?.get(here.raw), wb = ix.rawCoords?.get(o.raw);
-        if (wa && wb && distKm(wa, wb) > 2.5) continue;
-        push(w.to, o.line, d + transfer + (w.mins ?? 4) / 2.2 + (penalty[o.line] || 0), id); }
+    for (const [x, w] of here.walks) {
+      if (avoid.has(x.line)) continue;
+      push(x, d + transfer + w + (penalty[x.line] || 0), id);
+    }
   }
   return null;
 }
 function build(ix, prev, end) {
-  const path = []; for (let id = end; id; id = prev.get(id)) path.push(id); path.reverse();
+  const path = []; for (let id = end; id >= 0; id = prev[id]) path.push(ix.occs[id]); path.reverse();
   const segs = [];
-  const rawOf = (k, line) => ix.st.get(k)?.find(x => x.line === line)?.raw || k;
-  for (const id of path) {
-    const [k, line] = id.split('|'), last = segs.at(-1), raw = rawOf(k, line);
-    if (last && last.line === line) { if (last.stations.at(-1) !== raw) last.stations.push(raw); }
-    else segs.push({ line, stations: [raw] });
+  for (const o of path) {
+    const last = segs.at(-1);
+    if (last && last.line === o.line) { if (last.stations.at(-1) !== o.raw) last.stations.push(o.raw); }
+    else segs.push({ line: o.line, stations: [o.raw] });
   }
   const out = segs.map(s => ({ line: s.line, from: s.stations[0], to: s.stations.at(-1), stops: s.stations.length - 1, stations: s.stations })).filter(s => s.stops > 0);
   // 徒歩連絡を区間に紐付ける: 各区間の walkBefore(乗る前の徒歩)と、最後の walkAfter。
   // 経路の節目(駅名が変わる遷移)が徒歩。時間・距離は walking.json の実測、無ければ null(推定扱い)。
   const walkInfo = (a, b) => {
+    // 同名別駅間の徒歩(浅草TX⇔浅草・町田)は駅名が同じため SAME_NAME_WALKS から引く
+    if (norm(a) === norm(b) && SAME_NAME_WALKS[norm(a)]) {
+      const [mins, meters] = SAME_NAME_WALKS[norm(a)];
+      return { from: a, to: b, mins, meters, wcMins: Math.max(mins, Math.round(meters / 48)) };
+    }
     const w = (ix.walk?.get(norm(a)) || []).find(x => x.to === norm(b));
     return { from: a, to: b, mins: w?.mins ?? null, meters: w?.meters ?? null, wcMins: w?.wcMins ?? null };
+  };
+  // 区間の節目が徒歩かどうか: 駅名が変わる場合と、同名別駅のグループを
+  // またぐ場合(浅草TX→浅草など。駅名だけでは判別できないので路線のグループで見る)
+  const groupOf = (k, line) => ix.st.get(norm(k))?.find(x => x.line === line)?.g;
+  const isWalkBoundary = (prevSeg, seg) => {
+    const a = prevSeg.stations.at(-1), b = seg.stations[0];
+    if (norm(a) !== norm(b)) return true;
+    return !!SAME_NAME_WALKS[norm(a)] && groupOf(a, prevSeg.line) !== groupOf(b, seg.line);
   };
   let segIdx = -1;
   for (let i = 0; i < segs.length; i++) {
     const isRide = segs[i].stations.length > 1;
-    if (i && norm(segs[i - 1].stations.at(-1)) !== norm(segs[i].stations[0])) {
+    if (i && isWalkBoundary(segs[i - 1], segs[i])) {
       const w = walkInfo(segs[i - 1].stations.at(-1), segs[i].stations[0]);
       if (isRide) out[segIdx + 1].walkBefore = w;
     }
     if (isRide) segIdx++;
   }
   const lastSeg = segs.at(-1);
-  // 徒歩だけの経路(幕張本郷->京成幕張本郷など)は乗車区間が無いので、徒歩区間そのものを返す
-  const walkOnly = !out.length && segs.length > 1
-    && norm(segs[0].stations[0]) !== norm(lastSeg.stations[0])
+  // 徒歩だけの経路(幕張本郷->京成幕張本郷、浅草TX->浅草など)は乗車区間が
+  // 無いので、徒歩区間そのものを返す
+  const walkOnly = !out.length && segs.length > 1 && isWalkBoundary(segs[0], lastSeg)
     ? walkInfo(segs[0].stations[0], lastSeg.stations[0]) : null;
   const walkAfter = walkOnly || (lastSeg && lastSeg.stations.length === 1 && out.length
-    && norm(out.at(-1).to) !== norm(lastSeg.stations[0])
+    && isWalkBoundary({ line: out.at(-1).line, stations: [out.at(-1).to] }, lastSeg)
     ? walkInfo(out.at(-1).to, lastSeg.stations[0]) : null);
   const walks = [...out.map(x => x.walkBefore).filter(Boolean), ...(walkAfter ? [walkAfter] : [])];
   return { segs: out, stops: out.reduce((a, s) => a + s.stops, 0), transfers: Math.max(0, out.length - 1),
