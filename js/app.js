@@ -3145,12 +3145,12 @@ const THROUGH = [
   ['keisei-oshiage', 'toei-asakusa', '押上'], ['tobu-isesaki', 'tm-hanzomon', '押上'],
   ['jr-keihin-tohoku', 'jr-negishi', '横浜'], ['jr-chuo-rapid', 'jr-ome', '立川'],
   ['sotetsu-main', 'jr-saikyo', '羽沢横浜国大'], ['sotetsu-shinyokohama', 'tokyu-shinyokohama', '新横浜'],
-  // 相鉄・JR直通(西谷・羽沢横浜国大)と上野東京ライン(大宮・上野・横浜/大船で系統名が変わる)
+  // 相鉄・JR直通(西谷・羽沢横浜国大)。上野東京ラインは東京で高崎線・宇都宮線と
+  // 東海道線が直通する形で表す(仮想路線 jr-ueno-tokyo は使わない)
   ['sotetsu-main', 'sotetsu-shinyokohama', '西谷'], ['sotetsu-shinyokohama', 'jr-saikyo', '羽沢横浜国大'],
-  ['jr-takasaki', 'jr-ueno-tokyo', '大宮'], ['jr-utsunomiya', 'jr-ueno-tokyo', '大宮'],
-  ['jr-ueno-tokyo', 'jr-tokaido', '横浜'], ['jr-ueno-tokyo', 'jr-tokaido', '大船'],
+  ['jr-takasaki', 'jr-tokaido', '東京'], ['jr-utsunomiya', 'jr-tokaido', '東京'],
   ['toei-asakusa', 'keikyu-main', '泉岳寺'], ['keikyu-main', 'keikyu-airport', '京急蒲田'],
-  ['jr-yokosuka', 'jr-sobu-rapid', '東京'], ['jr-joban-rapid', 'jr-ueno-tokyo', '上野'],
+  ['jr-yokosuka', 'jr-sobu-rapid', '東京'],
   // 千葉方面: 総武快速⇔総武本線・成田線、京葉線⇔内房/外房、成田線支線・鹿島線・東金線
   ['jr-sobu-rapid', 'jr-sobu-main', '千葉'], ['jr-sobu-rapid', 'jr-narita', '佐倉'],
   ['jr-keiyo', 'jr-uchibo', '蘇我'], ['jr-keiyo', 'jr-sotobo', '蘇我'],
@@ -3342,15 +3342,21 @@ function depPlan(r, t0, label = '', baseIfNone = undefined, dir = 'fwd', arrLimi
       if (hasTtData(r)) return { t0: null, kind: 'ended', label: u('ended'), note: u('arrNoTrain'), specT0: t0 };
       return { t0: null, kind: 'none', label: u('noDepData'), specT0: t0 };
     }
-    const nx = nextTrainList(r, t0);
+    // 最初に改札外徒歩がある経路は、徒歩の後に乗れる列車を選ぶ。従来は
+    // 指定時刻以降の列車から徒歩分を引いて出発時刻にしていたため、12:00指定で
+    // 11:55発のような過去の出発時刻が出ていた(Claudeレビュー2027-01-01)。
+    const firstWalk = r.segs[0]?.walkBefore ? walkMinsFor(r.segs[0].walkBefore) : 0;
+    const nx = nextTrainList(r, t0 + firstWalk);
     if (nx?.list.length)
-      return withConn(r, { kind: 'spec', label: label || u('specNext'), wait: nx.list[0][0] - t0, specT0: t0 }, nx.list[0][0]);
+      return withConn(r, { kind: 'spec', label: label || u('specNext'), wait: nx.list[0][0] - firstWalk - t0, specT0: t0 }, nx.list[0][0]);
     if (hasTtData(r)) return { t0: null, kind: 'ended', label: u('ended'), note: u('endedNote'), specT0: t0 };
     return { t0: null, kind: 'none', label: u('noDepData'), specT0: t0 };
   }
   const base = baseIfNone !== undefined ? baseIfNone : nowMinJst();
-  const nx = nextTrainList(r, base);
-  if (nx?.list.length) return withConn(r, { kind: 'next', label: u('nextTrain'), wait: nx.list[0][0] - base }, nx.list[0][0]);
+  // 上と同じく、最初の徒歩の後に乗れる列車を選ぶ(出発時刻が現在より前にならない)
+  const firstWalk = r.segs[0]?.walkBefore ? walkMinsFor(r.segs[0].walkBefore) : 0;
+  const nx = nextTrainList(r, base + firstWalk);
+  if (nx?.list.length) return withConn(r, { kind: 'next', label: u('nextTrain'), wait: nx.list[0][0] - firstWalk - base }, nx.list[0][0]);
   if (baseIfNone !== undefined) {
     // 経由2区間目: 時刻表があるのに列車が無ければ運行終了の可能性を明示する。
     // 時刻表データ自体が無い場合だけ、従来どおり滞在後の目安時刻を出す。
