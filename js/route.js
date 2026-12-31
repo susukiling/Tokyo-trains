@@ -190,3 +190,34 @@ function build(ix, prev, end) {
     walkMins: walks.reduce((a, w) => a + (w.mins ?? 4), 0),
     walkMeters: walks.reduce((a, w) => a + (w.meters ?? 300), 0) };
 }
+
+// 候補経路の連続性検査: 始点・終点が合っているか、区間と区間の間が
+// 同じ駅か徒歩連絡(walkBefore)でつながっているかを見る。
+// 変種生成で徒歩連絡が落ちると「京王八王子→八王子」のように徒歩なしで
+// 駅間を飛ぶ候補が生まれるため、候補に入れる前にこれで弾く。
+export function routeContinuity(r, fromRaw, toRaw) {
+  const problems = [];
+  if (!r || (!r.segs?.length && !r.walkAfter)) return { ok: false, problems: ['区間が無い'] };
+  const from = norm(fromRaw), to = norm(toRaw);
+  const start = r.segs[0]?.walkBefore?.from || r.segs[0]?.from || r.walkAfter?.from;
+  const end = r.walkAfter?.to || r.segs.at(-1)?.to;
+  if (norm(start) !== from) problems.push(`始点が ${start} で ${from} と違う`);
+  if (norm(end) !== to) problems.push(`終点が ${end} で ${to} と違う`);
+  r.segs.forEach((sg, i) => {
+    if (!sg.stations?.length || norm(sg.stations[0]) !== norm(sg.from) || norm(sg.stations.at(-1)) !== norm(sg.to))
+      problems.push(`区間${i + 1}(${sg.line})の駅並びと発着が食い違う`);
+    if (!(sg.stops > 0)) problems.push(`区間${i + 1}(${sg.line})の停車駅数が0`);
+    const wb = sg.walkBefore;
+    if (wb && norm(wb.to) !== norm(sg.from)) problems.push(`区間${i + 1}の徒歩連絡の到着 ${wb.to} が乗車駅 ${sg.from} と違う`);
+    if (i) {
+      const prev = r.segs[i - 1];
+      if (norm(prev.to) !== norm(sg.from)) {
+        if (!wb) problems.push(`${prev.to}→${sg.from} が徒歩連絡なしで飛んでいる`);
+        else if (norm(wb.from) !== norm(prev.to)) problems.push(`徒歩連絡の出発 ${wb.from} が前区間の到着 ${prev.to} と違う`);
+      }
+    }
+  });
+  if (r.walkAfter && r.segs.length && norm(r.walkAfter.from) !== norm(r.segs.at(-1).to))
+    problems.push(`最後の徒歩連絡の出発 ${r.walkAfter.from} が最終区間の到着 ${r.segs.at(-1).to} と違う`);
+  return { ok: problems.length === 0, problems };
+}
