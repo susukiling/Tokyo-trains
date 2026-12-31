@@ -92,10 +92,11 @@ export const THROUGH_BOUNDARIES = [
   ['jr-keihin-tohoku', 'jr-negishi', '横浜'], ['jr-chuo-rapid', 'jr-ome', '立川'],
   ['sotetsu-main', 'jr-saikyo', '羽沢横浜国大'], ['sotetsu-shinyokohama', 'tokyu-shinyokohama', '新横浜'],
   ['sotetsu-main', 'sotetsu-shinyokohama', '西谷'], ['sotetsu-shinyokohama', 'jr-saikyo', '羽沢横浜国大'],
-  ['jr-takasaki', 'jr-ueno-tokyo', '大宮'], ['jr-utsunomiya', 'jr-ueno-tokyo', '大宮'],
-  ['jr-ueno-tokyo', 'jr-tokaido', '横浜'], ['jr-ueno-tokyo', 'jr-tokaido', '大船'],
+  // 上野東京ライン: 東京で高崎線・宇都宮線と東海道線が直通する(仮想路線は作らない。
+  // 所要時間・運休・時刻表の紐付けが無い仮想路線は東京→横浜16分のような誤案内を生んだ)
+  ['jr-takasaki', 'jr-tokaido', '東京'], ['jr-utsunomiya', 'jr-tokaido', '東京'],
   ['toei-asakusa', 'keikyu-main', '泉岳寺'], ['keikyu-main', 'keikyu-airport', '京急蒲田'],
-  ['jr-yokosuka', 'jr-sobu-rapid', '東京'], ['jr-joban-rapid', 'jr-ueno-tokyo', '上野'],
+  ['jr-yokosuka', 'jr-sobu-rapid', '東京'],
   ['jr-sobu-rapid', 'jr-sobu-main', '千葉'], ['jr-sobu-rapid', 'jr-narita', '佐倉'],
   ['jr-keiyo', 'jr-uchibo', '蘇我'], ['jr-keiyo', 'jr-sotobo', '蘇我'],
   ['jr-sobu-main', 'jr-narita', '佐倉'], ['jr-narita', 'jr-narita-abiko', '成田'],
@@ -169,14 +170,13 @@ export function fixBranchLines(linesIn) {
   if (!lines['tokyo-mono'])
     lines['tokyo-mono'] = ['浜松町', '天王洲アイル', '大井競馬場前', '流通センター', '昭和島',
       '整備場', '天空橋', '羽田空港第３ターミナル', '新整備場', '羽田空港第１・第２ターミナル'];
-  // 上野東京ライン: 宇都宮線・高崎線⇔東海道線の直通系統。路線データには
-  // 上野–東京の区間しか無く(または路線自体が無く)、直通が東京での乗換え扱いになる。
-  // 普通列車の停車駅(大宮〜大船)を系統として足す。常磐線直通は品川までで、
-  // jr-joban-rapid が既に品川まで持っているため境界は上野で扱う。
-  const uenoTokyo = lines['jr-ueno-tokyo'];
-  if (!Array.isArray(uenoTokyo) || uenoTokyo.length < 3)
-    lines['jr-ueno-tokyo'] = ['大宮', 'さいたま新都心', '浦和', '赤羽', '尾久', '上野', '東京',
-      '新橋', '品川', '川崎', '横浜', '戸塚', '大船'];
+  // 上野東京ラインの仮想路線は作らない(Claudeレビュー2027-01-01)。
+  // 区間所要時間・運休情報・時刻表の紐付けが無いため、東京→横浜16分
+  // (東海道線は24分)や、高崎線・宇都宮線・東海道線の運休時に無警告で
+  // 1位になる誤案内を生んだ。直通は東京での直通境界(THROUGH_BOUNDARIES)で
+  // 表現し、所要時間・運休判定は実路線(高崎線・宇都宮線・東海道線)で行う。
+  // データ側に上野–東京だけの jr-ueno-tokyo が来ても経路探索には使わない。
+  delete lines['jr-ueno-tokyo'];
   // 相鉄・JR直通: 埼京線の並びが大崎始まりで、羽沢横浜国大が相鉄側にしか無いため
   // 二俣川→新宿が横浜経由になる。直通区間(羽沢横浜国大–武蔵小杉–西大井)を
   // 埼京線の南側に延ばす(新川崎・鶴見はホームが無く通過)。

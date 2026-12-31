@@ -73,7 +73,10 @@ try {
       ['浜松町', '羽田空港第１・第２ターミナル', r => !!r && r.segs.length === 1 && r.segs[0].line === 'tokyo-mono'],
       ['浜松町', '羽田空港第３ターミナル', r => !!r && r.segs[0].line === 'tokyo-mono'],
       ['二俣川', '新宿', r => !!r && r.segs.some(x => x.line === 'jr-saikyo' && x.from === '羽沢横浜国大')],
-      ['大宮', '横浜', r => !!r && r.segs.length === 1 && r.segs[0].line === 'jr-ueno-tokyo'],
+      // 上野東京ラインは仮想路線を作らず、高崎線→(東京直通)→東海道線で表す
+    ['大宮', '横浜', r => !!r && !r.segs.some(x => x.line === 'jr-ueno-tokyo')
+      && r.segs.some(x => x.line === 'jr-tokaido')],
+    ['東京', '横浜', r => !!r && !r.segs.some(x => x.line === 'jr-ueno-tokyo')],
     ];
     for (const [a, b, ok] of p2b) { const r = route.search(ix, a, b, { transfer: 6 }); report(ok(r), `P2残り ${a}→${b}`, segStr(r)); }
     // Claude P8: 同名別駅(TX浅草・町田)は徒歩連絡なしでワープしない
@@ -295,7 +298,7 @@ for (const [a, b] of [['渋谷', '品川'], ['品川', '渋谷']]) {
 }
 // P2残り: 実UIでモノレール・相鉄直通・上野東京ラインが出るか
 for (const [a, b, needle] of [['浜松町', '羽田空港第１・第２ターミナル', '東京モノレール'],
-  ['二俣川', '新宿', '羽沢横浜国大'], ['大宮', '横浜', '上野東京ライン']]) {
+  ['二俣川', '新宿', '羽沢横浜国大'], ['大宮', '横浜', '東海道線']]) {
   const { cards, errors } = await searchUI(a, b);
   console.log(`  ${a}→${b}: 候補${cards.length}件`);
   cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 130)}`));
