@@ -22,6 +22,31 @@ export const SAME_NAME_WALKS = { '浅草': [8, 600], '町田': [6, 490] };
 // 駅の指定は「駅名」か、同名別駅を区別する「駅名@路線ID,路線ID」(候補から選んだとき)。
 export const norm = s => String(s || '').normalize('NFKC').split('@')[0].replace(/[〈(（].*?[〉)）]/g, '').replace(/ヶ/g, 'ケ').replace(/駅$/, '').trim();
 const parseSpec = s => { const [name, lines] = String(s || '').split('@'); return { name: norm(name), lines: lines ? new Set(lines.split(',').filter(Boolean)) : null }; };
+// 時刻表の発時刻 m(0時台の終電は m<180 と符号化)を、base分(今日0:00からの分)から見た発生分に直す。
+// dir='fwd': base以降で最初の運行日の列車。深夜0-3時は同じ暦日の始発以降(次の運行日)と、
+// その夜の終電(翌0時台)も拾う。dir='back': base以前で最後の列車(到着指定の逆算用)。
+// c=その行のダイヤ区分。発生分の運行日の区分と合わない行は null。
+// (旧実装は深夜帯で m>=180 の列車しか次の運行日として拾わず、深夜1時検索で
+//  翌0:30発の終電を見落としていた。ChatGPTレビューP1-3)
+export const trainOcc = (m, base, c, calBase, calOther, dir = 'fwd') => {
+  let mm = m;
+  if (dir === 'back') { while (mm > base) mm -= 1440; while (mm <= base - 1440) mm += 1440; }
+  else { while (mm < base) mm += 1440; while (mm >= base + 1440) mm -= 1440; }
+  const op = Math.floor((mm - 180) / 1440), baseOp = Math.floor((base - 180) / 1440);
+  if (op === baseOp) return c === calBase ? mm : null;
+  if (dir === 'fwd' && op === baseOp + 1 && ((base % 1440) + 1440) % 1440 < 180)
+    return c === calOther ? mm : null; // 0-3時: 同じ暦日の始発以降とその夜の終電(次の運行日)
+  if (dir === 'back' && op === baseOp - 1) return c === calOther ? mm : null; // 前運行日の終電・深夜
+  return null;
+};
+// 時刻指定(HH:MM)の解釈。日付指定が無いため、現在時刻より大きく前(30分超)の
+// 指定は翌日と解釈する(例: 23時に01:00指定→翌01:00)。直前に過ぎた時刻は
+// 「今すぐ」の意図とみて当日のままにする。戻り値 {mins, nextDay}、未指定は null。
+export const specMin = (v, now) => {
+  if (!v) return null;
+  const mins = +v.slice(0, 2) * 60 + +v.slice(3, 5);
+  return mins < now - 30 ? { mins: mins + 1440, nextDay: true } : { mins, nextDay: false };
+};
 const TRANSFER = 6;   // 乗換え1回を、駅6つ分の重さとして扱う
 // 1駅の重さは路線で違う。地下鉄は駅間が短く1駅約2分、JR快速・中距離は駅間が長く
 // 1駅3分以上かかる。一律「1駅=1」だと、駅数の多い地下鉄が不利になり、
@@ -242,7 +267,14 @@ export function indexNet(net, walking = null) {
         o.walks.push([x, (wlk.mins ?? 4) / 2.2]);
       }
   }
-  return { net, lines, st, coords, rawCoords, sameName, walk, occs,
+  // 路線ごとの駅位置(正規化名 -> 位置の配列)。区間内部の隣接検証に使う。
+  const linePos = {};
+  for (const [line, list] of Object.entries(lines)) {
+    const m = new Map();
+    list.forEach((raw, i) => { const k = norm(raw); if (!m.has(k)) m.set(k, []); m.get(k).push(i); });
+    linePos[line] = m;
+  }
+  return { net, lines, st, coords, rawCoords, sameName, walk, occs, linePos, loops,
     names: [...names.keys()].sort((a, b) => a.localeCompare(b, 'ja')) };
 }
 
@@ -376,7 +408,10 @@ function build(ix, prev, end) {
 // 同じ駅か徒歩連絡(walkBefore)でつながっているかを見る。
 // 変種生成で徒歩連絡が落ちると「京王八王子→八王子」のように徒歩なしで
 // 駅間を飛ぶ候補が生まれるため、候補に入れる前にこれで弾く。
-export function routeContinuity(r, fromRaw, toRaw) {
+// ix(indexNetの結果)を渡すと区間内部の隣接も検証する: stations[i]と[i+1]が
+// 同じ路線の駅順で隣り合うか(環状線は末尾→先頭も隣接)。支線分割・直通境界は
+// 区間が分かれるため、区間内部だけ見れば正常な直通を誤除外しない。
+export function routeContinuity(r, fromRaw, toRaw, ix = null) {
   const problems = [];
   if (!r || (!r.segs?.length && !r.walkAfter)) return { ok: false, problems: ['区間が無い'] };
   const from = norm(fromRaw), to = norm(toRaw);
@@ -388,6 +423,16 @@ export function routeContinuity(r, fromRaw, toRaw) {
     if (!sg.stations?.length || norm(sg.stations[0]) !== norm(sg.from) || norm(sg.stations.at(-1)) !== norm(sg.to))
       problems.push(`区間${i + 1}(${sg.line})の駅並びと発着が食い違う`);
     if (!(sg.stops > 0)) problems.push(`区間${i + 1}(${sg.line})の停車駅数が0`);
+    if (ix?.linePos?.[sg.line] && sg.stations?.length > 1) {
+      const pos = ix.linePos[sg.line], len = ix.lines[sg.line].length, loop = ix.loops?.has(sg.line);
+      for (let k = 0; k + 1 < sg.stations.length; k++) {
+        const pa = pos.get(norm(sg.stations[k])), pb = pos.get(norm(sg.stations[k + 1]));
+        if (!pa || !pb) { problems.push(`区間${i + 1}(${sg.line})の駅 ${!pa ? sg.stations[k] : sg.stations[k + 1]} が駅順に無い`); break; }
+        const adj = pa.some(a => pb.some(b => Math.abs(a - b) === 1
+          || (loop && ((a === 0 && b === len - 1) || (b === 0 && a === len - 1)))));
+        if (!adj) { problems.push(`区間${i + 1}(${sg.line})の ${sg.stations[k]}→${sg.stations[k + 1]} が隣接していない`); break; }
+      }
+    }
     const wb = sg.walkBefore;
     if (wb && norm(wb.to) !== norm(sg.from)) problems.push(`区間${i + 1}の徒歩連絡の到着 ${wb.to} が乗車駅 ${sg.from} と違う`);
     if (i) {
