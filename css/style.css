@@ -1,4 +1,4 @@
-/* Material 3 のトークン + iOS(Liquid Glass)の質感。オーロラはホーム画面のみ。 */
+/* Material 3 のトークン + iOS(Liquid Glass)の質感。全ページ共通で深い紺の背景(旧ホーム背景)。 */
 :root {
   color-scheme: light dark;
   --p:#00696b; --on-p:#fff; --pc:#9cf1f2; --on-pc:#002020;
@@ -40,9 +40,27 @@
   color-scheme: dark;
 }
 :root[data-theme="light"] { color-scheme: light; }
+/* 全ページをホームと同じ深い紺背景に統一する(テーマ設定によらず。ホームが元々そうだった)。
+   面は半透明のガラス、文字は白系、状態色・バッジ色は紺の上で読める明るい値に寄せる。
+   駅表示の白い案内板(.board/.pnl)は表示板そのものなので従来どおり明るい面のまま。 */
+body {
+  color-scheme: dark;
+  --p:#4fd8da; --on-p:#003737; --pc:#1d4e63; --on-pc:#e6f6ff;
+  --sc:#1d4e63; --on-sc:#e6f6ff;
+  --s:#0a1f33; --sc-low:rgba(255,255,255,.08); --sc-mid:rgba(255,255,255,.13); --sc-high:rgba(255,255,255,.18);
+  --on-s:#fff; --on-sv:rgba(214,236,248,.78); --ol:rgba(214,236,248,.55); --olv:rgba(255,255,255,.18);
+  --err:#ffb4ab; --warn:#ffb95c; --ok:#6fdc8c; --info:#a9c7ff;
+  --delay:#ffb95c; --susp:#ff8a80; --partial:#ffab7a; --through:#7cc4e8; --resumed:#ffb74d; --other:#9db9e8; --unk:#b8c4c4;
+  --glass:rgba(255,255,255,.09); --glass-b:rgba(255,255,255,.2);
+  --src-est-fg:#ffd180; --src-est-bg:rgba(255,167,38,.22); --src-est-bd:rgba(255,183,77,.8);
+  --src-vol-fg:#d7c4ff; --src-vol-bg:rgba(149,117,205,.3); --src-vol-bd:rgba(186,156,255,.8);
+  --src-thr-fg:#a8d8ff; --src-thr-bg:rgba(66,165,245,.26); --src-thr-bd:rgba(130,200,255,.8);
+  --primary:#4fd8da; --outline:rgba(214,236,248,.6); --accent:#2b7fff; --line:rgba(255,255,255,.35);
+}
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
-body { font-family: var(--font); background: var(--s); color: var(--on-s); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+body { font-family: var(--font); background: var(--aurora-base, #061626); color: var(--on-s); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: #8fc1ff; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
 button:active:not(:disabled) { transform: scale(.97); }
 h1,h2,h3,h4,p { margin: 0; }
@@ -93,22 +111,24 @@ h1,h2,h3,h4,p { margin: 0; }
 .pill i { font-style: normal; font-weight: 900; }
 .s-normal { --k: var(--ok); } .s-delay { --k: var(--warn); } .s-partial { --k: var(--partial); } .s-suspended { --k: var(--err); }
 .s-through { --k: var(--through); } .s-resumed { --k: var(--resumed); } .s-other { --k: var(--other); } .s-unknown { --k: var(--unk); }
-.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: 20px; font-weight: 700; font-size: 14px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: 20px; font-weight: 700; font-size: 14px; border: 1px solid transparent; }
 .btn.filled { background: var(--p); color: var(--on-p); } .btn.tonal { background: var(--sc); color: var(--on-sc); }
+.btn:not(.filled):not(.tonal) { border-color: var(--olv); background: rgba(255,255,255,.06); color: var(--on-s); }
 .btn .ic { width: 18px; height: 18px; }
 .heart { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--ol); }
 .heart .ic { width: 22px; height: 22px; fill: currentColor; opacity: .45; transition: transform .35s var(--spring), opacity .2s; }
-.heart.on { color: #e0245e; } .heart.on .ic { opacity: 1; transform: scale(1.1); }
+.heart.on { color: #ff6b9a; } .heart.on .ic { opacity: 1; transform: scale(1.1); }
 .warn { color: var(--warn); font-weight: 700; }
 .v-home .warn { color: var(--warn); }
 .toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .is-desktop .toolbar { flex-direction: row; justify-content: space-between; align-items: center; }
 .search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 22px; background: var(--sc-high); }
 .search input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: inherit; }
+.search input::placeholder, .addlang input::placeholder, #myName::placeholder { color: var(--on-sv); }
 .empty, .hint { color: var(--on-sv); padding: 20px; text-align: center; list-style: none; }
 
 /* ---- 路線リスト(iOSのinset grouped風) ---- */
-.rows { list-style: none; margin: 0; padding: 0; background: var(--sc-low); border-radius: var(--r-xl); overflow: hidden; }
+.rows { list-style: none; margin: 0; padding: 0; background: var(--sc-low); border: 1px solid var(--olv); border-radius: var(--r-xl); overflow: hidden; }
 .row { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px 8px 12px 16px; cursor: pointer; transition: background .2s; }
 .row + .row::before { content: ''; position: absolute; top: 0; left: 28px; right: 0; height: 1px; background: var(--olv); opacity: .6; }
 .row:hover { background: var(--sc-mid); } .row.sel { background: var(--sc); }
@@ -157,7 +177,7 @@ h1,h2,h3,h4,p { margin: 0; }
 .zoomctl button { width: 40px; height: 40px; border-radius: 12px; background: var(--s); box-shadow: 0 1px 6px rgba(0,0,0,.25); display: grid; place-items: center; }
 .zoomctl svg { width: 20px; height: 20px; fill: currentColor; }
 
-/* ---- ホーム: 深い紺の背景(テーマによらず同じ。旧ヒーローカードの背景を画面全体へ) ---- */
+/* ---- 全ページ共通: 深い紺の背景(テーマによらず同じ。旧ヒーローカードの背景を画面全体へ) ---- */
 :root {
   --aurora-sky: radial-gradient(120% 90% at 50% 0%, #14334d 0%, #0a1f33 55%, #061626 100%);
   --aurora-base: #061626; --aurora-fg: #fff; --aurora-sub: rgba(214,236,248,.78);
@@ -166,7 +186,6 @@ h1,h2,h3,h4,p { margin: 0; }
   --aurora-a: #19e6a0; --aurora-b: #2a7bff; --aurora-c: #9a5cff; --aurora-d: #3ff0d8;
 }
 .v-home { color: var(--aurora-fg); }
-body[data-page="home"] { background: var(--aurora-base); }
 .is-desktop .v-home { padding: 0; position: relative; z-index: 1; }
 /* 深い紺のグラデーションを画面全体に敷く(駅の点は::after、路線カラーの曲線は.hero-lines) */
 .aurora { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; background: var(--aurora-sky); }
@@ -209,17 +228,17 @@ body[data-page="home"] { background: var(--aurora-base); }
   --src-vol-fg:#d7c4ff; --src-vol-bg:rgba(149,117,205,.3); --src-vol-bd:rgba(186,156,255,.8);
   --src-thr-fg:#a8d8ff; --src-thr-bg:rgba(66,165,245,.26); --src-thr-bd:rgba(130,200,255,.8); }
 .v-home .rtnext-chip { background: var(--aurora-soft); }
-.v-home .stsug small { color: var(--on-sv); } /* 候補ドロップダウンは白地なので通常色に戻す */
-/* ナビも紺背景に馴染ませる(ホームのみ) */
-body[data-page="home"] .nav.rail { background: rgba(6,22,38,.45); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
-body[data-page="home"] .nav.bar, body[data-page="home"] .nav.bar.glass { background: rgba(10,31,51,.78) !important; border-top-color: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
-body[data-page="home"] .nav .navitem { color: rgba(214,236,248,.78) !important; }
-body[data-page="home"] .nav .navitem svg { color: inherit !important; }
-body[data-page="home"] .nav .navitem.on { color: #0a1f33 !important; background: #fff !important; border-radius: 14px; }
-body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
+.v-home .stsug small { color: #5a6b72; } /* 候補ドロップダウンは白地なので濃い文字に戻す */
+/* ナビも紺背景に馴染ませる(全ページ) */
+body .nav.rail { background: rgba(6,22,38,.45); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+body .nav.bar, body .nav.bar.glass { background: rgba(10,31,51,.78) !important; border-top-color: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+body .nav .navitem { color: rgba(214,236,248,.78) !important; }
+body .nav .navitem svg { color: inherit !important; }
+body .nav .navitem.on { color: #0a1f33 !important; background: #fff !important; border-radius: 14px; }
+body .nav .navitem.on svg { color: #0a1f33 !important; }
 
 /* ---- 設定 ---- */
-.groupbox { background: var(--sc-low); border-radius: var(--r-xl); padding: 8px 16px; margin: 0 0 16px; max-width: 640px; }
+.groupbox { background: var(--sc-low); border: 1px solid var(--olv); border-radius: var(--r-xl); padding: 8px 16px; margin: 0 0 16px; max-width: 640px; }
 .gl { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; min-height: 52px; gap: 12px; } .gl.col { flex-direction: column; align-items: flex-start; justify-content: center; padding: 8px 0; }
 .groupbox .glass { background: none; border: 0; box-shadow: none; backdrop-filter: none; padding: 8px 0; }
 
@@ -428,7 +447,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .langlist .ln { flex: 1; font-size: 16px; } .langlist .ln small { display: inline; margin-left: 8px; font-size: 11px; }
 .ib { width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(128,128,128,.14); cursor: pointer; font-size: 13px; color: inherit; } .ib:disabled { opacity: .3; cursor: default; }
 
-.addlang { display: flex; gap: 8px; margin: 6px 0; } .addlang input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; font: inherit; }
+.addlang { display: flex; gap: 8px; margin: 6px 0; align-self: stretch; width: 100%; } .addlang .btn { flex: none; } .addlang input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; font: inherit; }
 
 /* ルート検索(Googleマップの経路案内風) */
 .rttabs { margin: 4px 0 12px; }
@@ -579,7 +598,8 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .newsl li{font-size:clamp(17px,2vw,32px)!important}.wkl li{font-size:min(5.6cqh,2.9cqw,34px)}
 .pnl.wx .wxt{font-size:min(7.4cqh,3.9cqw)}
 /* 天気ビュー(全画面以外) */
-.wxview{display:flex;flex-direction:column;gap:14px;padding:0 0 24px}.wxview .card{padding:14px;overflow-x:auto}.wxview h3{margin:0 0 8px;font-size:17px}
+.wxview{display:flex;flex-direction:column;gap:14px;padding:0 0 24px}.wxview .card{padding:14px;overflow-x:auto;background:var(--glass);border:1px solid var(--glass-b)}.wxview h3{margin:0 0 8px;font-size:17px}
+.wxview .hi{color:#ffb27a}.wxview .lo{color:#8fc1ff}.wxview .wxtbl tbody tr{border-top-color:rgba(255,255,255,.14)}.wxview .wkl li{background:rgba(255,255,255,.08)}
 .wxview .wxtbl{font-size:clamp(14px,2.2vw,22px)!important;min-width:520px}.wxview .wkt{font-size:clamp(12px,1.9vw,20px)!important;min-width:560px}
 .wxw ul{margin:0;padding-left:1.2em}.wxw li{margin:2px 0}.wxview .pbody{display:block}
 .wxview .wxtbl{min-width:0;font-size:clamp(11px,3.1vw,20px)!important}.wxview .wxtbl .wi{width:1.5em;height:1.5em}.wxview .wxtbl th,.wxview .wxtbl td{padding:.25em .1em}
@@ -609,7 +629,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .wkt .tb span { line-height: 1.05; padding: 0 .4em; }
 .board.fs .adstrip { height: 17vh; }
 
-.vitem { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.1); }
+.vitem { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.15); }
 .vitem b { flex: 1 1 100%; word-break: break-all; } .vitem small { flex: 1; } .vbadge { background: #fff3cd; color: #7a5b00; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
 .vrow { margin: 8px 0; } .vrow input { font: inherit; }
 .vlist { display: block !important; }
@@ -640,7 +660,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .rtv-line { padding: 7px 0 9px; }
 .rtv-line .linechip { justify-self: start; }
 .rtv-tag { font-size: 11.5px; font-weight: 800; color: var(--on-sv); border: 1.5px solid var(--olv); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
-.rtv-tag.goal-tag { color: #d32f2f; border-color: #d32f2f; }
+.rtv-tag.goal-tag { color: #ff8a80; border-color: #ff8a80; }
 .rtv-wait { font-size: 12.5px; font-weight: 800; color: var(--on-s); text-align: right; line-height: 1.35; }
 .rtv-mids > summary { list-style: none; cursor: pointer; min-height: 34px; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
 .rtv-mids > summary::-webkit-details-marker { display: none; }
@@ -664,7 +684,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .rtoptbtn { height: 44px; padding: 0 18px; border-radius: 12px; font-size: 14px; font-weight: 700; }
 .rttimemode { display: inline-flex; background: var(--sc-mid); border-radius: 999px; padding: 3px; }
 .rttimemode button { border: 0; background: transparent; color: var(--on-sv); font: inherit; font-size: 13.5px; font-weight: 700; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
-.rttimemode button.on { background: var(--sc-low); color: var(--on-s); box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+.rttimemode button.on { background: var(--p); color: var(--on-p); box-shadow: 0 1px 4px rgba(0,0,0,.18); }
 .rtsheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
 .rtsheet { background: var(--s); color: var(--on-s); width: min(560px, 100%); max-height: 88dvh; overflow: auto; border-radius: 20px 20px 0 0; padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); box-sizing: border-box; }
 @media (min-width: 700px) { .rtsheet-bg { align-items: center; } .rtsheet { border-radius: 20px; } }
@@ -684,13 +704,14 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 
 /* 駅候補ドロップダウン(ジョルダン風) */
 .rtfield, .rtvialabel { position: relative; }
-.stsug { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 90; display: block; max-height: min(42dvh, 340px); overflow: auto; background: var(--s); color: var(--on-s); border: 1px solid var(--olv); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.22); padding: 6px; box-sizing: border-box; }
+/* 候補ドロップダウンは紺背景の上でも確実に読めるよう白地+濃い文字(ホーム検索バーと揃える) */
+.stsug { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 90; display: block; max-height: min(42dvh, 340px); overflow: auto; background: #fff; color: #0a2a3a; border: 1px solid rgba(255,255,255,.35); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 6px; box-sizing: border-box; }
 .stsug[hidden] { display: none; }
-.stsug-head { font-size: 12px; font-weight: 700; color: var(--on-sv); padding: 6px 10px 4px; }
+.stsug-head { font-size: 12px; font-weight: 700; color: #5a6b72; padding: 6px 10px 4px; }
 .stsug-row { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; padding: 9px 10px; border-radius: 10px; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; box-sizing: border-box; }
-.stsug-row small { font-size: 12px; color: var(--on-sv); font-weight: 500; }
+.stsug-row small { font-size: 12px; color: #5a6b72; font-weight: 500; }
 .stsug-name { font-size: 16px; font-weight: 700; }
-.stsug-row.on, .stsug-row:hover { background: var(--sc-mid); }
+.stsug-row.on, .stsug-row:hover { background: #e8f1f5; }
 .stsug-row.lm .stsug-name::before { content: '★ '; color: #f68b1e; }
 .rtvialabel .stsug { left: 64px; }
 
@@ -710,7 +731,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .rtchip-st { font-weight:700; }
 .rtchip-arrow { opacity:.55; }
 .rtchip-type { font-size:12px; font-weight:800; padding:2px 8px; border:1px solid currentColor; border-radius:999px; opacity:.85; white-space:nowrap; }
-.rtcand-warn { color:#b25e00; font-size:13px; font-weight:700; }
+.rtcand-warn { color:var(--warn); font-size:13px; font-weight:700; }
 .rtcand-walk { font-size:13px; font-weight:700; color: var(--on-sv); }
 .rtv-walk { font-size:12px; font-weight:700; color: var(--on-sv); white-space:nowrap; }
 /* 徒歩区間: 青い点線でつなぎ、歩く人アイコン+「徒歩 / 約○分、○m」 */
@@ -770,11 +791,11 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .wxhour{flex:0 0 auto;width:76px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
 .wxhour .wi{width:34px;height:34px}
 .wxhour small{opacity:.75;font-size:11px;white-space:nowrap}
-.wxpop{color:#2b7fff;opacity:1!important}
+.wxpop{color:#6db3ff;opacity:1!important}
 .wxrain-h{margin:16px 0 6px!important}
 .wxbars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}
 .wxbar{flex:0 0 auto;width:44px;text-align:center}
-.wxbar i{display:block;width:18px;margin:0 auto;background:#2b7fff;border-radius:3px 3px 0 0;min-height:2px}
+.wxbar i{display:block;width:18px;margin:0 auto;background:#4da3ff;border-radius:3px 3px 0 0;min-height:2px}
 .wxbar small{font-size:10px;opacity:.75}
 
 /* 振替輸送: 同一内容の路線を集約し、区間一覧を■ごとに小さい文字で並べる */
@@ -818,7 +839,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .hero-search input::placeholder { color: rgba(10,42,58,.42); font-weight: 600; }
 .hero-search .stsug { top: calc(100% + 10px); text-align: left; border-radius: 20px; }
 /* 路線カラーの曲線と駅の点: 背景として画面下に固定し、カード類より後ろに置く */
-.hero-lines { position: fixed; left: 0; right: 0; bottom: 0; z-index: -1; display: block; width: 100%; height: clamp(80px, 14vw, 150px); pointer-events: none; opacity: .9; }
+.hero-lines { position: fixed; left: 0; right: 0; bottom: 0; z-index: 0; display: block; width: 100%; height: clamp(80px, 14vw, 150px); pointer-events: none; opacity: .9; }
 .is-desktop .hero-lines { left: 96px; width: calc(100% - 96px); }
 @media (max-width: 600px) { .hero-search { padding: 4px 18px; } .hero-search .ic { width: 24px; height: 24px; } }
 /* ---- ホーム: 年末年始案内 ---- */
