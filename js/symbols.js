@@ -48,6 +48,7 @@ export const SYMBOLS = {
   'jr-sobu-main': S('JO', 'sq', '#1069b4'), 'jr-narita': S('JO', 'sq', '#1069b4'),
   'jr-narita-abiko': S('JO', 'sq', '#1069b4'), 'jr-narita-airport': S('JO', 'sq', '#1069b4'),
   'shibayama': S('SR', 'ring', '#007f5a', '#007f5a'), 'watarase': S('WK', 'ring', '#5d1b28', '#5d1b28'), 'ryutetsu': S('RN', 'disc', '#d32f2f'),
+  'tokyo-mono': S('MO', 'sq', '#003686', '#003686'),
 };
 export function symbolSvg(id) {
   const m = SYMBOLS[id]; if (!m) return '';

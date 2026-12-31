@@ -735,11 +735,17 @@ function stationNextDeps(lineId, station) {
   const order = (S.net?.lines?.[lineId] || []).map(stNorm), i = order.indexOf(stNorm(station));
   const now = new Date(), base = now.getHours() * 60 + now.getMinutes(), cal = diaCal(now, lineId);
   const byDir = new Map();
-  for (const [dn, c, enc, ty0, paid] of rows) {
+  for (const [dn, c, enc, ty0, paid, lid, dirId] of rows) {
     if (c !== cal || paid) continue;
     if (lineId === 'jr-keiyo' && ty0 === '通勤快速') continue;
-    const k = order.indexOf(stNorm(dn)); if (k < 0 || k === i) continue;
-    const dir = k > i ? 1 : -1, ty = ty0 === '通勤特快' ? '通勤特別快速' : ty0;
+    // 他路線の列車の混入を除く(路線IDが無い旧データでは従来どおり)
+    if (typeof ttHasLineId !== 'undefined' && ttHasLineId && !ttLineMatches(lineId, lid)) continue;
+    const k = order.indexOf(stNorm(dn));
+    // 行先が駅順に無い直通列車は方向IDの向きで振り分ける
+    const dir = k >= 0 && k !== i ? (k > i ? 1 : -1)
+      : (lid && dirId ? ttDirSigns.get(`${lid}|${dirId}`) : null);
+    if (!dir || i < 0) continue;
+    const ty = ty0 === '通勤特快' ? '通勤特別快速' : ty0;
     let m = 0; for (const d of enc.split(',').map(Number)) { m += d; const mm = (base >= 180 && m < 180) ? m + 1440 : m; if (mm >= base) { if (!byDir.has(dir)) byDir.set(dir, []); byDir.get(dir).push([mm, dn, ty || '']); } }
   }
   return [...byDir.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v.sort((a, b) => a[0] - b[0]).slice(0, 3));
@@ -1340,7 +1346,7 @@ async function loadNet() {
     if (!r || !r.ok) r = await fetch('data/network.json').catch(() => null);
     // 徒歩連絡データ(Valhalla/OSM事前計算)。無ければ既存3組の推定で動く
     const wk = await fetch(`${DATA_BASE}walking.json?t=${Math.floor(Date.now() / 3600000)}`).then(x => x.ok ? x.json() : null).catch(() => null);
-    if (r && r.ok) { S.net = indexNet(await r.json(), wk); refreshDuration(); }
+    if (r && r.ok) { S.net = indexNet(await r.json(), wk); buildTtDirSigns(); refreshDuration(); }
   } catch (e) { console.warn('network.json load failed', e); }
   S.netLoading = false; if (S.view === 'route') { mount(); renderRtOut(); }
 }
@@ -2921,6 +2927,10 @@ const THROUGH = [
   ['keisei-oshiage', 'toei-asakusa', '押上'], ['tobu-isesaki', 'tm-hanzomon', '押上'],
   ['jr-keihin-tohoku', 'jr-negishi', '横浜'], ['jr-chuo-rapid', 'jr-ome', '立川'],
   ['sotetsu-main', 'jr-saikyo', '羽沢横浜国大'], ['sotetsu-shinyokohama', 'tokyu-shinyokohama', '新横浜'],
+  // 相鉄・JR直通(西谷・羽沢横浜国大)と上野東京ライン(大宮・上野・横浜/大船で系統名が変わる)
+  ['sotetsu-main', 'sotetsu-shinyokohama', '西谷'], ['sotetsu-shinyokohama', 'jr-saikyo', '羽沢横浜国大'],
+  ['jr-takasaki', 'jr-ueno-tokyo', '大宮'], ['jr-utsunomiya', 'jr-ueno-tokyo', '大宮'],
+  ['jr-ueno-tokyo', 'jr-tokaido', '横浜'], ['jr-ueno-tokyo', 'jr-tokaido', '大船'],
   ['toei-asakusa', 'keikyu-main', '泉岳寺'], ['keikyu-main', 'keikyu-airport', '京急蒲田'],
   ['jr-yokosuka', 'jr-sobu-rapid', '東京'], ['jr-joban-rapid', 'jr-ueno-tokyo', '上野'],
   // 千葉方面: 総武快速⇔総武本線・成田線、京葉線⇔内房/外房、成田線支線・鹿島線・東金線
@@ -3208,13 +3218,49 @@ function renderRtOut() {
 }
 const DATA_BASE = 'https://raw.githubusercontent.com/susukiling/Tokyo-trains/data/';
 let odptFare = null, tt = null, extraTried = false;
+// 時刻表の新形式(行の6列目=路線ID、7列目=方向)が来ているか。旧形式では
+// 他路線混入の絞り込みも手前止まり除外もしない(次発が「なし」になるため)。
+let ttHasLineId = false;
+const ttDirSigns = new Map(); // `${路線ID}|${方向}` -> 駅順の増える向き(+1/-1)
+// 支線エイリアスと系統名の違いを吸収して、時刻表の路線IDが区間の路線と合うか見る
+const TT_LINE_ALIAS = { 'tm-marunouchi-branch': 'tm-marunouchi', 'tobu-isesaki-oshiage': 'tobu-isesaki',
+  'toei-oedo-branch': 'toei-oedo', 'jr-keiyo-nishifuna': 'jr-keiyo' };
+function ttLineMatches(segLine, lid) {
+  if (!lid) return true; // 旧形式・不明は従来どおり通す
+  if (lid === segLine || TT_LINE_ALIAS[segLine] === lid || TT_LINE_ALIAS[lid] === segLine) return true;
+  // 上野東京ラインの列車は駅時刻表では高崎線・宇都宮線・東海道線・常磐線として載る
+  if (segLine === 'jr-ueno-tokyo')
+    return ['jr-ueno-tokyo', 'jr-takasaki', 'jr-utsunomiya', 'jr-tokaido', 'jr-joban-rapid'].includes(lid);
+  return false;
+}
+// 方向IDの意味(駅順のどちら向きか)を、行先が駅順にある行から多数決で学習する。
+// 行先が駅順に無い直通列車(東横線の元町・中華街行等)の方向判定に使う。
+function buildTtDirSigns() {
+  ttDirSigns.clear();
+  if (!tt || !S.net) return;
+  const votes = new Map();
+  for (const [key, rows] of tt) {
+    const station = key.split('|')[1];
+    for (const [dn, , , , , lid, dir] of rows) {
+      if (!lid || !dir || !dn || S.net.net?.loops?.includes(lid)) continue;
+      const order = (S.net.lines[lid] || []).map(stNorm);
+      const i = order.indexOf(station), k = order.indexOf(stNorm(dn));
+      if (i < 0 || k < 0 || k === i) continue;
+      const kk = `${lid}|${dir}`, v = votes.get(kk) || [0, 0];
+      v[k > i ? 0 : 1]++; votes.set(kk, v);
+    }
+  }
+  for (const [kk, [plus, minus]] of votes) if (plus !== minus) ttDirSigns.set(kk, plus > minus ? 1 : -1);
+}
 async function loadExtra() {
   if (extraTried) return; extraTried = true;
   try {
     const [f, t, sg] = await Promise.all([fetch(DATA_BASE + 'fares.json').then(r => r.ok ? r.json() : null).catch(() => null), fetch(DATA_BASE + 'timetable.json').then(r => r.ok ? r.json() : null).catch(() => null), fetch(DATA_BASE + 'segment-times.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
     if (f) { odptFare = {}; for (const [co, m] of Object.entries(f.fares)) { odptFare[co] = new Map(Object.entries(m).map(([k, v]) => [k.split('|').map(stNorm).sort().join('|'), v])); } }
     // ヶ/ケ表記ゆれ(霞ヶ関など)でキーが割れないよう正規化キーでマージする
-    if (t) { tt = new Map(); for (const [k, v] of Object.entries(t.tt)) { const [co, n] = k.split('|'); const key = `${co}|${stNorm(n)}`; tt.set(key, [...(tt.get(key) || []), ...v]); } }
+    if (t) { tt = new Map(); for (const [k, v] of Object.entries(t.tt)) { const [co, n] = k.split('|'); const key = `${co}|${stNorm(n)}`; tt.set(key, [...(tt.get(key) || []), ...v]); }
+      ttHasLineId = [...tt.values()].some(rows => rows.some(r => r.length > 5 && r[5]));
+      buildTtDirSigns(); }
     if (sg) segTimesData = sg;
     refreshDuration();
     if (S.view === 'route') renderRtOut(); if (S.view === 'home' && S.homeStation) paintHome();
@@ -3228,7 +3274,8 @@ function nextTrainList(r, base) {
   // 環状線(山手線)は時刻表データに行先が空の列車が内回り・外回り混在で入っており、
   // 方向を判定できない。行先が付いた列車(大崎行等)もどちらの回りか分からない。
   // 誤った次発(平日昼の渋谷→品川で18:25発等)を出すより、発時刻なし(目安)にする。
-  // 生成側で odpt:railDirection を保存できるようになったら方向判定に切り替える。
+  // 生成側で odpt:railDirection を保存するようになったが、実データで値の意味
+  // (内回り/外回りの対応)を確認できるまでは方向判定に使わない。
   if (S.net?.net?.loops?.includes(sg.line)) return null;
   const cal = diaCal(new Date(), sg.line);
   const out = [];
@@ -3244,13 +3291,34 @@ function nextTrainList(r, base) {
     return false;
   };
   const pats = segTimesData?.pat?.[sg.line]?.[cal];
-  for (const [dn, c, enc, ty0, paid] of rows) {
+  const jt = order.indexOf(stNorm(sg.to)); // 区間の到着駅(手前止まり判定用)
+  for (const [dn, c, enc, ty0, paid, lid, dir] of rows) {
     if (c !== cal || paid) continue; // 有料ライナー・特急は通常候補の次の電車に入れない
     if (sg.line === 'jr-keiyo' && ty0 === '通勤快速') continue; // 2024-03-16廃止。古いデータに残っても出さない
+    // 他路線の列車の混入を除く(例: 渋谷の埼京線次発に山手線大崎行が混ざる)。
+    // 路線IDが無い旧データでは従来どおり通す。
+    if (ttHasLineId && !ttLineMatches(sg.line, lid)) continue;
     const ty = ty0 === '通勤特快' ? '通勤特別快速' : ty0; // JR公式の種別名
     if (!dn) continue; // 行先が空の列車は方向が判定できないので出さない
     const k = order.indexOf(stNorm(dn));
-    if (!((k >= 0 && i >= 0 && j >= 0 && (j > i) === (k > i)) || throughOk(dn))) continue;
+    const dirSign = i >= 0 && j >= 0 ? Math.sign(j - i) : 0;
+    let ok = k >= 0 && dirSign && Math.sign(k - i) === dirSign;
+    // 手前止まり(例: 東京→高尾で八王子行)は除く。ただし路線ID・行先解決が
+    // 揃った新データのときだけ。旧データで除くと東横線のように直通列車が
+    // 落ちたまま次発が「なし」/大幅に遅い時刻になるため。
+    if (ok && ttHasLineId && jt >= 0 && Math.abs(k - i) < Math.abs(jt - i)) ok = false;
+    if (!ok && k < 0 && ttHasLineId && lid && dirSign) {
+      // 行先がこの路線の駅順に無い直通列車(東横線の元町・中華街行、埼京線の海老名行)。
+      // 方向IDの向きが合っていて、停車パターンが分かればそのパターンが
+      // 出発駅・到着駅・行先をこの順に通るものだけ拾う(新横浜分岐の海老名行が
+      // 横浜方面に混ざるような誤りを避ける)。
+      const sign = ttDirSigns.get(`${lid}|${dir}`);
+      if (sign === dirSign) {
+        ok = !pats?.length || pats.some(p => (!ty || !p.t || p.t === ty)
+          && [sg.from, sg.to, dn].every(n => p.stops.map(stNorm).includes(stNorm(n))));
+      }
+    }
+    if (!(ok || throughOk(dn))) continue;
     // 種別の停車パターンが分かっていて、この区間の両端に停まらない種別は除く
     // (例: 土休日の中央線快速は高円寺を通過するので高円寺発の候補に出さない)
     if (ty && pats?.some(p => p.t === ty)
