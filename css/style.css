@@ -51,10 +51,14 @@ h1,h2,h3,h4,p { margin: 0; }
 
 /* ---- シェル ---- */
 .shell { min-height: 100dvh; }
+/* モバイルは画面高さ固定の縦flex: 本文(.main)だけがスクロールし、下部バーは
+   通常フローの最下部に置く。position:fixed任せだと端末・ブラウザによって
+   スクロールで流れたり浮いたりするため、フロー内配置で確実に固定する。 */
+.shell.is-mobile { display: flex; flex-direction: column; height: 100dvh; min-height: 0; }
 /* デスクトップは左ナビを画面に固定し、本文はその分だけ右へ寄せる(各ページ共通) */
 .is-desktop { padding-left: 96px; }
 .main { min-width: 0; position: relative; }
-.is-mobile .main { padding: calc(env(safe-area-inset-top) + 8px) 16px calc(112px + env(safe-area-inset-bottom)); }
+.is-mobile .main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top) + 8px) 16px 16px; }
 .is-desktop .main { padding: 20px 28px 28px; height: 100dvh; overflow: auto; display: flex; flex-direction: column; }
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 8px 4px 12px; }
 .top h1 { font-size: 34px; font-weight: 700; letter-spacing: -.01em; }   /* iOSのLarge Title */
@@ -68,7 +72,7 @@ h1,h2,h3,h4,p { margin: 0; }
 .nav .pillind { width: 64px; height: 32px; border-radius: 16px; display: grid; place-items: center; transition: background .3s var(--spring), transform .3s var(--spring); }
 .nav .navitem.on { color: var(--on-s); }
 .nav .navitem.on .pillind { background: var(--sc); color: var(--on-sc); }
-.nav.bar { position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; height: 68px; border-radius: 34px; display: flex; justify-content: space-around; align-items: center; padding: 0 8px; }
+.nav.bar { position: relative; order: 2; flex: none; margin: 0 16px calc(12px + env(safe-area-inset-bottom)); z-index: 20; height: 68px; border-radius: 34px; display: flex; justify-content: space-around; align-items: center; padding: 0 8px; }
 .nav.bar .pillind { width: 56px; }
 .nav.rail { position: fixed; left: 0; top: 0; bottom: 0; width: 96px; z-index: 20; padding: 24px 0; display: flex; flex-direction: column; gap: 14px; align-items: center; background: var(--sc-low); overflow-y: auto; scrollbar-width: none; }
 .nav.rail::-webkit-scrollbar { display: none; }
@@ -428,7 +432,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 
 /* ルート検索(Googleマップの経路案内風) */
 .rttabs { margin: 4px 0 12px; }
-.rtform { display: flex; align-items: stretch; gap: 10px; max-width: 680px; margin: 0 0 10px; padding: 10px 8px 10px 16px; background: var(--sc-low); border: 1px solid var(--olv); border-radius: 16px; }
+.rtform { position: relative; z-index: 30; display: flex; align-items: stretch; gap: 10px; max-width: 680px; margin: 0 0 10px; padding: 10px 8px 10px 16px; background: var(--sc-low); border: 1px solid var(--olv); border-radius: 16px; }
 .rtfields { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .rtfields::before { content: ''; position: absolute; left: 9px; top: 30px; bottom: 30px; border-left: 3px dotted var(--ol); opacity: .65; }
 .rtfield { position: relative; display: flex; align-items: center; gap: 14px; padding: 4px 0; }
@@ -442,7 +446,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .rtswap { align-self: center; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--sc-mid); color: var(--on-sv); }
 .rtswap svg { width: 22px; height: 22px; }
 .rtswap:hover { color: var(--p); }
-.rtbar { position: relative; z-index: 80; display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 680px; margin: 0 0 16px; flex-wrap: wrap; }
+.rtbar { position: relative; z-index: 1; /* 候補ドロップダウン(.stsug z90)より下。候補表示中は候補が上にかぶさり、選択・外側タップで閉じると検索ボタンに届く */ display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 680px; margin: 0 0 16px; flex-wrap: wrap; }
 .rtdep { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--on-sv); }
 .rtdep label { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--on-s); }
 .rtdep input { font: inherit; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--olv); background: var(--sc-low); color: inherit; }
@@ -680,7 +684,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 
 /* 駅候補ドロップダウン(ジョルダン風) */
 .rtfield, .rtvialabel { position: relative; }
-.stsug { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 70; display: block; max-height: min(42dvh, 340px); overflow: auto; background: var(--s); color: var(--on-s); border: 1px solid var(--olv); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.22); padding: 6px; box-sizing: border-box; }
+.stsug { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 90; display: block; max-height: min(42dvh, 340px); overflow: auto; background: var(--s); color: var(--on-s); border: 1px solid var(--olv); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.22); padding: 6px; box-sizing: border-box; }
 .stsug[hidden] { display: none; }
 .stsug-head { font-size: 12px; font-weight: 700; color: var(--on-sv); padding: 6px 10px 4px; }
 .stsug-row { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; padding: 9px 10px; border-radius: 10px; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; box-sizing: border-box; }
@@ -791,7 +795,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .upd.warn.strong{color:var(--err);font-weight:800}
 /* スマホ(狭い画面): 下部ナビの詰まり防止と行レイアウト */
 @media (max-width:600px){
-  .nav.bar{left:8px;right:8px;height:62px;border-radius:28px;padding:0 2px}
+  .nav.bar{margin:0 8px calc(8px + env(safe-area-inset-bottom));height:62px;border-radius:28px;padding:0 2px}
   .nav.bar .navitem{flex:1 1 0;min-width:0;gap:2px;font-size:10.5px}
   .nav.bar .pillind{width:44px;height:26px}
   .nav.bar .lb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -808,7 +812,7 @@ body[data-page="home"] .nav .navitem.on svg { color: #0a1f33 !important; }
 .hero .seg { background: rgba(255,255,255,.14); } .hero .seg button { color: #fff; } .hero .seg button.on { background: #fff; color: #0a1f33; }
 .hero-title { position: relative; margin: clamp(18px, 4vw, 36px) 0 10px; font-size: clamp(42px, 9vw, 76px); line-height: 1.12; font-weight: 800; letter-spacing: .01em; }
 .hero-sub { position: relative; margin: 0 0 clamp(22px, 4vw, 36px); font-size: clamp(15px, 2.6vw, 21px); color: rgba(214,236,248,.88); letter-spacing: .06em; }
-.hero-search { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; max-width: 720px; margin: 0 auto; background: #fff; color: #0a2a3a; border-radius: 999px; padding: 8px 26px; box-shadow: 0 14px 34px rgba(0,0,0,.32); }
+.hero-search { position: relative; z-index: 30; display: flex; align-items: center; gap: 12px; max-width: 720px; margin: 0 auto; background: #fff; color: #0a2a3a; border-radius: 999px; padding: 8px 26px; box-shadow: 0 14px 34px rgba(0,0,0,.32); }
 .hero-search .ic { width: 30px; height: 30px; flex: none; fill: #00796b; }
 .hero-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: clamp(20px, 4vw, 30px); font-weight: 700; color: #0a2a3a; padding: 10px 0; }
 .hero-search input::placeholder { color: rgba(10,42,58,.42); font-weight: 600; }
