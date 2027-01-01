@@ -7,9 +7,13 @@ import { LINES, COMPANIES } from '../js/lines.js';
 import { JR_MAP, INFO_MAP } from './maps.mjs';
 
 const OUT = new URL('../data/delay.json', import.meta.url);
+// 路線の両端駅(network.json)。区間見合わせが端から端までなら全線見合わせと
+// 判定するために classify へ渡す。読めなければ両端不明として従来判定のまま。
+let NET = {}; try { NET = JSON.parse(await readFile(new URL('../data/network.json', import.meta.url), 'utf8')); } catch {}
+const endsOf = id => { const L = NET.lines?.[id]; return L && L.length > 1 && L[0] !== L[L.length - 1] ? [L[0], L[L.length - 1]] : null; };
 const RTI_URL = 'https://tetsudo.rti-giken.jp/free/delay.json';
 
-const classify = (text = '') => {
+const classify = (text = '', ends = null) => {
   text = text.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248));
   // 「強風が見込まれることから、遅れや運休等が発生する可能性があります」のような
   // 将来の可能性だけを伝えるお知らせ文は、現在の運休・遅延ではない。
@@ -22,12 +26,24 @@ const classify = (text = '') => {
   const partial = /一部|ライナー|直通[^。]*中止/.test(text);
   const full = /全線|終日/.test(text);
   // 一部見合わせ(区間だけ止まって他は運行中)は全線見合わせと区別する。
-  // 状態欄の「一部見合わせ」や「一部区間」「区間見合わせ」、区間指定(○○〜○○間で見合わせ)が根拠。
+  // 状態欄の「一部見合わせ」や「一部区間」「区間見合わせ」、区間指定(○○〜○○間で見合わせ)、
+  // 方向指定(○○駅以北の〜列車で見合わせ)が根拠。
   // 「全線で見合わせ」と明記されたものは除く。一部運休・一部中止は従来どおり delay のまま。
+  // 区間が路線の端から端まで(endsと一致)なら、区間指定でも全線見合わせ
+  // (2027-01-01 高崎線「東京〜高崎駅間で見合わせ」が一部表示だった)。
+  // 両端が分からない場合は従来どおり一部扱いのまま(誤って全線にしない)。
+  const segMatches = [...text.matchAll(/([^\s、。・]{1,24})[〜～]([^\s、。・]{1,24})間[^。]{0,16}(見合わせ|不通)/g)];
+  const normSt = s => s.replace(/駅$/, '').replace(/^.*線/, '');
+  const isFullSeg = m => !!ends && [normSt(m[1]), normSt(m[2])].sort().join() === [...ends].sort().join();
+  const fullSeg = segMatches.some(isFullSeg);
+  const partialSeg = segMatches.some(m => !isFullSeg(m));
   const partialSusp = /(見合わせ|不通)/.test(text)
     && !/全線[^。]{0,12}(見合わせ|不通)|終日[^。]{0,12}見合わせ/.test(text)
     && (/一部見合わせ|一部区間|区間見合わせ|一部線区|上下線の一部/.test(text)
-      || /[^\s、。]{1,24}[〜～][^\s、。]{1,24}間[^。]{0,16}(見合わせ|不通)/.test(text));
+      || partialSeg
+      // 「新宿駅以北の高崎線・宇都宮線の列車で運転を見合わせ」は新宿以南が
+      // 止まっているとは言っていないので一部(2027-01-01 湘南新宿ライン)。
+      || /(以北|以南|以東|以西)[^。]{0,24}(見合わせ|不通)/.test(text));
   // 一部列車だけの運休は全線見合わせではない。状態欄に「運転見合わせ」が
   // 付いて連結されても partial に落とす。ただし全線の見合わせ・運休が
   // 明記されていればそちらを優先する。
@@ -53,7 +69,7 @@ const classify = (text = '') => {
     && !/直通/.test(c)
     && !/(ていましたが|ていた|ましたが|は解消|が解消|は収束|は回復|は終了|が終了|はありません|はございません|はない)/.test(c));
   const throughOnly = throughSusp && !limitedSusp && !realSusp;
-  const susp = throughOnly ? 'through' : (partialSusp || limitedSusp) ? 'partial' : 'suspended';
+  const susp = throughOnly && !fullSeg ? 'through' : (partialSusp || limitedSusp) && !fullSeg ? 'partial' : 'suspended';
   // 直通中止と遅延が併記されたら、自路線の列車に影響する遅延を優先して
   // 表示する(直通中止の内容は本文に残る)。severity: suspended > partial
   // > delay > through > resumed > other > normal。
@@ -199,7 +215,7 @@ if (process.env.ODPT_TOKEN) {
         const hit = ids.filter(id => ids.length === 1 || rw.includes(id.endsWith('blue') ? 'Blue' : 'Green') || !/Blue|Green/.test(rw));
         const rg = it['odpt:trainInformationRange'] || it['odpt:trainInformationArea'];
         const r = typeof rg === 'string' ? rg : (rg?.ja || '');
-        for (const id of hit) { result.lines[id] = { s: st || ja ? classify(st + ja) : 'normal', t: ja, te: en, ...(r ? { r } : {}) }; seen.add(id); }
+        for (const id of hit) { result.lines[id] = { s: st || ja ? classify(st + ja, endsOf(id)) : 'normal', t: ja, te: en, ...(r ? { r } : {}) }; seen.add(id); }
       }
       for (const id of ids) if (!seen.has(id)) result.lines[id] = { s: 'normal', t: '', te: '' };
     });
@@ -215,7 +231,7 @@ if (process.env.ODPT_TOKEN) {
       const ja = it['odpt:trainInformationText']?.ja || '';
       const en = it['odpt:trainInformationText']?.en || '';
       const st = it['odpt:trainInformationStatus']?.ja || '';
-      const s = st || ja ? classify(st + ja) : 'normal';
+      const s = st || ja ? classify(st + ja, endsOf(l.id)) : 'normal';
       result.lines[l.id] = { s, t: ja, te: en, ...(r ? { r } : {}) };
     }
     result.ok = true;
@@ -225,7 +241,6 @@ if (process.env.ODPT_TOKEN) {
 // JR東日本: ODPTチャレンジ枠の列車ロケーション(odpt:Train)。列車ごとの遅れ秒数から路線の遅延を判定する
 const jrKey = process.env.ODPT_CHALLENGE_TOKEN;
 // 走行位置(路線図用): 路線ごとに [from駅, to駅(駅にいるときは空), 向き(+1/-1), 遅れ分, 列車番号]
-let NET = {}; try { NET = JSON.parse(await readFile(new URL('../data/network.json', import.meta.url), 'utf8')); } catch {}
 const POS = {};
 const addPos = (id, x) => {
   const nm = k => NET.sid?.[String(k || '').replace(/^odpt\.Station:/, '')] || null;
@@ -338,7 +353,7 @@ if (jrKey) {
       const ja = it['odpt:trainInformationText']?.ja || '', en = it['odpt:trainInformationText']?.en || '';
       const cause = it['odpt:trainInformationCause']?.ja || '', rg = it['odpt:trainInformationRange']?.ja || it['odpt:trainInformationRange'] || '';
       const st = it['odpt:trainInformationStatus']?.ja || '';
-      let s = classify(st + ' ' + ja);
+      let s = classify(st + ' ' + ja, endsOf(id));
       if (s !== 'normal' && planned(ja)) s = 'other';
       const prevL = result.lines[id];
       if (prevL && prevL.s !== 'normal' && s === 'normal') return;

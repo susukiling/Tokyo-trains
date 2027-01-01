@@ -152,7 +152,7 @@ try {
     // 運行情報分類: 将来の可能性だけのお知らせを運転見合わせにしない(2027-01-01 JR強風注意)
     try {
       const fdSrc = await readFile(path.join(ROOT, 'scripts/fetch-delay.mjs'), 'utf8');
-      const m = fdSrc.match(/const classify = \(text = ''\) => \{[\s\S]*?\n\};/);
+      const m = fdSrc.match(/const classify = \(text = '', ends = null\) => \{[\s\S]*?\n\};/);
       const classify = eval('(' + m[0].replace('const classify = ', '').replace(/;$/, '') + ')');
       const notice = 'お知らせ 成田線は、強風が見込まれることから、遅れや行先変更、運休等が発生する可能性があります。'
         + 'また運行状況によっては、目的地まで通常より時間を要する場合があります。今後の運行情報や気象情報にご注意ください。';
@@ -181,6 +181,15 @@ try {
         '振替区間の全線列挙を全線見合わせと誤読しない');
       report(classify('川越線への直通運転を再開しました。上下線の一部列車に遅れがでています。') === 'delay',
         '再開後も遅れがでていれば遅延');
+      // 範囲判定: 以北等の方向指定は一部、端から端までの区間は全線(2027-01-01 湘南新宿/高崎)
+      report(classify('湘南新宿ラインは、新宿駅以北の高崎線・宇都宮線の列車で運転を見合わせています。', ['大船', '大宮']) === 'partial',
+        '以北の列車で見合わせは一部見合わせ');
+      report(classify('高崎線は、東京〜高崎駅間の上下線で運転を見合わせています。', ['東京', '高崎']) === 'suspended',
+        '端から端までの区間見合わせは全線見合わせ');
+      report(classify('高崎線は、熊谷〜高崎駅間の上下線で運転を見合わせています。', ['東京', '高崎']) === 'partial',
+        '端まで届かない区間見合わせは一部見合わせ');
+      report(classify('宇都宮線は、上野〜宇都宮駅間の上下線で運転を見合わせています。', ['東京', '黒磯']) === 'partial',
+        '両端でない区間見合わせは一部見合わせのまま');
     } catch (e) { report(false, '運行情報分類チェック実行', String(e.message || e)); }
   }
 } catch (e) { report(false, 'Node側チェック実行', String(e.message || e)); }
