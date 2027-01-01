@@ -988,3 +988,28 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:fo
 @media (min-width: 600px) and (max-width: 899px) {
   .home, .wxview { max-width: 760px; margin-left: auto; margin-right: auto; width: 100%; }
 }
+
+/* ---- 黒基調(2027-01-01 ユーザ指示「ほんけをの色をblackに」): 深紺→黒 ----
+   背景・面・ナビを黒/グレーに置き換える。状態色・路線色・主アクセント(シアン)は
+   黒の上で判別できる明るい値のまま維持し、文字コントラストを優先する。
+   駅表示の白い案内板(.board)と候補ドロップダウン(白地)は従来どおり。 */
+:root {
+  --aurora-sky: radial-gradient(120% 90% at 50% 0%, #1c1c1c 0%, #0a0a0a 55%, #000 100%);
+  --aurora-base: #000; --aurora-sub: rgba(235,235,235,.78);
+}
+body {
+  --pc:#2a2a2a; --on-pc:#fff;
+  --sc:#2a2a2a; --on-sc:#fff;
+  --s:#000;
+  --on-sv:rgba(235,235,235,.78); --ol:rgba(235,235,235,.55);
+  --outline:rgba(235,235,235,.6);
+  --glass: rgba(28,28,28,.78);
+}
+.v-home .glass { --glass: rgba(28,28,28,.70); }
+body .nav.rail { background: rgba(0,0,0,.55); }
+body .nav.bar, body .nav.bar.glass { background: #000 !important; }
+body .nav .navitem { color: rgba(235,235,235,.78) !important; }
+body .nav .navitem.on { color: #000 !important; }
+body .nav .navitem.on svg { color: #000 !important; }
+.hero .seg button.on { color: #000; }
+.hero-sub { color: rgba(235,235,235,.88); }
