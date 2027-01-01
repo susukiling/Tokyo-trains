@@ -12,8 +12,8 @@
   --src-est-fg:#7a4a00; --src-est-bg:rgba(255,167,38,.30); --src-est-bd:rgba(204,102,0,.75);
   --src-vol-fg:#4e2a85; --src-vol-bg:rgba(149,117,205,.28); --src-vol-bd:rgba(103,58,183,.65);
   --src-thr-fg:#0a4a75; --src-thr-bg:rgba(66,165,245,.28); --src-thr-bd:rgba(21,101,192,.65);
-  --r-xl: 28px; --r-l: 20px; --r-m: 14px;
-  --spring: cubic-bezier(.34,1.4,.5,1);
+  --r-xl: 20px; --r-l: 20px; --r-m: 14px;
+  --spring: cubic-bezier(.2,.8,.2,1);
   --font: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Segoe UI', 'Malgun Gothic', 'Microsoft YaHei', system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -548,7 +548,7 @@ body .nav .navitem.on svg { color: #0a1f33 !important; }
   .rtgo { flex: 1; }
 }
 
-.official { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(128,128,128,.25); } .official h4 { margin: 0 0 6px; } .xrow { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; } .xbox { min-height: 0; } .btn { text-decoration: none; display: inline-block; }
+.official { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(128,128,128,.25); } .official h4 { margin: 0 0 6px; } .xrow { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; } .xbox { min-height: 0; } .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 
 /* === visibility fix: bottom bar === */
 .nav.bar, .nav.bar.glass{background:var(--s)!important;backdrop-filter:none!important;border-top:2px solid var(--pc);box-shadow:0 -4px 16px rgba(0,0,0,.18)}
@@ -916,3 +916,75 @@ body .nav.bar { background: #0a1f33 !important; z-index: 30; isolation: isolate;
 .is-desktop .row-detail { display: none; }
 .rthead { flex-wrap: wrap; gap: 6px 8px; }
 @media (max-width: 600px) { .nybanner { font-size: 13px; padding: 10px 14px; } }
+
+/* ---- UI微調整(2027-01-01 Gemini相談+実画面点検): 情報階層・タップ領域・数字の揃い ---- */
+/* 時刻・運賃などの数字を等幅数字で揃える(カード間で桁がガタつかない) */
+body { font-variant-numeric: tabular-nums; }
+/* 候補カード: 運賃の「円」だけ改行するのを防ぎ、所要時間を主役に */
+.rtcand-top { flex-wrap: wrap; }
+.rtcand-min { flex: none; font-size: 28px; letter-spacing: -.01em; }
+.rtcand-fare { white-space: nowrap; font-size: 14.5px; }
+.rtcand { padding: 14px 16px; gap: 5px; }
+.rtcand-times { font-size: 13.5px; line-height: 1.55; }
+.rtcand-chips { line-height: 1.6; row-gap: 6px; }
+/* 運行情報リスト: バッジ類で路線名が3文字ずつ折れるのを防ぐ。
+   出所バッジは詳細で見せる(スマホと同じ扱いを一覧ペイン全体へ)、状態ピルは少し詰める */
+.pane.list .row .srcbadge { display: none; }
+.row .pill { height: 24px; padding: 0 8px; font-size: 11.5px; flex: none; }
+.row { padding-right: 4px; }
+.rt strong { line-height: 1.3; letter-spacing: -.01em; }
+.rb p { font-size: 12.5px; line-height: 1.55; }
+/* タップ領域: 40px未満の操作部品を44px前後に(誤タップ防止) */
+.btn { min-height: 44px; }
+.fchip, .chip { min-height: 38px; }
+.seg button { padding-top: 8px; padding-bottom: 8px; }
+.ib { width: 40px; height: 40px; }
+.wxchip { padding: 8px 14px; min-height: 38px; }
+/* 入力欄は16px以上にしてiOSの自動ズームを防ぐ */
+.search input, .rtdep input, .addlang input, .addlang select { font-size: 16px; }
+/* キーボード操作時の現在位置を明示 */
+button:focus-visible, a:focus-visible, .row:focus-visible, .rtcand:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--p); outline-offset: 2px;
+}
+/* 背景装飾を少し引いて本文のコントラストを優先(AIっぽい発光・曲線の主張を弱める) */
+.hero-lines { opacity: .55; }
+.aurora::after { opacity: .35; }
+.glass { box-shadow: 0 4px 18px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.22); }
+/* 補助テキストを一段読みやすく */
+.upd { font-size: 12.5px; }
+.rtcand-unknown, .rtcand-total-note { opacity: .85; }
+@media (max-width: 600px) {
+  .row { gap: 6px; padding-left: 12px; }
+  .row .heart { width: 40px; height: 44px; }
+  .rt strong { font-size: 15.5px; }
+  .rtcand-min { font-size: 27px; }
+}
+
+/* ---- UI改善ラウンド2(2027-01-01 ChatGPTレビュー+実画面点検): ガラス控えめ・44px・小文字 ---- */
+/* ガラス: blurを半分に、面は不透明寄りの紺にして本文コントラスト優先。
+   ナビバー(!important指定)と駅表示板(.board、白い看板)は従来どおり。 */
+body { --glass: rgba(16,42,66,.72); }
+.v-home .glass { --glass: rgba(16,42,66,.66); }
+.glass { -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: 0 3px 14px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.16); }
+/* タップ領域44px統一(.btnはGemini分でmin-height済み、.ibは40→44) */
+.ib { width: 44px; height: 44px; }
+.zoomctl button { width: 44px; height: 44px; }
+/* 小さい補助文字を一段大きく */
+.rtsmall { font-size: 12px; }
+.rtcand-arrest { font-size: 12px; }
+.rtnote { font-size: 13px; }
+.srcbadge { font-size: 12px; }
+.nav .navitem { font-size: 12px; }
+/* キーボードフォーカスを入力・選択・タブ可能要素にも */
+input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--p); outline-offset: 2px;
+}
+/* 4言語で長い語がはみ出さない。路線名は1行+省略を維持 */
+.rt strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb p, .rtnote, .rtwarn, .rtcand-chips, .summary .meta { overflow-wrap: anywhere; }
+.summary > *, .rtcand-top > *, .gl > * { min-width: 0; }
+/* タブレット幅(600-899px)は本文を760pxで中央寄せして間延びを防ぐ */
+@media (min-width: 600px) and (max-width: 899px) {
+  .home, .wxview { max-width: 760px; margin-left: auto; margin-right: auto; width: 100%; }
+}
