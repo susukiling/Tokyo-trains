@@ -11,6 +11,14 @@ const RTI_URL = 'https://tetsudo.rti-giken.jp/free/delay.json';
 
 const classify = (text = '') => {
   text = text.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248));
+  // 「強風が見込まれることから、遅れや運休等が発生する可能性があります」のような
+  // 将来の可能性だけを伝えるお知らせ文は、現在の運休・遅延ではない。
+  // 現在進行の表現(〜ています等)や状態欄「運転見合わせ」を含む文は残し、
+  // 可能性だけの文を判定対象から外す(残りが無ければ下で other=お知らせになる)。
+  text = text.split(/(?<=。)/).filter(s =>
+    !/(可能性|場合が?あります|場合もございます|おそれがあります|恐れがあります|予想されます|見込まれます|発生する見込み)/.test(s)
+    || /(ています|ております|でています|中です)/.test(s)
+    || /^\s*(一部)?運転見合わせ/.test(s)).join('');
   const partial = /一部|ライナー|直通[^。]*中止/.test(text);
   const full = /全線|終日/.test(text);
   // 一部見合わせ(区間だけ止まって他は運行中)は全線見合わせと区別する。

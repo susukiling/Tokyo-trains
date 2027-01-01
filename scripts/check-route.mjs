@@ -74,9 +74,9 @@ try {
       ['浜松町', '羽田空港第３ターミナル', r => !!r && r.segs[0].line === 'tokyo-mono'],
       ['二俣川', '新宿', r => !!r && r.segs.some(x => x.line === 'jr-saikyo' && x.from === '羽沢横浜国大')],
       // 上野東京ラインは仮想路線を作らず、高崎線→(東京直通)→東海道線で表す
-    ['大宮', '横浜', r => !!r && !r.segs.some(x => x.line === 'jr-ueno-tokyo')
-      && r.segs.some(x => x.line === 'jr-tokaido')],
-    ['東京', '横浜', r => !!r && !r.segs.some(x => x.line === 'jr-ueno-tokyo')],
+      ['大宮', '横浜', r => !!r && !r.segs.some(x => x.line === 'jr-ueno-tokyo')
+        && r.segs.some(x => x.line === 'jr-tokaido')],
+      ['東京', '横浜', r => !!r && !r.segs.some(x => x.line === 'jr-ueno-tokyo')],
     ];
     for (const [a, b, ok] of p2b) { const r = route.search(ix, a, b, { transfer: 6 }); report(ok(r), `P2残り ${a}→${b}`, segStr(r)); }
     // Claude P8: 同名別駅(TX浅草・町田)は徒歩連絡なしでワープしない
@@ -149,6 +149,24 @@ try {
     report(route.specMin('11:50', 720).mins === 710 && !route.specMin('11:50', 720).nextDay,
       'P1-4 直前に過ぎた指定は当日のまま');
     report(route.specMin('13:00', 720).mins === 780, 'P1-4 未来の指定は当日');
+    // 運行情報分類: 将来の可能性だけのお知らせを運転見合わせにしない(2027-01-01 JR強風注意)
+    try {
+      const fdSrc = await readFile(path.join(ROOT, 'scripts/fetch-delay.mjs'), 'utf8');
+      const m = fdSrc.match(/const classify = \(text = ''\) => \{[\s\S]*?\n\};/);
+      const classify = eval('(' + m[0].replace('const classify = ', '').replace(/;$/, '') + ')');
+      const notice = 'お知らせ 成田線は、強風が見込まれることから、遅れや行先変更、運休等が発生する可能性があります。'
+        + 'また運行状況によっては、目的地まで通常より時間を要する場合があります。今後の運行情報や気象情報にご注意ください。';
+      report(classify(notice) === 'other', '強風注意のお知らせは見合わせでなくお知らせ', classify(notice));
+      report(classify('台風接近に伴い、明日は計画運休を実施する可能性があります。') === 'other',
+        '計画運休の可能性はお知らせ');
+      report(classify('遅れが出ています。今後、運休となる可能性があります。') === 'delay',
+        '現在の遅れ＋運休の可能性は遅延');
+      report(classify('運転を見合わせています。12時頃に再開する可能性があります。') === 'suspended',
+        '現在の見合わせ＋再開の可能性は見合わせ');
+      report(classify('南武線は、人身事故の影響で、川崎〜立川駅間の上下線の一部列車に遅れと運休がでています。') === 'partial',
+        '一部列車の遅れと運休は一部運休');
+      report(classify('直通運転を中止しています。') === 'through', '直通中止のみは直通運転中止');
+    } catch (e) { report(false, '運行情報分類チェック実行', String(e.message || e)); }
   }
 } catch (e) { report(false, 'Node側チェック実行', String(e.message || e)); }
 
