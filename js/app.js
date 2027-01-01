@@ -758,7 +758,7 @@ async function toggleFav(id) {
 const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
 function navHtml() {
   return `<nav class="nav ${S.desktop ? 'rail' : 'bar glass'}" aria-label="main">${NAV().map(([v, ic, lb]) =>
-    `<button class="navitem${S.view === v ? ' on' : ''}" data-view="${v}"><span class="pillind">${icon(ic)}</span><span class="lb">${esc(lb)}</span></button>`).join('')}</nav>`;
+    `<button class="navitem${S.view === v ? ' on' : ''}" data-view="${v}"${S.view === v ? ' aria-current="page"' : ''}><span class="pillind">${icon(ic)}</span><span class="lb">${esc(lb)}</span></button>`).join('')}</nav>`;
 }
 function langSeg() {
   return `<div class="seg" role="group" aria-label="${esc(t('lang'))}">${['ja', 'en', 'zh', 'ko'].map(l => `<button data-lang="${l}" class="${S.lang === l ? 'on' : ''}">${LANG_LABEL[l]}</button>`).join('')}</div>`;
