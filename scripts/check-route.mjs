@@ -166,6 +166,21 @@ try {
       report(classify('南武線は、人身事故の影響で、川崎〜立川駅間の上下線の一部列車に遅れと運休がでています。') === 'partial',
         '一部列車の遅れと運休は一部運休');
       report(classify('直通運転を中止しています。') === 'through', '直通中止のみは直通運転中止');
+      report(classify('寄居〜小川町駅間の上下線で運転を見合わせています。運転再開見込は立っていません。風が弱まり次第運転を再開します。') === 'partial',
+        '再開見込が立っていない見合わせは再開でなく一部見合わせ', classify('寄居〜小川町駅間の上下線で運転を見合わせています。運転再開見込は立っていません。'));
+      // 特定列車だけの中止は全線見合わせではない(2027-01-01 副都心線 S-TRAIN)
+      const fukutoshin = '14時46分頃、西武秩父線 西吾野～正丸駅間で支障物と接触のため、ダイヤが乱れています。'
+        + ' この影響でＳ－ＴＲＡＩＮ４・５号の運転を中止しています。';
+      report(classify(fukutoshin) === 'partial', 'S-TRAIN中止+ダイヤ乱れは一部運休', classify(fukutoshin));
+      report(classify('運転見合わせ' + fukutoshin) === 'partial', '状態欄連結でもS-TRAIN中止は一部運休');
+      report(classify('強風のため、全線で運転を見合わせています。') === 'suspended', '全線見合わせは降格しない');
+      report(classify('全線で運転を見合わせています。Ｓ－ＴＲＡＩＮ４号も運休しています。') === 'suspended',
+        '全線見合わせ+特定列車運休は見合わせ');
+      report(classify('人身事故のため、運転を中止しています。') === 'suspended', '無限定の運転中止は見合わせ');
+      report(classify('一部列車に運休および遅れがでています。振替輸送は、■東武線全線（運転見合わせ区間をのぞく）で実施しています。') === 'partial',
+        '振替区間の全線列挙を全線見合わせと誤読しない');
+      report(classify('川越線への直通運転を再開しました。上下線の一部列車に遅れがでています。') === 'delay',
+        '再開後も遅れがでていれば遅延');
     } catch (e) { report(false, '運行情報分類チェック実行', String(e.message || e)); }
   }
 } catch (e) { report(false, 'Node側チェック実行', String(e.message || e)); }
