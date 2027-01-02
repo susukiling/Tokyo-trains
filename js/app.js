@@ -18,6 +18,7 @@ import { FARE_URL } from './config.js';
 import { officialUrl } from './officialurls.js';
 import * as RM from './remote.js';
 import { indexFare, fare } from './jrfare.js';
+import { smallFare, smallFareStations, hokusoAirportFare } from './smallfares.js';
 import { registerCauses, CAUSES, sentence } from './causes.js';
 import { zhConv, lineName, companyLabel } from './names.js';
 
@@ -2682,10 +2683,18 @@ const rtWait = () => RT_MODES[S.rtOpt.mode]?.wait || 5; // 乗換え待ちの目
 // 乗換経路で計算されるため、2社だけの経路は共通駅を全て試して最安を取る。
 // 接続駅近傍の乗継割引(10〜20円)等は注記で断る。データの無い会社(京成・小田急等)を
 // 含む経路は部分合算でごまかさず null(捏造しない)。
-const farePair = (co, a, b) => { const m = odptFare?.[co]; if (!m || !a || !b || stNorm(a) === stNorm(b)) return null;
-  const v = m.get([a, b].map(stNorm).sort().join('|')); return v ? { ticket: v[0], ic: v[1] ?? null } : null; };
+// ODPT運賃データの既知の誤りの上書き(公式確認済み)。綾瀬⇔北千住は特定運賃
+// きっぷ160/IC155(東京メトロ営業のご案内2026-03-14現在)だが、fares.jsonは150/146。
+const FARE_OVERRIDE = { 'tm|北千住|綾瀬': [160, 155] };
+const farePair = (co, a, b, stations = null) => { if (!a || !b || stNorm(a) === stNorm(b)) return null;
+  const m = odptFare?.[co];
+  if (m) { const key = [a, b].map(stNorm).sort().join('|');
+    const v = FARE_OVERRIDE[`${co}|${key}`] || m.get(key);
+    if (v) return { ticket: v[0], ic: v[1] ?? null }; }
+  // ODPTに運賃が無い小規模事業者は公式運賃表から構築した自前表で引く(js/smallfares.js)
+  return smallFare(co, a, b, stations); };
 const fareStationsCache = new WeakMap(); // 運賃表Map -> 駅名Set(メトロ⇔都営の共通駅探索用)
-function fareStations(co) { const m = odptFare?.[co]; if (!m) return null;
+function fareStations(co) { const m = odptFare?.[co]; if (!m) return smallFareStations(co);
   let set = fareStationsCache.get(m);
   if (!set) { set = new Set(); for (const k of m.keys()) k.split('|').forEach(x => set.add(x)); fareStationsCache.set(m, set); }
   return set; }
@@ -2720,6 +2729,20 @@ function fareInfo(r) { // 計算できる場合だけ {ticket, ic, parts, discou
     if (best) return best;
     // 共通駅で引けなければ下の境界合算-70円に落とす
   }
+  // 北総駅⇔印旛以東(成田湯川・空港第2ビル・成田空港)は単純合算でなく通し運賃。
+  // 隣り合う北総+京成グループを1つの通し区間に置き換える。
+  for (let i = 0; i + 1 < groups.length; i++) {
+    const [g1, g2] = [groups[i], groups[i + 1]];
+    const pair = [g1.co, g2.co].sort().join();
+    if (pair !== 'hokuso,keisei') continue;
+    const h = g1.co === 'hokuso' ? g1 : g2, k = g1.co === 'keisei' ? g1 : g2;
+    const hEnd = [h.stations[0], h.stations.at(-1)].find(s => stNorm(s) !== '印旛日本医大');
+    const kEnd = [k.stations[0], k.stations.at(-1)].find(s => ['成田湯川','空港第2ビル','成田空港'].includes(stNorm(s)));
+    if (hEnd && kEnd) {
+      const v = hokusoAirportFare(hEnd, kEnd);
+      if (v) groups.splice(i, 2, { co: 'keisei', stations: [hEnd, kEnd], presetFare: v });
+    }
+  }
   const parts = [];
   for (const g of groups) {
     const from = g.stations[0], to = g.stations.at(-1);
@@ -2731,12 +2754,28 @@ function fareInfo(r) { // 計算できる場合だけ {ticket, ic, parts, discou
       if (!v) return null;
       parts.push({ co: g.co, from, to, ticket: v.ticket, ic: v.ic ?? null, special: !!v.special });
     } else {
-      const v = farePair(g.co, from, to); if (!v) return null;
+      const v = g.presetFare || farePair(g.co, from, to, g.stations); if (!v) return null;
       parts.push({ co: g.co, from, to, ...v });
     }
   }
   // メトロと都営が隣り合う場合(3社以上でも)は連絡割引70円を1回引く
-  const discount = parts.some((p, i) => i && [parts[i - 1].co, p.co].sort().join() === 'tm,toei') ? 70 : 0;
+  let discount = parts.some((p, i) => i && [parts[i - 1].co, p.co].sort().join() === 'tm,toei') ? 70 : 0;
+  // 北総・京成2線連絡割引: 新柴又⇔青砥・京成立石・お花茶屋・京成小岩・江戸川・柴又・京成金町は合計20円引き
+  // 北総・京成・都営3線連絡割引: 京成押上〜高砂通過で合計30円引き、大町以遠発着は40円引き
+  // (北総鉄道公式「乗り継ぎ割引運賃」2027-01-02確認)
+  const cos = parts.map(p => p.co);
+  const hokusoPart = parts.find(p => p.co === 'hokuso');
+  if (hokusoPart && cos.includes('keisei')) {
+    const keiseiPart = parts.find(p => p.co === 'keisei');
+    const ends = [keiseiPart.from, keiseiPart.to].map(stNorm);
+    const hEnds = [hokusoPart.from, hokusoPart.to].map(stNorm);
+    if (hEnds.includes('新柴又') && ends.some(s => ['青砥','京成立石','お花茶屋','京成小岩','江戸川','柴又','京成金町'].includes(s)))
+      discount += 20;
+    else if (cos.includes('toei')) {
+      const far = ['大町','新鎌ヶ谷','西白井','白井','小室','千葉ニュータウン中央','印西牧の原','印旛日本医大'];
+      discount += hEnds.some(s => far.includes(s)) ? 40 : 30;
+    }
+  }
   return { ticket: parts.reduce((a, p) => a + p.ticket, 0) - discount,
     ic: parts.every(p => p.ic != null) ? parts.reduce((a, p) => a + p.ic, 0) - discount : null,
     special: parts.some(p => p.special), parts, discount };
@@ -2754,7 +2793,7 @@ function farePartialParts(r) {
     if (g.stations.length >= 2) {
       if (g.co === 'jre') { const x = jrFare ? fare(jrFare, g.stations, multi ? null : odptFare) : null;
         v = x ? { ticket: x.ticket, ic: x.ic ?? null } : null; }
-      else v = farePair(g.co, from, to);
+      else v = farePair(g.co, from, to, g.stations);
     }
     return { co: g.co, from, to, v };
   });

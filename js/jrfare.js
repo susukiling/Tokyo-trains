@@ -178,8 +178,15 @@ export function fare(ix, path, alt = null) {
   if (!disp && !short && !sp) return null;
   // きっぷ: 表示経路 / JR最短経路 / 特定運賃 の最安
   const tickets = [disp?.ticket, short?.ticket, sp].filter(v => v != null);
-  // IC: 表示経路 / JR最短経路 / 改札共用駅の他社経由分割 の最安
-  const ics = [disp?.ic, short?.ic, sharedGateIc(ix, from, to, alt)].filter(v => v != null);
+  // 特定運賃のIC額はデータに無い(jr-km.jsonのspecialはきっぷ額のみ)。
+  // 公式の特定区間表ではIC額も設定され、きっぷ額が幹線A表の額と一致する場合は
+  // その行のIC額になる(例: 新宿⇔高尾 720/715)。A表に無い額はきっぷ額を上限として
+  // 使う(2026-03-14改定できっぷはICの10円切り上げに統一され、IC>きっぷにはならない。
+  // 実際より最大9円高く出る可能性は残る)。これが無いと新宿⇔高尾でIC803円
+  // (距離帯の額)がきっぷ720円より高く表示されていた(2027-01-02運賃監査)。
+  const spIc = sp == null ? null : (A.find(r => r[2] === sp)?.[1] ?? sp);
+  // IC: 表示経路 / JR最短経路 / 特定運賃 / 改札共用駅の他社経由分割 の最安
+  const ics = [disp?.ic, short?.ic, spIc, sharedGateIc(ix, from, to, alt)].filter(v => v != null);
   return {
     ticket: Math.min(...tickets),
     ic: ics.length ? Math.min(...ics) : null,

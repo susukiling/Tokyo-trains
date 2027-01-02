@@ -188,7 +188,7 @@ h1,h2,h3,h4,p { margin: 0; }
 .v-home { color: var(--aurora-fg); }
 .is-desktop .v-home { padding: 0; position: relative; z-index: 1; }
 /* 深い紺のグラデーションを画面全体に敷く(路線カラーの曲線は.hero-lines) */
-.aurora { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; background: var(--aurora-sky); }
+.aurora { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; background: var(--aurora-sky); }
 /* カーテン状の光の筋 */
 .aurora::before { display: none; content: ''; position: absolute; inset: -20% -10% 30%; background: repeating-linear-gradient(100deg, transparent 0 46px, color-mix(in srgb, var(--aurora-a) 34%, transparent) 62px, transparent 92px, color-mix(in srgb, var(--aurora-c) 26%, transparent) 118px, transparent 150px); filter: blur(22px); opacity: .55; mix-blend-mode: var(--aurora-blend); transform: skewX(-8deg); animation: aurora-sway 26s ease-in-out infinite alternate; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
 .aurora i { display: none; position: absolute; width: 60vmax; height: 40vmax; border-radius: 50%; filter: blur(70px); opacity: var(--aurora-op); mix-blend-mode: var(--aurora-blend); animation: drift 18s ease-in-out infinite alternate; }
@@ -840,7 +840,7 @@ body .nav .navitem.on svg { color: #0a1f33 !important; }
 .hero-search input::placeholder { color: rgba(10,42,58,.42); font-weight: 600; }
 .hero-search .stsug { top: calc(100% + 10px); text-align: left; border-radius: 20px; }
 /* 路線カラーの曲線と駅の点: 背景として画面下に固定し、カード類より後ろに置く */
-.hero-lines { position: fixed; left: 0; right: 0; bottom: 0; z-index: 0; display: block; width: 100%; height: clamp(80px, 14vw, 150px); pointer-events: none; opacity: .9; }
+.hero-lines { position: fixed; left: 0; right: 0; bottom: 0; z-index: -1; display: block; width: 100%; height: clamp(80px, 14vw, 150px); pointer-events: none; opacity: .9; }
 .is-desktop .hero-lines { left: 96px; width: calc(100% - 96px); }
 @media (max-width: 600px) { .hero-search { padding: 4px 18px; } .hero-search .ic { width: 24px; height: 24px; } }
 /* ---- ホーム: 年末年始案内 ---- */
