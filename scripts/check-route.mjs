@@ -119,6 +119,34 @@ try {
       const nagoya = jrfare.fare(fix, ['東京', '甲府', '塩尻', '名古屋']);
       report(nagoya?.km > 366 && nagoya?.ticket > 6600,
         'P1-7 近郊区間外は表示経路の運賃(最短特例を適用しない)', `km=${nagoya?.km} ticket=${nagoya?.ticket}`);
+      // 2027-01-02運賃監査: 特定運賃区間のICがきっぷより高くならない(新宿⇔高尾 公式720/715)
+      const takao = jrfare.fare(fix, ['新宿', '高尾']);
+      report(takao?.ticket === 720 && takao?.ic === 715,
+        '運賃 新宿→高尾は特定運賃720/IC715', `ticket=${takao?.ticket} ic=${takao?.ic}`);
+      const nakano = jrfare.fare(fix, ['中野', '津田沼']);
+      report(nakano?.ticket === 720, '運賃 中野→津田沼きっぷ720(JR最短)', `ticket=${nakano?.ticket}`);
+      // 2027-01-02 小規模事業者運賃(公式運賃表と照合済み代表区間)
+      const { smallFare } = await import(path.join(ROOT, 'js/smallfares.js'));
+      const smallCases = [
+        ['toyo','西船橋','東葉勝田台',640,639],['srr','赤羽岩淵','浦和美園',480,480],
+        ['mm21','横浜','元町・中華街',230,224],['tokyomono','浜松町','羽田空港第１・第２ターミナル',520,519],
+        ['enoden','藤沢','鎌倉',310,310],['chibamono','県庁前','千城台',520,513],
+        ['seaside','新杉田','金沢八景',320,316],['shonanmono','大船','湘南江の島',340,340],
+        ['shuttle','大宮','内宿',360,356],['ryutetsu','馬橋','流山',220,null],
+        ['yamaman','ユーカリが丘','井野',260,null],['shibayama','東成田','芝山千代田',220,null],
+        ['odakyu','新宿','小田原',910,901],['odakyu','新宿','片瀬江ノ島',650,649],
+        ['odakyu','新宿','町田',390,387],['odakyu','片瀬江ノ島','唐木田',560,555],
+        ['hokuso','京成高砂','印旛日本医大',820,811],['hokuso','京成高砂','東松戸',380,379],
+        ['keisei','京成上野','京成津田沼',450,450],['keisei','京成上野','京成千葉',620,618],
+        ['keisei','京成津田沼','千葉中央',280,272],['keisei','京成高砂','印旛日本医大',820,811],
+        ['keisei','東松戸','成田空港',960,953],['keisei','京成上野','京成金町',340,335],
+        ['keisei','京成船橋','京成千葉',340,335],['keisei','京成上野','東成田',990,982],
+        ['keisei','京成上野','松戸',730,722],['keisei','京成津田沼','松戸',280,272],
+        ['keisei','京成上野','成田空港',1280,1267],['keisei','押上','成田空港',1200,1194],
+        ['keisei','京成津田沼','ちはら台',610,599],['keisei','京成成田','成田空港',280,272]];
+      const smallBad = smallCases.filter(([co,a,b,t,ic]) => { const v = smallFare(co,a,b); return !v || v.ticket !== t || v.ic !== ic; });
+      report(smallBad.length === 0, `運賃 小規模事業者${smallCases.length}区間が公式値と一致`,
+        smallBad.map(([co,a,b]) => `${co}:${a}→${b}=${JSON.stringify(smallFare(co,a,b))}`).join(' '));
     } catch (e) { report(false, 'P7 JR運賃チェック実行', String(e.message || e)); }
     report(!route.routeContinuity(broken, '新宿', '高尾', ix).ok, '徒歩なしジャンプ候補を検出できる');
     // 区間内部の隣接検証: 新宿→京王八王子を1区間で直行する壊れた候補(徒歩連絡があってもNG)
@@ -267,7 +295,9 @@ const ev = async expr => {
 };
 const dataCache = new Map();
 let mockTimetable = null; // 新形式時刻表(路線ID・方向付き)のモック検証用
-let mockDelay = null; // 運行情報のモック検証用(直通運転中止等)
+// 運行情報は既定で平常モック。実データ依存だと遅延状況で順位ケースが
+// 不安定になる(2027-01-02運賃監査時に海浜幕張→本八幡が実遅延でFAIL)。
+let mockDelay = { ok: true, updatedAt: new Date(Date.UTC(2027, 0, 13, 3, 0)).toISOString(), sources: [], lines: {} };
 async function fulfillData({ requestId, request }) {
   try {
     const url = request.url.split('?')[0];

@@ -310,6 +310,9 @@ for (const [lineId, byCal] of Object.entries(patObs)) {
   console.log('destination names resolved', resolved, 'unresolved',
     [...unresolved.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, v]) => `${k}:${v}`).join(' '));
 }
+// ODPT運賃データの既知の誤りの上書き(公式確認済み)。綾瀬⇔北千住は特定運賃
+// きっぷ160/IC155(東京メトロ営業のご案内2026-03-14現在)だがODPTは150/146。
+if (fares.tm) for (const k of Object.keys(fares.tm)) if (k.split('|').sort().join('|') === '北千住|綾瀬') fares.tm[k] = [160, 155];
 const stamp = new Date().toISOString();
 if (PART !== 'timetable') await writeFile(new URL('../data/fares.json', import.meta.url), JSON.stringify({ updatedAt: stamp, fares }));
 await writeFile(new URL('../data/timetable.json', import.meta.url), JSON.stringify({ updatedAt: stamp, tt }));

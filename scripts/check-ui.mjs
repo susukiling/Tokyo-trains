@@ -159,6 +159,10 @@ for (const vp of VIEWPORTS) {
   const overflow = await ev(`Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth`);
   report(overflow <= 1, `${tag} 横はみ出しなし`, overflow > 1 ? `${overflow}px はみ出し` : '');
 
+  // 背景装飾(.aurora/.hero-lines)がカード等のコンテンツより下にあるか
+  const bgZ = await ev(`(() => ['.aurora', '.hero-lines'].map(sel => { const el = document.querySelector(sel); return el ? getComputedStyle(el).zIndex : 'none'; }).join(','))()`);
+  report(bgZ.split(',').every(z => z === 'none' || Number(z) < 0), `${tag} 背景装飾がコンテンツの下`, `z-index=${bgZ}`);
+
   // ナビ固定: 本文を最下部までスクロールしてもバーが画面内・同じ位置にあるか
   const navBefore = await ev(`(() => { const n = document.querySelector('.nav'); const r = n.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, cls: n.className}; })()`);
   await ev(`(() => { const m = document.querySelector('.main'); if (m) m.scrollTop = m.scrollHeight; window.scrollTo(0, document.body.scrollHeight); })()`);
