@@ -134,7 +134,11 @@ export function createDuration({ net = null, tt = null, segTimes = null, jrKm = 
     const ALIAS = { 'tm-marunouchi-branch': 'tm-marunouchi', 'tobu-isesaki-oshiage': 'tobu-isesaki',
       'toei-oedo-branch': 'toei-oedo', 'jr-keiyo-nishifuna': 'jr-keiyo' };
     const lineOk = lid => !lid || lid === line || ALIAS[line] === lid || ALIAS[lid] === line
-      || (line === 'jr-ueno-tokyo' && ['jr-takasaki', 'jr-utsunomiya', 'jr-tokaido', 'jr-joban-rapid'].includes(lid));
+      || (line === 'jr-ueno-tokyo' && ['jr-takasaki', 'jr-utsunomiya', 'jr-tokaido', 'jr-joban-rapid'].includes(lid))
+      // 武蔵野線延伸区間(西船橋〜海浜幕張)の駅時刻表は京葉線IDで載る。
+      // 行先は beyond(武蔵野線の先方駅)で絞るので東京行等は混ざらない。
+      || (line === 'jr-musashino' && lid === 'jr-keiyo'
+        && stations.every(s => ['西船橋', '南船橋', '新習志野', '幕張豊砂', '海浜幕張'].includes(norm(s))));
     for (const c of ['w', 'h']) {
       const depB = new Map();
       for (const [dn, cc, enc, , , lid] of rowsB) if (cc === c && lineOk(lid) && beyond.has(norm(dn))) depB.set(norm(dn), new Set(decode(enc)));

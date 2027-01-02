@@ -705,16 +705,20 @@ const srcBadge = id => { const k = sourceOf(id); return `<span class="srcbadge s
 const dataAgeMin = () => S.data?.updatedAt ? Math.max(0, Math.floor((Date.now() - Date.parse(S.data.updatedAt)) / 60000)) : null;
 const ageLabel = () => { const m = dataAgeMin(); if (m == null || Number.isNaN(m)) return ''; const f = { ja: `${m}分前の情報`, en: `${m} min old`, zh: `${m}分钟前的信息`, ko: `${m}분 전 정보` }; return (f[S.lang] || f.ja); };
 const noteOf = (id, lang) => { const d = S.data?.lines?.[id]; if (!d) return ''; if (lang === 'en') return d.te || causeText(d.t, 'en') || d.t || ''; if (lang === 'zh' || lang === 'ko') { const st = statusOf(id); return st === 'normal' ? tr(lang, 'allNormal') : st === 'through' ? `${lineName(LINE_BY_ID[id], lang)}: ${THROUGH_LABEL[lang]}` : sentence(lang, st, lineName(LINE_BY_ID[id], lang), causeText(d.t, lang)); } return d.t || ''; };
-// 区間: ODPTの範囲があればそれ、なければ文中の「○○〜△△間」。無ければ全線
+// 区間: ODPTの範囲があればそれ、なければ文中の「○○〜△△間」。無ければ全線。
+// ただし範囲が「全線」でも本文に具体区間がある場合は本文を優先する。
+// 一部列車の遅れ・運休では範囲が全線で来ることがあり(例: 中央総武線
+// 新検見川〜稲毛の支障で一部運休、範囲=全線)、そのまま使うと無関係な
+// 区間(西船橋〜本八幡)まで影響ありとして経路順位を大きく下げてしまう。
 const sectionOf = id => {
   const d = S.data?.lines?.[id]; if (!d) return '';
-  if (d.r) return d.r;
+  if (d.r && d.r !== '全線') return d.r;
   const m = /([^\s、。「」()（）]{2,12})[〜～~ー－-]([^\s、。「」()（）]{2,12}?)駅?間/.exec(d.t || '');
-  if (!m) return '全線';
+  if (!m) return d.r || '全線';
   // 他社・他路線の区間(例「ＪＲ山手線:新宿〜渋谷」)は、この路線の区間ではないので使わない
   const own = (LINE_BY_ID[id]?.ja || '').replace(/線$/, '');
   const other = /[ＪJ][ＲR]|線[:：]?/.test(m[1]) && !(own && m[1].includes(own));
-  return other ? '全線' : `${m[1]}〜${m[2]}`;
+  return other ? (d.r || '全線') : `${m[1]}〜${m[2]}`;
 };
 const sectionIn = (id, lang) => {
   const sec = sectionOf(id);
@@ -854,7 +858,7 @@ function stationNextDeps(lineId, station) {
     if ((c !== cal && c !== calNext) || paid) continue;
     if (lineId === 'jr-keiyo' && ty0 === '通勤快速') continue;
     // 他路線の列車の混入を除く(路線IDが無い旧データでは従来どおり)
-    if (typeof ttHasLineId !== 'undefined' && ttHasLineId && !ttLineMatches(lineId, lid)) continue;
+    if (typeof ttHasLineId !== 'undefined' && ttHasLineId && !ttLineMatches(lineId, lid, { stations: [station] })) continue;
     const k = order.indexOf(stNorm(dn));
     // 行先が駅順に無い直通列車は方向IDの向きで振り分ける
     const dir = k >= 0 && k !== i ? (k > i ? 1 : -1)
@@ -2863,8 +2867,18 @@ function routeCandidates(f, t, rankByWait = true, specBase = null, arrBase = nul
     mins: a.mins != null && b.mins != null ? a.mins + b.mins : null,
     meters: a.meters != null && b.meters != null ? a.meters + b.meters : null,
     wcMins: a.wcMins != null && b.wcMins != null ? a.wcMins + b.wcMins : null };
+  // 徒歩先の駅と目的駅が同じ路線で2駅以内なら、歩かずに乗る方が自然。
+  // 例: 本八幡の1駅手前・下総中山で降りて約800m歩く候補を出さない。
+  const sameLineNear = (a, b) => {
+    const oa = S.net.st.get(stNorm(a)) || [], ob = S.net.st.get(stNorm(b)) || [];
+    return oa.some(x => ob.some(y => y.line === x.line && Math.abs(y.i - x.i) <= 2));
+  };
   const walkVar = (r, w, atStart) => {
     if (!r?.segs.length) return null;
+    // 既に目的駅まで電車で着いている経路に徒歩を足して歩き戻す変種は作らない
+    // (例: 本八幡着→京成八幡へ徒歩→本八幡へ徒歩、の二重徒歩)
+    if (!atStart && (stNorm(r.segs.at(-1).to) === stNorm(t) || stNorm(r.walkAfter?.to || '') === stNorm(t))) return null;
+    if (atStart && stNorm(r.segs[0].from) === stNorm(f)) return null;
     const segs = r.segs.map(x => ({ ...x, stations: [...x.stations] }));
     const info = { from: atStart ? stNorm(f) : w.to, to: atStart ? w.to : stNorm(t), mins: w.mins, meters: w.meters, wcMins: w.wcMins };
     if (atStart) segs[0].walkBefore = chainWalk(info, segs[0].walkBefore);
@@ -2872,9 +2886,11 @@ function routeCandidates(f, t, rankByWait = true, specBase = null, arrBase = nul
       walkAfter: atStart ? r.walkAfter : chainWalk(r.walkAfter, info), walkVariant: true };
   };
   for (const w of S.net.walk?.get(stNorm(f)) || [])
-    if ((w.mins ?? 4) <= 15 && stNorm(w.to) !== stNorm(t)) add(walkVar(routeSearch(S.net, w.to, t, { transfer: 6 }), w, true));
+    if ((w.mins ?? 4) <= 15 && stNorm(w.to) !== stNorm(t) && !sameLineNear(w.to, f))
+      add(walkVar(routeSearch(S.net, w.to, t, { transfer: 6 }), w, true));
   for (const w of S.net.walk?.get(stNorm(t)) || [])
-    if ((w.mins ?? 4) <= 15 && stNorm(w.to) !== stNorm(f)) add(walkVar(routeSearch(S.net, f, w.to, { transfer: 6 }), w, false));
+    if ((w.mins ?? 4) <= 15 && stNorm(w.to) !== stNorm(f) && !sameLineNear(w.to, t))
+      add(walkVar(routeSearch(S.net, f, w.to, { transfer: 6 }), w, false));
   // 最適経路の途中駅で別路線に乗り換える変種(例: 京葉線→南船橋で武蔵野線)。
   // 同じ路線の並びになる変種は、乗換えが一番遅いものだけ残して似た候補で埋まらないようにする。
   const variants = new Map();
@@ -2991,7 +3007,24 @@ function routeCandidates(f, t, rankByWait = true, specBase = null, arrBase = nul
   // 候補5件の多様性: 最速・最少乗換・最少徒歩・最安が落ちていたら末尾側と入れ替える
   const all = [primary, ...rest];
   const priced = all.map(r => [fareValue(r), r]).filter(([v]) => v != null).sort((a, b) => a[0] - b[0]);
+  // 時刻表ベースで最も早く着く候補も必須にする。候補選択の多様性ペナルティは
+  // 駅集合が同じ変種(例: 海浜幕張→本八幡で武蔵野線直通と南船橋乗換え)を
+  // 押し出すため、直通の次発が数時間後でも乗換え変種が5件に入らないことが
+  // あった(2027-01-02)。到着順の並び替え(rankByWaitTime)は選ばれた5件の
+  // 中でしか効かないので、選択段階で最速到着を残す。
+  let earliestArr = null;
+  if (tt && (rankByWait || specBase != null)) {
+    let bestArr = Infinity;
+    for (const r of all) {
+      const plan = depPlan(r, specBase);
+      if (plan.t0 == null) continue;
+      const arr = plan.t0 + (plan.mins ?? estMin(r)) + delayMin(r) + statusPenalty(r, 'fast')
+        + (plan.conn?.noConn?.length ? 100000 : 0);
+      if (arr < bestArr) { bestArr = arr; earliestArr = r; }
+    }
+  }
   const must = [...new Set([
+    earliestArr,
     [...all].sort((a, b) => estMin(a) - estMin(b))[0],
     [...all].sort((a, b) => effTransfers(a) - effTransfers(b) || estMin(a) - estMin(b))[0],
     [...all].sort((a, b) => walkMetersOf(a) - walkMetersOf(b) || estMin(a) - estMin(b))[0],
@@ -3599,9 +3632,16 @@ const ttDirSigns = new Map(); // `${路線ID}|${方向}` -> 駅順の増える�
 // 支線エイリアスと系統名の違いを吸収して、時刻表の路線IDが区間の路線と合うか見る
 const TT_LINE_ALIAS = { 'tm-marunouchi-branch': 'tm-marunouchi', 'tobu-isesaki-oshiage': 'tobu-isesaki',
   'toei-oedo-branch': 'toei-oedo', 'jr-keiyo-nishifuna': 'jr-keiyo' };
-function ttLineMatches(segLine, lid) {
+function ttLineMatches(segLine, lid, sg = null) {
   if (!lid) return true; // 旧形式・不明は従来どおり通す
   if (lid === segLine || TT_LINE_ALIAS[segLine] === lid || TT_LINE_ALIAS[lid] === segLine) return true;
+  // 武蔵野線の直通区間(西船橋〜南船橋〜海浜幕張)は経路探索用に武蔵野線へ
+  // 延ばしてあるが、駅時刻表では京葉線(jr-keiyo)の行として載る。区間が
+  // この延伸部の中だけなら京葉線IDの行も武蔵野線の列車として拾う。
+  // これが無いと南船橋発府中本町行が「接続列車なし」になり、海浜幕張→
+  // 本八幡で市川塩浜まで行って支線で戻る経路が先頭に来る(2027-01-02)。
+  if (segLine === 'jr-musashino' && lid === 'jr-keiyo' && sg?.stations?.length
+    && sg.stations.every(s => ['西船橋', '南船橋', '新習志野', '幕張豊砂', '海浜幕張'].includes(stNorm(s)))) return true;
   // 上野東京ラインの列車は駅時刻表では高崎線・宇都宮線・東海道線・常磐線として載る
   if (segLine === 'jr-ueno-tokyo')
     return ['jr-ueno-tokyo', 'jr-takasaki', 'jr-utsunomiya', 'jr-tokaido', 'jr-joban-rapid'].includes(lid);
@@ -3649,7 +3689,7 @@ function hasTtData(r, segIdx = 0) {
   if (S.net?.net?.loops?.includes(sg.line)) return false;
   const rows = tt.get(`${co}|${stNorm(sg.stations[0])}`);
   if (!rows?.length) return false;
-  return !ttHasLineId || rows.some(row => ttLineMatches(sg.line, row[5]));
+  return !ttHasLineId || rows.some(row => ttLineMatches(sg.line, row[5], sg));
 }
 // 出発駅の時刻表から、base(分)以降の次の電車(dir='fwd')/以前の直前の電車(dir='back')を最大3本。
 // ダイヤ区分は base の運行日で引く。データが無ければ null(時刻を捏造しない)
@@ -3701,10 +3741,14 @@ function trainListInner(r, base, dir = 'fwd', segIdx = 0) {
     if (sg.line === 'jr-keiyo' && ty0 === '通勤快速') continue; // 2024-03-16廃止。古いデータに残っても出さない
     // 他路線の列車の混入を除く(例: 渋谷の埼京線次発に山手線大崎行が混ざる)。
     // 路線IDが無い旧データでは従来どおり通す。
-    if (ttHasLineId && !ttLineMatches(sg.line, lid)) continue;
+    if (ttHasLineId && !ttLineMatches(sg.line, lid, sg)) continue;
     const ty = ty0 === '通勤特快' ? '通勤特別快速' : ty0; // JR公式の種別名
     if (!dn) continue; // 行先が空の列車は方向が判定できないので出さない
     const k = order.indexOf(stNorm(dn));
+    // 武蔵野線延伸区間で京葉線IDの行を拾う場合、行先が武蔵野線の駅順に
+    // 無い列車(東京行・蘇我行等)は京葉線本線の列車なので拾わない。
+    // パターン判定で逆向き列車を拾う誤りもこれで防ぐ。
+    if (sg.line === 'jr-musashino' && lid === 'jr-keiyo' && k < 0) continue;
     const dirSign = i >= 0 && j >= 0 ? Math.sign(j - i) : 0;
     let ok = k >= 0 && dirSign && Math.sign(k - i) === dirSign;
     // 手前止まり(例: 東京→高尾で八王子行)は除く。ただし路線ID・行先解決が
