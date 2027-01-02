@@ -1206,7 +1206,7 @@ const CNT = {
 const trainCount = (id, lang) => { const d = S.data?.lines?.[id]; if (LINE_BY_ID[id]?.co !== 'jre' || !d?.n) return ''; return `<div class="pcnt">${esc((CNT[lang] || EXTRA[lang]?.cnt || CNT.ja)(d.n, d.mx || 0))}</div>`; };
 function paintPanels() {
   const items = boardItems(), el = $('#board'), foot = $('#bfoot');
-  el.className = 'board panels' + ((document.fullscreenElement || (FSMODE() === 'ios' && S.pseudoFs)) ? ' fs' : '') + (FSMODE() === 'ios' && S.pseudoFs ? ' pseudo' : '');
+  el.className = 'board panels' + ((fsElement() || (FSMODE() === 'ios' && S.pseudoFs)) ? ' fs' : '') + (FSMODE() === 'ios' && S.pseudoFs ? ' pseudo' : '');
   const PL = plow(), lang = PL[S.boardLang % PL.length]; el.dataset.lang = lang;
   const $l = $('#bleft'), $r = $('#bright'); $l.innerHTML = ''; $r.innerHTML = '';
   const per = 4, pages = boardPages(), pg = S.boardIdx % pages.length, P = pages[pg], cur = P.ids || [];
@@ -3879,6 +3879,12 @@ const saveMy = () => { store.set('myroutes', S.myroutes); if (S.user) savePrefs(
 const THEME = () => { try { return localStorage.getItem('theme') || 'auto'; } catch { return 'auto'; } };
 const FSMODE = () => { try { return localStorage.getItem('fsmode') === 'ios' ? 'ios' : 'normal'; } catch { return 'normal'; } }; // 全画面: normal=実Fullscreenのみ(既定) / ios=疑似全画面フォールバック付き
 const setFSMODE = v => { try { localStorage.setItem('fsmode', v === 'ios' ? 'ios' : 'normal'); } catch {} if (v !== 'ios') S.pseudoFs = false; };
+// iPad Safari等はwebkit接頭辞付きFullscreenのみのことがある(2027-01-02 閉じるボタンが効かない報告)。
+// 標準/webkit両対応で取得・開始・終了する。終了は要素判定に頼らず両方試す(判定が外れると無反応になるため)。
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const fsRequest = el => { try { const p = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); p?.catch?.(() => {}); } catch {} };
+const fsExit = () => { try { document.exitFullscreen?.()?.catch?.(() => {}); } catch {} try { document.webkitExitFullscreen?.(); } catch {} };
+const fsSupported = el => !!(el?.requestFullscreen || el?.webkitRequestFullscreen);
 const mqDark = () => { try { return matchMedia('(prefers-color-scheme: dark)'); } catch { return null; } };
 const applyTheme = v => {
   const r = document.documentElement;
@@ -4033,7 +4039,7 @@ document.addEventListener('click', async e => {
   if ((x = g('[data-wxcity]'))) { S.wxCity = x.dataset.wxcity; store.set('wxCity', S.wxCity); S.rain = null; refreshRain(); return mount(); }
   if ((x = g('[data-themeset]'))) { applyTheme(x.dataset.themeset); return mount(); }
   if ((x = g('[data-fsset]'))) { setFSMODE(x.dataset.fsset); return mount(); }
-  if ((x = g('[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); }
+  if ((x = g('button[data-lang]'))) { S.lang = x.dataset.lang; store.set('lang', S.lang); return mount(); } // ボード要素自体のdata-lang(表示言語)を拾うと全画面の閉じるボタン等ボード内クリックが言語切替に化ける(2027-01-02)
   if ((x = g('[data-group]'))) { S.group = x.dataset.group; store.set('group', S.group); S.sel = null; return mount(); }
   if ((x = g('[data-demo]'))) { S.demo = x.dataset.demo; store.set('demo', S.demo); await loadData(); if (S.demo === 'quake') showQuake(demoQuake()); return mount(); }
   if ((x = g('[data-aitext]'))) { S.aiText = !S.aiText; store.set('aiText', S.aiText); return mount(); }
@@ -4084,8 +4090,8 @@ document.addEventListener('click', async e => {
     else if (b === 'pip') startPip();
     else if (b === 'sound') { SND.setOn(!SND.isOn()); SND.unlock(); if (x.classList.contains('icon')) x.innerHTML = icon(SND.isOn() ? 'bell' : 'bellx'); if (SND.isOn()) { if (!SND.play('advisory')) alert(u('soundFailAlert')); } }
     else if (b === 'vads') openVideoAds();
-    else if (b === 'fullclose') { const el = $('#board'); if (S.pseudoFs) { S.pseudoFs = false; el?.classList.remove('fs', 'pseudo'); } else if (document.fullscreenElement) document.exitFullscreen(); }
-    else if (b === 'full') { const el = $('#board'); const pseudoOk = FSMODE() === 'ios' && (matchMedia('(display-mode: standalone)').matches || navigator.standalone || !el?.requestFullscreen); if (document.fullscreenElement) document.exitFullscreen(); else if (pseudoOk) { S.pseudoFs = !S.pseudoFs; el?.classList.toggle('fs', S.pseudoFs); el?.classList.toggle('pseudo', S.pseudoFs); } else el?.requestFullscreen?.(); }
+    else if (b === 'fullclose') { const el = $('#board'); S.pseudoFs = false; el?.classList.remove('fs', 'pseudo'); fsExit(); }
+    else if (b === 'full') { const el = $('#board'); const pseudoOk = FSMODE() === 'ios' && (matchMedia('(display-mode: standalone)').matches || navigator.standalone || !fsSupported(el)); if (fsElement() || S.pseudoFs) { S.pseudoFs = false; el?.classList.remove('fs', 'pseudo'); fsExit(); } else if (pseudoOk) { S.pseudoFs = !S.pseudoFs; el?.classList.toggle('fs', S.pseudoFs); el?.classList.toggle('pseudo', S.pseudoFs); } else if (el) fsRequest(el); }
     return;
   }
   if ((x = g('[data-act]'))) {
@@ -4093,7 +4099,9 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; paintStatus(); } });
-document.addEventListener('fullscreenchange', () => { $('#board')?.classList.toggle('fs', !!document.fullscreenElement); if ($('#quake')) placeQuake(); });
+const onFsChange = () => { $('#board')?.classList.toggle('fs', !!fsElement() || (FSMODE() === 'ios' && S.pseudoFs)); if ($('#quake')) placeQuake(); };
+document.addEventListener('fullscreenchange', onFsChange);
+document.addEventListener('webkitfullscreenchange', onFsChange);
 
 const mq = matchMedia('(min-width: 900px)');
 const onMq = () => { const d = mq.matches; if (d !== S.desktop) { S.desktop = d; mount(); } };
@@ -4124,7 +4132,7 @@ setInterval(loadData, 60_000);   // 自動更新(1分ごとに配信ファイル
 
 // ---------- 地震(受信したら即座に全画面) / 天気 ----------
 let quakeTimer = 0;
-const placeQuake = d => (document.fullscreenElement || document.body).appendChild(d || $('#quake'));   // 全画面表示中は全画面の要素の中に入れる(でないと見えない)
+const placeQuake = d => (fsElement() || document.body).appendChild(d || $('#quake'));   // 全画面表示中は全画面の要素の中に入れる(でないと見えない)
 function showQuake(e) {
   if (!S.quakeOn && S.demo !== 'quake') return;
   SND.play('quake');
