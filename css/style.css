@@ -182,17 +182,15 @@ h1,h2,h3,h4,p { margin: 0; }
   --aurora-sky: radial-gradient(120% 90% at 50% 0%, #14334d 0%, #0a1f33 55%, #061626 100%);
   --aurora-base: #061626; --aurora-fg: #fff; --aurora-sub: rgba(214,236,248,.78);
   --aurora-glass: rgba(255,255,255,.09); --aurora-glass-b: rgba(255,255,255,.2);
-  --aurora-soft: rgba(255,255,255,.14); --aurora-blend: screen; --aurora-op: 0; --aurora-stars: .55;
+  --aurora-soft: rgba(255,255,255,.14); --aurora-blend: screen; --aurora-op: 0;
   --aurora-a: #19e6a0; --aurora-b: #2a7bff; --aurora-c: #9a5cff; --aurora-d: #3ff0d8;
 }
 .v-home { color: var(--aurora-fg); }
 .is-desktop .v-home { padding: 0; position: relative; z-index: 1; }
-/* 深い紺のグラデーションを画面全体に敷く(駅の点は::after、路線カラーの曲線は.hero-lines) */
+/* 深い紺のグラデーションを画面全体に敷く(路線カラーの曲線は.hero-lines) */
 .aurora { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; background: var(--aurora-sky); }
 /* カーテン状の光の筋 */
 .aurora::before { display: none; content: ''; position: absolute; inset: -20% -10% 30%; background: repeating-linear-gradient(100deg, transparent 0 46px, color-mix(in srgb, var(--aurora-a) 34%, transparent) 62px, transparent 92px, color-mix(in srgb, var(--aurora-c) 26%, transparent) 118px, transparent 150px); filter: blur(22px); opacity: .55; mix-blend-mode: var(--aurora-blend); transform: skewX(-8deg); animation: aurora-sway 26s ease-in-out infinite alternate; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
-/* 星(ダークのみ表示) */
-.aurora::after { content: ''; position: absolute; inset: 0; opacity: var(--aurora-stars); background-image: radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 32% 8%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 58% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 76% 12%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 90% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 45% 36%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 22% 44%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 68% 48%, #fff 50%, transparent 51%); }
 .aurora i { display: none; position: absolute; width: 60vmax; height: 40vmax; border-radius: 50%; filter: blur(70px); opacity: var(--aurora-op); mix-blend-mode: var(--aurora-blend); animation: drift 18s ease-in-out infinite alternate; }
 .aurora i:nth-child(1) { background: var(--aurora-a); left: -15%; top: -12%; }
 .aurora i:nth-child(2) { background: var(--aurora-b); right: -20%; top: 6%; animation-duration: 23s; animation-delay: -6s; }
@@ -948,7 +946,6 @@ button:focus-visible, a:focus-visible, .row:focus-visible, .rtcand:focus-visible
 }
 /* 背景装飾を少し引いて本文のコントラストを優先(AIっぽい発光・曲線の主張を弱める) */
 .hero-lines { opacity: .55; }
-.aurora::after { opacity: .35; }
 .glass { box-shadow: 0 4px 18px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.22); }
 /* 補助テキストを一段読みやすく */
 .upd { font-size: 12.5px; }
@@ -1013,3 +1010,69 @@ body .nav .navitem.on { color: #000 !important; }
 body .nav .navitem.on svg { color: #000 !important; }
 .hero .seg button.on { color: #000; }
 .hero-sub { color: rgba(235,235,235,.88); }
+
+/* ---- ライトモード(2027-01-02 ユーザ指示「ライトモードもつくって」) ----
+   テーマ設定 自動(OS追随)/ライト/ダーク を実際に効かせる。自動はJSが
+   data-theme=light|dark に解決するので、ここは light の上書きだけを持つ。
+   ダーク(黒基調)は従来どおり一切変えない。白基調・文字コントラスト4.5:1以上。
+   駅表示の白い案内板(.board/.pnl)は表示板そのものなので従来どおり。 */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --aurora-sky: linear-gradient(180deg, #ffffff 0%, #f2f4f7 55%, #eceff3 100%);
+  --aurora-base: #f2f4f7; --aurora-fg: #16181d; --aurora-sub: #4b5563;
+  --aurora-glass: rgba(255,255,255,.85); --aurora-glass-b: #d8dde3;
+  --aurora-soft: rgba(0,0,0,.06);
+}
+:root[data-theme="light"] body {
+  color-scheme: light;
+  --p:#00696b; --on-p:#fff; --pc:#d7ecec; --on-pc:#003737;
+  --sc:#e3e8ee; --on-sc:#16181d;
+  --s:#fff; --sc-low:#fff; --sc-mid:#eef1f4; --sc-high:#e3e8ee;
+  --on-s:#16181d; --on-sv:#4b5563; --ol:#6b7280; --olv:#d8dde3;
+  --err:#b3261e; --warn:#8a4b00; --ok:#137333; --info:#315fa8;
+  --delay:#8a4b00; --susp:#b3261e; --partial:#a63f00; --through:#0b5a83;
+  --resumed:#8a4b00; --other:#315fa8; --unk:#5f6368;
+  --glass: rgba(255,255,255,.85); --glass-b: #d8dde3;
+  --src-est-fg:#7a4a00; --src-est-bg:rgba(255,167,38,.25); --src-est-bd:rgba(204,102,0,.75);
+  --src-vol-fg:#4e2a85; --src-vol-bg:rgba(149,117,205,.22); --src-vol-bd:rgba(103,58,183,.65);
+  --src-thr-fg:#0a4a75; --src-thr-bg:rgba(66,165,245,.22); --src-thr-bd:rgba(21,101,192,.65);
+  --primary:#00696b; --outline:#6b7280; --accent:#0b57d0; --line:#c9d1d9;
+}
+:root[data-theme="light"] a { color: #0b57d0; }
+:root[data-theme="light"] .glass { box-shadow: 0 3px 14px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.6); }
+:root[data-theme="light"] .v-home .glass { --glass: var(--aurora-glass); --glass-b: var(--aurora-glass-b); color: var(--aurora-fg); }
+:root[data-theme="light"] .v-home {
+  --warn:#8a4b00; --err:#b3261e; --ok:#137333; --through:#0b5a83; --partial:#a63f00;
+  --src-est-fg:#7a4a00; --src-est-bg:rgba(255,167,38,.25); --src-est-bd:rgba(204,102,0,.75);
+  --src-vol-fg:#4e2a85; --src-vol-bg:rgba(149,117,205,.22); --src-vol-bd:rgba(103,58,183,.65);
+  --src-thr-fg:#0a4a75; --src-thr-bg:rgba(66,165,245,.22); --src-thr-bd:rgba(21,101,192,.65);
+}
+:root[data-theme="light"] .hero { color: #16181d; }
+:root[data-theme="light"] .hero .eyebrow { color: #4b5563; }
+:root[data-theme="light"] .hero-sub { color: #4b5563; }
+:root[data-theme="light"] .hero .seg { background: rgba(0,0,0,.06); }
+:root[data-theme="light"] .hero .seg button { color: #16181d; }
+:root[data-theme="light"] .hero .seg button.on { background: var(--p); color: #fff; }
+:root[data-theme="light"] .hero-search { border: 1px solid #d8dde3; box-shadow: 0 10px 28px rgba(0,0,0,.12); }
+:root[data-theme="light"] .hero-lines { opacity: .35; }
+:root[data-theme="light"] .btn:not(.filled):not(.tonal) { background: rgba(0,0,0,.04); }
+:root[data-theme="light"] .btn.row-official, :root[data-theme="light"] .official .btn.tonal { border-color: rgba(0,0,0,.25); }
+:root[data-theme="light"] .btn.row-official:not(.tonal) { background: #fff; color: #16181d; border-color: #b9c2cc; }
+:root[data-theme="light"] .heart.on, :root[data-theme="light"] .v-home .heart.on { color: #c2185b; }
+:root[data-theme="light"] .rtcand-cheap { background: #1e7a46; }
+:root[data-theme="light"] .rtv-tag.goal-tag { color: #b3261e; border-color: #b3261e; }
+:root[data-theme="light"] .stsug { border-color: #d8dde3; box-shadow: 0 12px 32px rgba(0,0,0,.18); }
+:root[data-theme="light"] .wxview .hi { color: #a63f00; }
+:root[data-theme="light"] .wxview .lo, :root[data-theme="light"] .wxpop { color: #1d4ed8; }
+:root[data-theme="light"] .wxview .wxtbl tbody tr { border-top-color: rgba(0,0,0,.12); }
+:root[data-theme="light"] .wxview .wkl li { background: rgba(0,0,0,.05); }
+:root[data-theme="light"] .vitem { border-bottom-color: rgba(0,0,0,.12); }
+:root[data-theme="light"] body .nav.rail { background: rgba(255,255,255,.8); }
+:root[data-theme="light"] body .nav.bar, :root[data-theme="light"] body .nav.bar.glass { background: #fff !important; border-top-color: #d8dde3; box-shadow: 0 -2px 14px rgba(0,0,0,.08); }
+:root[data-theme="light"] body .nav .navitem { color: #4b5563 !important; }
+:root[data-theme="light"] body .nav .navitem.on { color: #16181d !important; background: #e3e8ee !important; }
+:root[data-theme="light"] body .nav .navitem.on svg { color: #16181d !important; }
+:root[data-theme="light"] * { scrollbar-color: rgba(0,0,0,.3) transparent; }
+:root[data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(0,0,0,.3); }
+:root[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,.5); }
+:root[data-theme="light"] .hero-search input::placeholder { color: #5f6b76; }
