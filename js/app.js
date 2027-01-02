@@ -773,7 +773,8 @@ async function toggleFav(id) {
   paint();
 }
 // ---------- 画面骨格 ----------
-const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ['weather', 'sun', u('weather')], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
+// 天気タブは2027-01-02に削除(ユーザ指示)。天気データ自体は全画面ボード表示で使うため残す。
+const NAV = () => [['home', 'home', t('home')], ['status', 'train', t('status')], ['route', 'route', u('route')], ['myroute', 'star', u('myroute')], ...(S.desktop ? [['board', 'board', t('board')]] : []), ['settings', 'settings', t('settings')]];
 function navHtml() {
   return `<nav class="nav ${S.desktop ? 'rail' : 'bar glass'}" aria-label="main">${NAV().map(([v, ic, lb]) =>
     `<button class="navitem${S.view === v ? ' on' : ''}" data-view="${v}"${S.view === v ? ' aria-current="page"' : ''}><span class="pillind">${icon(ic)}</span><span class="lb">${esc(lb)}</span></button>`).join('')}</nav>`;
@@ -2775,6 +2776,10 @@ function sectionAffectsSeg(sg) {
   if (!segIdx.length) return true;
   return Math.min(...segIdx) <= Math.max(a, b) && Math.min(a, b) <= Math.max(...segIdx);
 }
+// 一部運休(partial)は列車が走っているので、到着見込みに15分相当を足す程度に
+// とどめる。50000のような絶対ペナルティにすると、約21分の最速候補が約74分の
+// 迂回より下に沈む(2027-01-02 海浜幕張→本八幡)。運転見合わせ(suspended)は
+// その区間を通れないので従来どおり大きく下げる。
 function statusPenalty(r, mode) {
   const scale = mode === 'cheap' ? 20 : 1;
   const alias = { 'jr-keiyo-nishifuna': 'jr-keiyo', 'tm-marunouchi-branch': 'tm-marunouchi', 'tobu-isesaki-oshiage': 'tobu-isesaki', 'toei-oedo-branch': 'toei-oedo' };
@@ -2783,7 +2788,7 @@ function statusPenalty(r, mode) {
     const st = statusOf(id);
     if (st === 'suspended' || st === 'partial') {
       const affected = r.segs.some(sg => sg.line === id && sectionAffectsSeg(sg));
-      pen += affected ? (st === 'suspended' ? 100000 : 50000) : 10 * scale;
+      pen += affected ? (st === 'suspended' ? 100000 : 15 * (mode === 'cheap' ? 5 : 1)) : 10 * scale;
     }
     else if (st === 'delay') pen += (S.data?.lines?.[id]?.mx || S.data?.lines?.[alias[id]]?.mx || 10) * scale;
     else if (st === 'through') pen += 10 * scale;
@@ -2792,25 +2797,25 @@ function statusPenalty(r, mode) {
 }
 const majorLine = id => { const g = LINE_BY_ID[id]?.grp;
   return g === 'jr' || g === 'tm' || g === 'toei' || (S.net?.net?.loops || []).includes(id); };
-// 次の電車までの待ちが30分を超える候補があるときは、待ち時間+所要時間=到着時刻の早い順に並べ替える。
-// 路線によらず共通の扱い(例: 武蔵野線直通の次が数時間後なら、南船橋/市川塩浜乗換えを上位に)。
-// 待ちが全て30分以内なら従来の並び(モード順)のまま(fastモードは常時到着順)。
-// 時刻表データが無い候補は待ち12分と仮置きして所要時間順に混ぜる(発時刻自体は捏造しない)。
-// 山手線のように方向判定できず発時刻を出せない高頻度路線を、30分仮置きで
-// 遠回り候補より下に落とさないための値。
+// 待ち時間+所要時間=到着見込みの早い順に並べ替える(best/fastは常時。
+// 2027-01-02監査: 待ち30分以内のとき到着順でない並びが常態化していた)。
+// 他モードは待ち30分超・接続なしがあるときだけ到着順に寄せる。
+// 時刻表データが無い候補は待ち7分と仮置きして混ぜる(発時刻自体は捏造しない)。
+// 推定でも大幅に速い候補(例: 約21分目安)が、発時刻のある約66〜74分候補より
+// 下に沈まないための値。遅延分は statusPenalty 側で数えるので二重に足さない。
 function rankByWaitTime(list, force = false, baseIn = null) {
   const base = baseIn != null ? baseIn : nowMinJst();
   const info = list.map((r, i) => {
     // 最初の区間だけでなく乗換接続まで確認した到着見込みで並べる。
-    // 接続列車が無い候補は大きく下げ、時刻表が無い候補は待ち12分仮置きの推定で混ぜる。
+    // 接続列車が無い候補は大きく下げ、時刻表が無い候補は待ち7分仮置きの推定で混ぜる。
     const plan = depPlan(r, base);
     const dep = plan.t0;
     return { r, i, wait: dep == null ? null : dep - base,
       connWait: Math.max(0, ...(plan.conn?.waits || []).filter(x => x != null)),
       noConn: !!plan.conn?.noConn?.length,
-      arr: dep != null ? dep + (plan.mins ?? estMin(r)) + delayMin(r) + statusPenalty(r, 'fast')
+      arr: dep != null ? dep + (plan.mins ?? estMin(r)) + statusPenalty(r, 'fast')
         + (plan.conn?.noConn?.length ? 100000 : 0)
-        : base + 12 + estMin(r) + delayMin(r) + statusPenalty(r, 'fast') };
+        : base + 7 + estMin(r) + statusPenalty(r, 'fast') };
   });
   // fast(最も到着が早い)は待ちの長さによらず常時、待ち+所要=到着順にする
   if (!force && !info.some(x => x.wait > 30 || x.connWait > 30 || x.noConn)) return list;
@@ -2843,7 +2848,13 @@ function routeCandidates(f, t, rankByWait = true, specBase = null, arrBase = nul
   let suspendedPrimary = null;
   if (badPrimary.length) {
     const alt = searchOpt(f, t, new Set(badPrimary)).r;
-    if (alt && routeContinuity(alt, f, t, S.net).ok) { suspendedPrimary = primary; primary = alt; }
+    // 一部運休なら列車は走っている。迂回が大幅に遅い(約21分→約74分等)なら
+    // primaryを迂回に差し替えない。差し替えると遠回り候補の上限まで緩む。
+    const hardBad = badPrimary.some(id => statusOf(id) === 'suspended');
+    if (alt && routeContinuity(alt, f, t, S.net).ok
+      && (hardBad || estMin(alt) <= estMin(primary) * 1.6 + 10)) {
+      suspendedPrimary = primary; primary = alt;
+    }
   }
   const seen = new Map();
   // 重複判定は路線ID+区間+徒歩連絡の並びで行う。駅の並びだけが同じで路線が違う候補
@@ -2966,12 +2977,24 @@ function routeCandidates(f, t, rankByWait = true, specBase = null, arrBase = nul
   const bad = [...new Set(primary.segs.map(x => x.line))].filter(id => ['suspended', 'partial', 'delay'].includes(statusOf(id)));
   const detour = bad.length ? routeSearch(S.net, f, t, { avoid: new Set(bad), transfer: 6 }) : null;
   if (detour) add(detour);
-  // 所要時間が最適の2倍を超える遠回り候補は原則出さない(妥当な候補を押しのけるため)。
-  // 例外: 遅延・見合わせ路線を避ける迂回と、最適より安い最安候補(料金比較のため)。
+  // 遠回り候補は原則出さない。基準はprimaryではなく最速候補の所要時間。
+  // primaryが迂回(約74分)だと約137分の大回りまで残ってしまうため
+  // (2027-01-02 海浜幕張→本八幡)。例外は見合わせ回避の迂回と、
+  // 最速の3倍以内の最安候補(料金比較のため)。
   const primaryFare = fareValue(primary);
-  const rest = [...seen.values()].slice(1).filter(r => estMin(r) <= estMin(primary) * 2
-    || (detour && r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/') === detour.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/'))
-    || (primaryFare != null && fareValue(r) != null && fareValue(r) < primaryFare));
+  const minEst = Math.min(...[...seen.values()].map(r => estMin(r)));
+  // 次の電車が数時間後(時刻表の拾い漏れ含む)候補は、すぐ乗れる候補が
+  // あるときは5件に入れない(例: 渋谷→横浜で東横線「翌00:01発」)。
+  const waitOf = r => { if (!tt || (!rankByWait && specBase == null)) return null;
+    const plan = depPlan(r, specBase); return plan.t0 == null ? null : plan.t0 - (specBase ?? nowMinJst()); };
+  const waits = [...seen.values()].map(waitOf);
+  const hasSoon = waits.some(w => w != null && w <= 60);
+  const rest = [...seen.values()].slice(1).filter((r, i) => {
+    if (hasSoon && waits[i + 1] != null && waits[i + 1] > 240) return false;
+    return estMin(r) <= minEst * 2 + 30
+      || (detour && r.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/') === detour.segs.map(x => x.line + ':' + x.from + '>' + x.to).join('/'))
+      || (primaryFare != null && fareValue(r) != null && fareValue(r) < primaryFare && estMin(r) <= minEst * 3);
+  });
   const mode = S.rtOpt.mode;
   // 乗換回数は直通境界を除いた実効値(effTransfers)で数える(simple含む全モード)
   const baseScore = r => (mode === 'cheap' ? (fareValue(r) ?? 1e9) + estMin(r) / 1000
@@ -2987,7 +3010,10 @@ function routeCandidates(f, t, rankByWait = true, specBase = null, arrBase = nul
   // 上位5件は、既に選んだ候補と路線・駅が重なるものにペナルティを足して選ぶ。
   // 似た経路(大宮経由の微妙な違い等)で埋まらず、有楽町線・武蔵野線のような
   // 別経路も入るようにするため。料金モードでは安さ優先を崩さない。
-  let list = [primary]; const pool = [...rest];
+  // primary自体が数時間待ち(直通の次発が夕方等)なら、すぐ乗れる候補が
+  // あるときは5件に固定しない。
+  const primaryFar = hasSoon && waitOf(primary) != null && waitOf(primary) > 240;
+  let list = primaryFar ? [] : [primary]; const pool = [...rest];
   const linesOf = r => new Set(r.segs.map(x => x.line));
   const stationsOf = r => new Set(r.segs.flatMap(x => x.stations.map(stNorm)));
   while (list.length < 5 && pool.length) {
@@ -2997,7 +3023,7 @@ function routeCandidates(f, t, rankByWait = true, specBase = null, arrBase = nul
       if (mode !== 'cheap') {
         const usedLines = new Set(list.flatMap(p => [...linesOf(p)])), rs = stationsOf(r);
         shared = [...linesOf(r)].filter(x => usedLines.has(x)).length
-          + Math.max(...list.map(p => [...rs].filter(x => stationsOf(p).has(x)).length / Math.max(1, rs.size) * 2));
+          + (list.length ? Math.max(...list.map(p => [...rs].filter(x => stationsOf(p).has(x)).length / Math.max(1, rs.size) * 2)) : 0);
       }
       const s = baseScore(r) + 8 * shared - (r.walkVariant ? 12 : 0); // 徒歩変種は提案として残しやすくする
       if (s < bs) { bs = s; bi = i; }
@@ -3018,18 +3044,19 @@ function routeCandidates(f, t, rankByWait = true, specBase = null, arrBase = nul
     for (const r of all) {
       const plan = depPlan(r, specBase);
       if (plan.t0 == null) continue;
-      const arr = plan.t0 + (plan.mins ?? estMin(r)) + delayMin(r) + statusPenalty(r, 'fast')
+      const arr = plan.t0 + (plan.mins ?? estMin(r)) + statusPenalty(r, 'fast')
         + (plan.conn?.noConn?.length ? 100000 : 0);
       if (arr < bestArr) { bestArr = arr; earliestArr = r; }
     }
   }
+  // 数時間待ち候補は「最速所要」でも必須にしない(すぐ乗れる候補がある場合)
   const must = [...new Set([
     earliestArr,
     [...all].sort((a, b) => estMin(a) - estMin(b))[0],
     [...all].sort((a, b) => effTransfers(a) - effTransfers(b) || estMin(a) - estMin(b))[0],
     [...all].sort((a, b) => walkMetersOf(a) - walkMetersOf(b) || estMin(a) - estMin(b))[0],
     priced[0]?.[1],
-  ].filter(Boolean))];
+  ].filter(Boolean))].filter(r => !(hasSoon && waitOf(r) != null && waitOf(r) > 240));
   for (const m of must) {
     if (list.includes(m) || list.length < 5) { if (!list.includes(m)) list.push(m); continue; }
     // primaryと既に入れた必須候補以外で、スコアが最も悪いものを置き換える
@@ -3041,7 +3068,7 @@ function routeCandidates(f, t, rankByWait = true, specBase = null, arrBase = nul
   // (例: 東京→坂戸で大宮経由より池袋経由が速ければそちらを先頭に)。
   list.sort((a, b) => baseScore(a) - baseScore(b));
   if (arrBase != null) list = rankForArrival(list, arrBase);
-  else if (rankByWait || specBase != null) list = rankByWaitTime(list, mode === 'fast', specBase);
+  else if (rankByWait || specBase != null) list = rankByWaitTime(list, mode === 'fast' || mode === 'best', specBase);
   return { list, note };
 }
 // 経路の徒歩連絡合計(区間の walkBefore + 最後の walkAfter)。データが無い徒歩は推定値で数える。
@@ -3051,7 +3078,10 @@ const walkMinsOf = r => walksOf(r).reduce((a, w) => a + (S.rtOpt.mode === 'wheel
 const delayLinesOf = r => [...new Set(r.segs.filter(sg => { const st = statusOf(sg.line);
   return st === 'delay' || st === 'through'
     || ((st === 'partial' || st === 'suspended') && sectionAffectsSeg(sg)); }).map(sg => sg.line))];
-const delayMin = r => r.segs.reduce((a, sg) => a + (statusOf(sg.line) === 'delay' ? (S.data?.lines?.[sg.line]?.mx || 0) : 0), 0);
+// 遅延見込みは路線ごとの最大遅延の合計ではなく最大値で見る。区間ごとに足すと
+// 同じ遅れを何度も数え、乗換えの多い最速候補が不当に沈む(2027-01-02監査)。
+const delayMin = r => Math.max(0, ...[...new Set(r.segs.map(x => x.line))]
+  .map(id => statusOf(id) === 'delay' ? (S.data?.lines?.[id]?.mx || 0) : 0));
 // 経由ありの料金は区間ごとに買う前提で合計する(通り過ぎて戻る場合も最短運賃にしない)。
 // どちらかの区間が計算できなければ合計も出さない(捏造しない)。
 function fareInfoTotal(routes) {
