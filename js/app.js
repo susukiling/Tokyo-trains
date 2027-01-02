@@ -733,17 +733,31 @@ const pill = (s, lang = S.lang) => `<span class="pill s-${s}"><i>${STATUS_ICON[s
 const heart = id => `<button class="heart${S.favs.has(id) ? ' on' : ''}" data-fav="${id}" aria-label="${esc(S.favs.has(id) ? t('favDel') : t('favAdd'))}" aria-pressed="${S.favs.has(id)}">${icon('heart')}</button>`;
 
 // ---------- データ ----------
-async function loadData() {
-  if (S.demo !== 'off') { S.data = demoData(S.demo); S.fetchedOk = true; return paint(); }
+async function loadData(force = false) {
+  if (S.demo !== 'off') { S.data = demoData(S.demo); S.fetchedOk = true; paint(); return true; }
   try {
-    // 本番: dataブランチ(Actionsが1分ごとに更新)から取得。失敗したら同梱のデモデータ。
-    let r = await fetch(`${DATA_URL}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' }).catch(() => null);
-    if (!r || !r.ok) r = await fetch('data/delay.json', { cache: 'no-store' });
-    if (!r.ok) throw new Error(r.status);
+    // 本番: dataブランチ(Actionsが1分ごとに更新)から取得。自動更新は失敗したら同梱のデモデータ。
+    // 手動更新(force)は分単位キャッシュを避けて取り直し、失敗はそのまま返す(古い表示を残す)。
+    let r = await fetch(`${DATA_URL}?t=${force ? Date.now() : Math.floor(Date.now() / 60000)}`, { cache: 'no-store' }).catch(() => null);
+    if ((!r || !r.ok) && !force) r = await fetch('data/delay.json', { cache: 'no-store' });
+    if (!r || !r.ok) throw new Error(r?.status || 'network');
     S.data = await r.json(); S.fetchedOk = true;
   } catch (e) { console.warn('delay.json load failed', e); S.fetchedOk = false; }
   if (S.fetchedOk) soundSuspend();
   paint();
+  return S.fetchedOk;
+}
+// 更新ボタン(手動再取得)。自動更新(1分ごと)は従来どおり併存する。
+const refreshBtn = () => `<button class="ib" data-refresh="1" aria-label="${esc(t('refresh'))}" title="${esc(t('refresh'))}">${icon('refresh')}</button><span class="upd" data-refresh-msg role="status" aria-live="polite"></span>`;
+async function manualRefresh(btn) {
+  if (btn.disabled) return;
+  const msg = btn.parentElement?.querySelector('[data-refresh-msg]');
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+  if (msg) msg.textContent = t('refreshing');
+  const spin = btn.querySelector('svg')?.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 800, iterations: Infinity });
+  const ok = await loadData(true).catch(() => false);
+  spin?.cancel(); btn.disabled = false; btn.removeAttribute('aria-busy');
+  if (msg) { const txt = ok ? '' : t('refreshFail'); msg.textContent = txt; if (!ok) setTimeout(() => { if (msg.isConnected && msg.textContent === txt) msg.textContent = ''; }, 5000); }
 }
 const delayedIds = () => sorted(LINES.map(l => l.id).filter(id => ['delay', 'partial', 'suspended', 'through', 'resumed', 'other'].includes(statusOf(id))));
 
@@ -764,7 +778,7 @@ function langSeg() {
   return `<div class="seg" role="group" aria-label="${esc(t('lang'))}">${['ja', 'en', 'zh', 'ko'].map(l => `<button data-lang="${l}" class="${S.lang === l ? 'on' : ''}">${LANG_LABEL[l]}</button>`).join('')}</div>`;
 }
 function topbar(title) {
-  return `<header class="top"><h1>${esc(title)}</h1><div class="topr"><span class="upd" id="upd"></span>${S.desktop ? langSeg() : ''}</div></header>`;
+  return `<header class="top"><h1>${esc(title)}</h1><div class="topr"><span class="upd" id="upd"></span>${refreshBtn()}${S.desktop ? langSeg() : ''}</div></header>`;
 }
 
 // 同一画面内の再描画(定期更新・チップ切替等)でスクロール位置が先頭に戻らないよう保持する。
@@ -814,7 +828,7 @@ function bgHtml() {
 function homeView() {
   return `<section class="home">
     <header class="hero">
-      <div class="hero-top"><p class="eyebrow">${esc(new Date().toLocaleDateString({ en:'en-US', zh:'zh-CN', ko:'ko-KR' }[S.lang] || 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p>${S.desktop ? langSeg() : ''}</div>
+      <div class="hero-top"><p class="eyebrow">${esc(new Date().toLocaleDateString({ en:'en-US', zh:'zh-CN', ko:'ko-KR' }[S.lang] || 'ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', weekday: 'long' }))}</p><span class="topr">${refreshBtn()}${S.desktop ? langSeg() : ''}</span></div>
       <h1 class="hero-title">${esc(u('homeTitle'))}</h1>
       <p class="hero-sub">${esc(u('homeSub'))}</p>
       <label class="hero-search">${icon('search')}<input id="homeQ" data-stinput="1" type="search" placeholder="${esc(u('homeSearchPh'))}" aria-label="${esc(u('homeSearchPh'))}" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><span class="stsug" role="listbox" hidden></span></label>
@@ -3791,8 +3805,17 @@ const saveMy = () => { store.set('myroutes', S.myroutes); if (S.user) savePrefs(
 const THEME = () => { try { return localStorage.getItem('theme') || 'auto'; } catch { return 'auto'; } };
 const FSMODE = () => { try { return localStorage.getItem('fsmode') === 'ios' ? 'ios' : 'normal'; } catch { return 'normal'; } }; // 全画面: normal=実Fullscreenのみ(既定) / ios=疑似全画面フォールバック付き
 const setFSMODE = v => { try { localStorage.setItem('fsmode', v === 'ios' ? 'ios' : 'normal'); } catch {} if (v !== 'ios') S.pseudoFs = false; };
-const applyTheme = v => { const r = document.documentElement; v === 'auto' ? r.removeAttribute('data-theme') : r.setAttribute('data-theme', v); try { localStorage.setItem('theme', v); } catch {} };
+const mqDark = () => { try { return matchMedia('(prefers-color-scheme: dark)'); } catch { return null; } };
+const applyTheme = v => {
+  const r = document.documentElement;
+  const eff = v === 'auto' ? (mqDark()?.matches ? 'dark' : 'light') : v;
+  r.setAttribute('data-theme', eff);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', eff === 'light' ? '#f2f4f7' : '#000000');
+  try { localStorage.setItem('theme', v); } catch {}
+};
 applyTheme(THEME());
+mqDark()?.addEventListener?.('change', () => { if (THEME() === 'auto') applyTheme('auto'); });
 function pushBox() {
   const p = PUSH.loadPrefs(), on = p.on;
   const sw = (k, n) => `<button class="fchip${p[k] ? ' on' : ''}" data-pushopt="${k}">${esc(n)}: ${esc(p[k] ? u('on') : u('off'))}</button>`;
@@ -3908,6 +3931,7 @@ document.addEventListener('change', e => {
 document.addEventListener('click', async e => {
   const g = sel => e.target.closest(sel);
   let x;
+  if ((x = g('[data-refresh]'))) { return manualRefresh(x); }
   if ((x = g('[data-fav]'))) { e.stopPropagation(); return toggleFav(x.dataset.fav); }
   if ((x = g('[data-tutorial]'))) { return openTutorial(); }
   if ((x = g('[data-tutskip]'))) { return closeTutorial(); }

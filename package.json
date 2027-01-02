@@ -1,2 +1,13 @@
-{ "name": "tokyo-trains", "version": "0.1.0", "private": true, "type": "module",
-  "scripts": { "fetch": "node scripts/fetch-delay.mjs", "serve": "python3 -m http.server 8080" } }
+{
+  "name": "tokyo-trains",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch": "node scripts/fetch-delay.mjs",
+    "serve": "python3 -m http.server 8080",
+    "test": "node scripts/check-route.mjs && node scripts/check-ui.mjs && node --test scripts/check-station-diff.test.mjs",
+    "test:route": "node scripts/check-route.mjs",
+    "test:ui": "node scripts/check-ui.mjs"
+  }
+}

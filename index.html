@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <script>try{var th=localStorage.getItem("theme");if(th&&th!=="auto")document.documentElement.setAttribute("data-theme",th)}catch(e){}</script>
+  <script>try{var th=localStorage.getItem("theme")||"auto";var eff=th==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):th;document.documentElement.setAttribute("data-theme",eff)}catch(e){}</script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">

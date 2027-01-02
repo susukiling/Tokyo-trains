@@ -1,0 +1,38 @@
+name: check
+# 分類・経路・UIの回帰テスト。push/PRで自動実行する。
+# check-route/check-ui は公開データ(dataブランチ)を raw.githubusercontent.com
+# から取得し、Chrome(ubuntu-latest同梱のgoogle-chrome)で実UIも検査する。
+# データ側の破損でも赤くなるのは意図的(表示が壊れる前に気づくため)。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: check-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # check-*.mjs は global WebSocket(CDP接続)を使うため Node 22 が必要
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: chrome version
+        run: google-chrome --version || chromium --version || chromium-browser --version
+      - name: route + classification regression
+        run: node scripts/check-route.mjs --out /tmp/tt-route-check
+      - name: ui regression
+        run: node scripts/check-ui.mjs --out /tmp/tt-ui-check
+      - name: station diff unit tests
+        run: node --test scripts/check-station-diff.test.mjs
+      - name: upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-screenshots
+          path: |
+            /tmp/tt-route-check
+            /tmp/tt-ui-check
+          if-no-files-found: ignore
