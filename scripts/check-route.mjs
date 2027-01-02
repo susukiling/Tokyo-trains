@@ -502,6 +502,37 @@ for (const [a, b, needle] of [['浜松町', '羽田空港第１・第２ター�
       cards.find(c => c.includes('中央・総武線') && c.includes('徒歩'))?.slice(0, 170) || '');
     await shot('keiyo-mock-partial');
   }
+  // 順位監査(2027-01-02): 一部運休区間を通る最速候補が、約2〜3倍遅い迂回や
+  // 約137分の大回りより下に沈まない。partialペナルティを絶対値にしない。
+  mockDelay = { ok: true, updatedAt: new Date(Date.UTC(2027, 0, 13, 3, 0)).toISOString(), sources: [],
+    lines: { 'jr-chuo-sobu': { s: 'partial', r: '西船橋〜本八幡',
+      t: '中央・総武各駅停車は、西船橋〜本八幡駅間で一部列車に運休がでています。' } } };
+  await reloadRoute();
+  {
+    const { cards, errors } = await searchUI('海浜幕張', '本八幡');
+    console.log('  [mock] 海浜幕張→本八幡(中央総武一部運休・区間内):');
+    cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 170)}`));
+    const mins = cards.map(c => Number(/約(\d+)分/.exec(c)?.[1] || 0));
+    report(cards.length > 0 && cards[0].includes('南船橋') && errors.length === 0,
+      '一部運休でも最速の南船橋乗換えが先頭', cards[0]?.slice(0, 170) || '候補なし');
+    report(!mins.some(m => m > 90),
+      '大回り候補(90分超)が5件に入らない', mins.join(','));
+    await shot('rank-mock-partial');
+  }
+  // 順位監査: bestモードは到着見込み順。発時刻のある候補同士で
+  // 到着が遅い候補が先頭に来ない(渋谷→池袋)。
+  mockDelay = { ok: true, updatedAt: new Date(Date.UTC(2027, 0, 13, 3, 0)).toISOString(), sources: [], lines: {} };
+  await reloadRoute();
+  {
+    const { cards, errors } = await searchUI('渋谷', '池袋');
+    console.log('  [mock] 渋谷→池袋(到着順):');
+    cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 170)}`));
+    const arrs = cards.map(c => { const m = /(\d{1,2}):(\d{2})着/.exec(c); return m ? Number(m[1]) * 60 + Number(m[2]) : null; })
+      .filter(x => x != null);
+    report(arrs.length >= 2 && arrs[0] === Math.min(...arrs) && errors.length === 0,
+      '渋谷→池袋 先頭候補の到着が最も早い', arrs.join(','));
+    await shot('rank-arrival-order');
+  }
   mockDelay = null;
   // P1-5/P1-4: 到着指定は実列車に寄せ、過去の指定時刻は翌日として明示する
   mockTimetable = { updatedAt: 'mock', tt: {
