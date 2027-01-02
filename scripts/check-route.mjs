@@ -233,9 +233,10 @@ const server = createServer(async (req, res) => {
     if (p === '/') p = '/index.html';
     const file = path.join(ROOT, p);
     if (!file.startsWith(ROOT)) throw 0;
+    const body = await readFile(file);
     res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' });
-    res.end(await readFile(file));
-  } catch { res.writeHead(404); res.end('not found'); }
+    res.end(body);
+  } catch { if (!res.headersSent) res.writeHead(404); res.end('not found'); }
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${server.address().port}/`;
@@ -369,6 +370,21 @@ for (const [a, b, needle] of [['浜松町', '羽田空港第１・第２ター�
     `P2残り ${a}→${b} に${needle}経由が出る`, cards[0]?.slice(0, 130) || '候補なし');
   await shot(`p2b-${a}-${b}`);
 }
+// 京葉線/武蔵野線: 昼間は海浜幕張発の武蔵野線直通が無く、南船橋始発の
+// 府中本町行に南船橋で乗り換えるのが現実的な経路。南船橋〜西船橋の
+// 時刻表行は路線IDが jr-keiyo で来るため、武蔵野線区間として拾えないと
+// 「接続列車なし」扱いになり、市川塩浜まで行って支線で戻る経路が
+// 先頭に来てしまう(2027-01-02 ユーザー指摘)。
+{
+  const { cards, errors } = await searchUI('海浜幕張', '本八幡');
+  console.log(`  海浜幕張→本八幡: 候補${cards.length}件`);
+  cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 160)}`));
+  report(cards.length > 0 && cards[0].includes('南船橋') && !cards[0].includes('市川塩浜')
+    && errors.length === 0,
+    '海浜幕張→本八幡 先頭候補は南船橋乗換え(市川塩浜経由でない)',
+    cards[0]?.slice(0, 160) || '候補なし');
+  await shot('keiyo-海浜幕張-本八幡');
+}
 // P3生成側: 新形式時刻表(路線ID・方向・解決済み行先)のモックで表示側を検証する。
 // 実データは次回 update-fares 実行まで旧形式なので、ここではモックで代用する。
 {
@@ -466,6 +482,25 @@ for (const [a, b, needle] of [['浜松町', '羽田空港第１・第２ター�
     report(!!hz && /乗換え[1-9]回/.test(hz) && errors.length === 0,
       'P0-2 直通中止時は乗換として数える', hz?.slice(0, 170) || '半蔵門線候補なし');
     await shot('p0-through-suspended');
+  }
+  // 中央総武線の一部運休(範囲=全線・本文区間は新検見川〜稲毛)でも、
+  // 無関係な西船橋〜本八幡区間を使う南船橋乗換え経路を大きく下げない。
+  // あわせて、本八幡まで電車で着く候補に徒歩を足した候補が出ないこと。
+  mockDelay = { ok: true, updatedAt: new Date(Date.UTC(2027, 0, 13, 3, 0)).toISOString(), sources: [],
+    lines: { 'jr-chuo-sobu': { s: 'partial', r: '全線',
+      t: '中央・総武各駅停車は、新検見川〜稲毛駅間での架線に支障物の影響で、上下線の一部列車に遅れと運休がでています。' } } };
+  await reloadRoute();
+  {
+    const { cards, errors } = await searchUI('海浜幕張', '本八幡');
+    console.log('  [mock] 海浜幕張→本八幡(中央総武一部運休・区間外):');
+    cards.forEach((c, i) => console.log(`    ${i + 1}. ${c.slice(0, 170)}`));
+    report(cards.length > 0 && cards[0].includes('南船橋') && !cards[0].includes('市川塩浜')
+      && errors.length === 0,
+      '区間外の一部運休で南船橋乗換えが先頭から落ちない', cards[0]?.slice(0, 170) || '候補なし');
+    report(!cards.some(c => c.includes('中央・総武線') && c.includes('徒歩')),
+      '本八幡まで電車の候補に徒歩が付いていない',
+      cards.find(c => c.includes('中央・総武線') && c.includes('徒歩'))?.slice(0, 170) || '');
+    await shot('keiyo-mock-partial');
   }
   mockDelay = null;
   // P1-5/P1-4: 到着指定は実列車に寄せ、過去の指定時刻は翌日として明示する
